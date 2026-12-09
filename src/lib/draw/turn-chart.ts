@@ -141,7 +141,10 @@ export class TurnChart {
 				}
 			: null;
 		this.panelBottom = pos.y + pos.height;
-		this.userMap = new Map(this.ctx.users.map((user, index) => [user.name, { user, index }]));
+		// Lanes are indexed over visible speakers only, so hiding a speaker closes
+		// its lane instead of leaving a gap. Hidden speakers get -1 and never draw.
+		let visibleIndex = 0;
+		this.userMap = new Map(this.ctx.users.map((user) => [user.name, { user, index: user.enabled ? visibleIndex++ : -1 }]));
 		this.verticalLayoutSpacing = this.getVerticalLayoutSpacing(this.bounds.height);
 		this.yPosHalfHeight = this.bounds.y + this.bounds.height / 2;
 		this.userSelectedTurn = { turn: '', color: '', xCenter: 0, yCenter: 0, width: 0, height: 0 };
@@ -174,7 +177,7 @@ export class TurnChart {
 
 	/** Lane count actually drawn: groups when grouping, else speakers. */
 	private laneCount(): number {
-		return this.groupByKind ? Math.max(1, this.groupIndex.size) : this.ctx.users?.length || 0;
+		return this.groupByKind ? Math.max(1, this.groupIndex.size) : (this.ctx.users?.filter((u) => u.enabled).length ?? 0);
 	}
 
 	/** Lane index for a speaker, honouring the grouping. */

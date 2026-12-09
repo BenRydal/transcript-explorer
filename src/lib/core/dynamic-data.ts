@@ -127,6 +127,9 @@ function computeAdjustedResiduals(
 	return result;
 }
 
+/** Opening words kept per turn for turn-network hover previews. */
+const TURN_PREVIEW_WORDS = 12;
+
 /**
  * Anything with a scheme or an obvious domain-like head. Query strings are the
  * dominant source of stray '?' in transcripts that contain tool output.
@@ -673,11 +676,18 @@ export class DynamicData {
 			}
 		}
 
-		// Pre-compute per-turn word counts
+		// Pre-compute per-turn word counts and the opening words shown in hover previews
 		const turnWordCounts = new Map<number, number>();
+		const openingWords = new Map<number, string[]>();
 		for (const word of words) {
 			turnWordCounts.set(word.turnNumber, (turnWordCounts.get(word.turnNumber) ?? 0) + 1);
+			const opening = openingWords.get(word.turnNumber);
+			if (!opening) openingWords.set(word.turnNumber, [word.word]);
+			else if (opening.length < TURN_PREVIEW_WORDS) opening.push(word.word);
 		}
+		const turnPreviews = new Map<number, string>();
+		for (const [turn, opening] of openingWords) turnPreviews.set(turn, opening.join(' '));
+		const previousTurn = new Map<number, number>();
 
 		const transitions = new Map<string, Map<string, { count: number; wordCount: number; turnStartPoints: DataPoint[] }>>();
 		const speakerStats = new Map<string, { wordCount: number; turnCount: number; turnStartPoints: DataPoint[] }>();
@@ -697,6 +707,7 @@ export class DynamicData {
 				stats.turnStartPoints.push(word);
 
 				if (prevSpeaker !== null) {
+					previousTurn.set(word.turnNumber, prevTurn);
 					if (!transitions.has(prevSpeaker)) transitions.set(prevSpeaker, new Map());
 					const targets = transitions.get(prevSpeaker)!;
 					const transition = targets.get(word.speaker);
@@ -726,7 +737,7 @@ export class DynamicData {
 		//                    sqrt(expected * (1 - rowSum/grandTotal) * (1 - colSum/grandTotal))
 		const adjustedResiduals = computeAdjustedResiduals(transitions);
 
-		return { transitions, speakerStats: sortedStats, searchMatchingTurns, turnWordCounts, adjustedResiduals };
+		return { transitions, speakerStats: sortedStats, searchMatchingTurns, turnWordCounts, turnPreviews, previousTurn, adjustedResiduals };
 	}
 
 	/**

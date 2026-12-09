@@ -1,0 +1,2166 @@
+te_source_kind,speaker,content,start,end,event_type,role,tool_name,agent_type,agent_id,model,tokens_out,event_id,tool_use_id,parent_event_id,content_type,start_record,start_work,start_floor,provenance,human_text
+ai,user,"<command-name>/model</command-name>
+            <command-message>model</command-message>
+            <command-args></command-args>",0.0,1.0,message,user,,,,,,40ed6bb6-1a79-419f-b719-4842d8431fd9,,7ccb89a5-31bd-4182-9bba-bdc82c3b0416,text,0.9,0.0,0.0,marker,unknown
+ai,user,<local-command-stdout>Set model to `Opus 4.8` and saved as your default for new sessions</local-command-stdout>,0.0,1.0,message,user,,,,,,0a4ada83-c4b7-4407-8fb6-a8079d21cd1b,,40ed6bb6-1a79-419f-b719-4842d8431fd9,text,0.9,0.0,0.0,marker,unknown
+ai,user,I'd like to design a website for my course. Read @context.md to get a feel for this course before we begin,18.129,28.629,message,user,,,,,,830785d2-980d-49bd-92e9-11f498f03823,,0a4ada83-c4b7-4407-8fb6-a8079d21cd1b,text,28.529,18.129,1.0,estimated,composed
+ai,Claude,"I've read through the context — got a good feel for it. **LT 2010: Computer Skills for the Information Age** is a broad, no-prerequisites course on being a thoughtful and ethical participant in a digital/AI world, running Jan–April with weekly discussions, 3 assignments, and a 2-week final-project window built into the schedule.
+
+Before I start building, a couple of decisions genuinely shape what I make. Let me ask:",28.629,39.877,message,assistant,,,,claude-opus-4-8,1082,f2cc265e-161e-4757-8533-b1ba5973987f,,85cc7110-600a-4cf0-878a-aca116a666f8,text,39.777,28.629,28.629,estimated,
+ai,ask,"[AskUserQuestion] {""questions"": [{""question"": ""What should this site focus on being for students?"", ""header"": ""Scope"", ""multiSelect"": false, ""options"": [{""label"": ""Full course hub"", ""description"": ""Landing/overview, full weekly schedule, assignments, learning goals, and a resources/contact area \u2014 everything in one place students return to all semester.""}, {""label"": ""Schedule-first"", ""description"": ""A clean, scannable schedule + deadlines is the star, with overview and goals as supporting context. Best if stu",46.503,47.003,tool_call,tool,AskUserQuestion,,,claude-opus-4-8,,17decfde-52e4-4923-bd63-4e974c45434f,toolu_01RbbePbYt71CYBSyULDL3Wj,f2cc265e-161e-4757-8533-b1ba5973987f,text,46.903,46.503,39.877,marker,
+ai,ask,"Your questions have been answered: ""What should this site focus on being for students?""=""Full course hub"", ""What visual direction appeals to you?""=""Modern & warm"". You can now continue with these answers in mind.",63.414,63.914,tool_result,tool,AskUserQuestion,,,,,f1fdd0fc-b935-4d2d-a283-876cf4e1980e,toolu_01RbbePbYt71CYBSyULDL3Wj,17decfde-52e4-4923-bd63-4e974c45434f,text,63.814,63.414,47.003,marker,
+ai,Claude,"Great choices — a **full course hub** with a **modern & warm** feel. That fits the ""come as you are, no prerequisites"" spirit of the course perfectly.
+
+Let me load the design guidance and then build it.",63.914,65.596,message,assistant,,,,claude-opus-4-8,162,0ff1cf5f-3aae-47b3-bc59-a2bbbdc61aac,,38569157-ca4e-4266-9f6e-52c5b9ab7d62,text,65.496,63.914,63.914,estimated,
+ai,Skill,"[Skill] {""skill"": ""artifact-design""}",65.893,66.393,tool_call,tool,Skill,,,claude-opus-4-8,,2012c046-ff09-4f84-9391-8e5d28b97269,toolu_01FRrE27jKdrL9AnxBcpDEJx,0ff1cf5f-3aae-47b3-bc59-a2bbbdc61aac,text,66.293,65.893,65.596,marker,
+ai,Skill,Launching skill: artifact-design,66.485,66.985,tool_result,tool,Skill,,,,,e79e931c-1c53-4297-939b-b4dc005d8097,toolu_01FRrE27jKdrL9AnxBcpDEJx,2012c046-ff09-4f84-9391-8e5d28b97269,text,66.885,66.485,66.393,marker,
+ai,user,"dont produce artifacts, do it locally on my computer",84.569,89.069,message,user,,,,,,0c314d4b-23d2-4b6f-a585-07e10282b02b,,999542de-8cb0-4f7c-87eb-64e83454e08a,text,88.969,84.569,66.985,estimated,composed
+ai,Claude,"Got it — I'll build it as real local files in your project directory, not an artifact. One polished, self-contained `index.html` you can open in a browser (and hand to a web host or your LMS later).
+
+Let me create it.",110.451,124.118,message,assistant,,,,claude-opus-4-8,13503,006c4211-6e7f-4431-9a7e-8de89fdc8986,,2e73c343-8b4d-4554-8c9a-f8c7e62ffb9c,text,124.018,110.451,89.069,estimated,
+ai,Write,"[Write file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html]
+<!DOCTYPE html>
+<html lang=""en"">
+<head>
+<meta charset=""utf-8"">
+<meta name=""viewport"" content=""width=device-width, initial-scale=1, viewport-fit=cover"">
+<title>LT 2010 — Computer Skills for the Information Age</title>
+<meta name=""description"" content=""Course hub for LT 2010: Computer Skills for the Information Age. Overview, learning goals, weekly schedule, and assignments."">
+<link rel=""preconnect"" href=""https://fonts.googleapis.com"">
+<link rel=""preconnect"" href=""https://fonts.gstatic.com"" crossorigin>
+<link rel=""stylesheet"" href=""https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"">
+<style>
+  /* ============================================================
+     LT 2010 — course hub
+     Layout: single warm column; sticky nav; hero → goals grid →
+     month-grouped schedule timeline → assignments → footer.
+     Palette: warm ivory ground, espresso ink, coral accent warmed
+     against a balancing teal for the ""digital"" register.
+     Type: Fraunces (display, soft serif) + Hanken Grotesk (body).
+     ============================================================ */
+  :root {
+    --bg:        #FAF3EA;
+    --surface:   #FFFFFF;
+    --surface-2: #F4E9DA;
+    --fg:        #2A211C;
+    --muted:     #857163;
+    --border:    #EADBC8;
+    --accent:    #E4663F;   /* warm coral */
+    --accent-ink:#B8431F;
+    --teal:      #2E8A7F;   /* balancing cool */
+    --teal-soft: #DDEEE9;
+    --butter:    #F6D99A;
+    --shadow:    0 1px 2px rgba(42,33,28,.04), 0 10px 30px -12px rgba(42,33,28,.18);
+    --radius:    18px;
+    --maxw:      1080px;
+
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=""light""]) {
+      --bg:        #1C1611;
+      --surface:   #261E18;
+      --surface-2: #2E2419;
+      --fg:        #F3E8DB;
+      --muted:     #B4A08E;
+      --border:    #3A2E23;
+      --accent:    #F28058;
+      --accent-ink:#F7A082;
+      --teal:      #54B6A6;
+      --teal-soft: #203A36;
+      --butter:    #C9A152;
+      --shadow:    0 1px 2px rgba(0,0,0,.3), 0 14px 34px -14px rgba(0,0,0,.6);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme=""dark""] {
+    --bg:        #1C1611;
+    --surface:   #261E18;
+    --surface-2: #2E2419;
+    --fg:        #F3E8DB;
+    --muted:     #B4A08E;
+    --border:    #3A2E23;
+    --accent:    #F28058;
+    --accent-ink:#F7A082;
+    --teal:      #54B6A6;
+    --teal-soft: #203A36;
+    --butter:    #C9A152;
+    --shadow:    0 1px 2px rgba(0,0,0,.3), 0 14px 34px -14px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: ""Hanken Grotesk"", system-ui, -apple-system, Segoe UI, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    width: 100%;
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  a { color: inherit; }
+  h1, h2, h3 {
+    font-family: ""Fraunces"", Georgia, ""Times New Roman"", serif;
+    font-weight: 600;
+    line-height: 1.08;
+    text-wrap: balance;
+    margin: 0;
+  }
+  .eyebrow {
+    font-family: ""Hanken Grotesk"", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+
+  /* ---------- top nav ---------- */
+  header.nav {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  body::before {
+    content: """";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 21;
+    background: var(--bg);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 64px;
+    padding-block: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    margin-right: auto;
+  }
+  .brand .dot {
+    display: grid;
+    place-items: center;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-family: ""Fraunces"", serif;
+    font-weight: 700;
+    font-size: .95rem;
+    letter-spacing: .02em;
+    flex: none;
+  }
+  .brand .code { font-size: 1.02rem; letter-spacing: -.01em; }
+  .brand .sub { color: var(--muted); font-weight: 500; font-size: .82rem; display: block; margin-top: -4px; }
+  .nav-links { display: flex; gap: 4px; align-items: center; }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: .92rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    transition: color .15s, background .15s;
+  }
+  .nav-links a:hover { color: var(--fg); background: var(--surface-2); }
+  .theme-btn {
+    flex: none;
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .theme-btn:hover { background: var(--surface-2); }
+  @media (max-width: 760px) { .nav-links a:not(.btn-mini) { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { padding-block: clamp(48px, 8vw, 96px) clamp(36px, 6vw, 64px); position: relative; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(28px, 4vw, 56px); align-items: center; }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+  .hero .tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--teal-soft); color: var(--teal);
+    padding: 6px 13px; border-radius: 999px;
+    font-weight: 700; font-size: .78rem; letter-spacing: .02em;
+    margin-bottom: 22px;
+  }
+  .hero h1 { font-size: clamp(2.5rem, 6.2vw, 4.1rem); letter-spacing: -.015em; }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero .lede {
+    font-size: clamp(1.05rem, 1.7vw, 1.22rem);
+    color: var(--muted);
+    max-width: 48ch;
+    margin-top: 22px;
+  }
+  .hero .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .btn {
+    text-decoration: none; font-weight: 700; font-size: .95rem;
+    padding: 12px 22px; border-radius: 12px;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .12s ease, box-shadow .15s, background .15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface-2); }
+
+  /* hero facts card */
+  .facts {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 26px;
+  }
+  .facts h3 { font-size: 1.05rem; font-family: ""Hanken Grotesk"", sans-serif; font-weight: 700; margin-bottom: 4px; }
+  .facts .fact { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px dashed var(--border); }
+  .facts .fact:last-child { border-bottom: 0; padding-bottom: 0; }
+  .facts .fact:first-of-type { padding-top: 18px; }
+  .facts .ic {
+    flex: none; width: 36px; height: 36px; border-radius: 9px;
+    background: var(--surface-2); display: grid; place-items: center; font-size: 1.05rem;
+  }
+  .facts .fact .k { font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+  .facts .fact .v { font-weight: 600; }
+
+  /* ---------- section scaffolding ---------- */
+  section { scroll-margin-top: 84px; }
+  .band { padding-block: clamp(44px, 7vw, 84px); }
+  .band.alt { background: var(--surface-2); border-block: 1px solid var(--border); }
+  .sec-head { max-width: 62ch; margin-bottom: clamp(28px, 4vw, 44px); }
+  .sec-head h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -.01em; margin-top: 10px; }
+  .sec-head p { color: var(--muted); margin-top: 14px; font-size: 1.06rem; }
+
+  /* ---------- goals ---------- */
+  .goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 880px) { .goals { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .goals { grid-template-columns: 1fr; } }
+  .goal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 22px;
+    box-shadow: var(--shadow);
+  }
+  .goal .num {
+    font-family: ""Fraunces"", serif; font-weight: 600;
+    font-size: 1.05rem; color: var(--accent);
+    display: inline-grid; place-items: center;
+    width: 40px; height: 40px; border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    margin-bottom: 16px;
+  }
+  .goal h3 { font-size: 1.22rem; margin-bottom: 8px; }
+  .goal p { color: var(--muted); font-size: .98rem; margin: 0; }
+
+  /* ---------- schedule ---------- */
+  .legend {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 7px 15px; font-size: .86rem; color: var(--muted);
+    margin-top: 16px;
+  }
+  .legend b { color: var(--teal); }
+
+  .month { margin-top: 30px; }
+  .month:first-of-type { margin-top: 8px; }
+  .month-label {
+    font-family: ""Fraunces"", serif; font-weight: 600;
+    font-size: 1.3rem; color: var(--fg);
+    display: flex; align-items: baseline; gap: 12px;
+    padding-bottom: 10px; margin-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+  }
+  .month-label span { font-family: ""Hanken Grotesk"", sans-serif; font-size: .8rem; color: var(--muted); font-weight: 600; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 112px 1fr auto;
+    gap: 18px;
+    align-items: center;
+    padding: 16px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: 0; }
+  .row .date {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-ink);
+    font-size: .95rem;
+  }
+  .row .date small { display: block; color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
+  .row .topic { font-weight: 600; font-size: 1.08rem; min-width: 0; }
+  .row .topic .wk { color: var(--muted); font-weight: 500; font-size: .9rem; display: block; margin-top: 2px; }
+  .row .tags { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+  .chip {
+    font-size: .76rem; font-weight: 700; letter-spacing: .01em;
+    padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+  }
+  .chip.disc { background: var(--surface-2); color: var(--muted); }
+  .chip.assign { background: var(--accent); color: #fff; }
+  .chip.survey { background: var(--teal-soft); color: var(--teal); }
+  .chip.ext { background: color-mix(in srgb, var(--butter) 55%, transparent); color: var(--accent-ink); }
+
+  .break-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 4px; color: var(--muted); font-weight: 600;
+  }
+  .break-row::before, .break-row::after { content: """"; flex: 1; height: 1px; background: var(--border); }
+
+  @media (max-width: 620px) {
+    .row { grid-template-columns: 1fr; gap: 8px; align-items: start; }
+    .row .tags { justify-content: flex-start; }
+    .row .date { order: -1; }
+  }
+
+  /* ---------- assignments ---------- */
+  .assign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 820px) { .assign-grid { grid-template-columns: 1fr; } }
+  .acard {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .acard .top { display: flex; align-items: center; justify-content: space-between; }
+  .acard .no { font-family: ""Fraunces"", serif; font-size: 2.2rem; color: var(--accent); line-height: 1; }
+  .acard .due { font-size: .82rem; font-weight: 700; color: var(--teal); background: var(--teal-soft); padding: 5px 11px; border-radius: 999px; }
+  .acard h3 { font-size: 1.18rem; font-family: ""Hanken Grotesk"", sans-serif; }
+  .acard p { color: var(--muted); font-size: .96rem; margin: 0; }
+
+  .note {
+    margin-top: 26px; display: flex; gap: 14px; align-items: flex-start;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+  }
+  .note .ic { font-size: 1.3rem; flex: none; }
+  .note p { margin: 0; font-size: .98rem; }
+  .note b { color: var(--fg); }
+
+  /* ---------- footer ---------- */
+  footer {
+    padding-block: clamp(40px, 6vw, 72px) 40px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .foot-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 32px; }
+  @media (max-width: 720px) { .foot-grid { grid-template-columns: 1fr; gap: 24px; } }
+  footer h4 { font-family: ""Hanken Grotesk"", sans-serif; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 14px; }
+  footer .big { font-family: ""Fraunces"", serif; font-size: 1.5rem; max-width: 24ch; }
+  footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  footer a { color: var(--fg); text-decoration: none; font-weight: 500; opacity: .85; }
+  footer a:hover { opacity: 1; color: var(--accent-ink); }
+  .colophon { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: .86rem; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<header class=""nav"">
+  <div class=""wrap nav-inner"">
+    <a class=""brand"" href=""#top"">
+      <span class=""dot"">LT</span>
+      <span>
+        <span class=""code"">LT 2010</span>
+        <span class=""sub"">Computer Skills for the Information Age</span>
+      </span>
+    </a>
+    <nav class=""nav-links"">
+      <a href=""#overview"">Overview</a>
+      <a href=""#goals"">Learning Goals</a>
+      <a href=""#schedule"">Schedule</a>
+      <a href=""#assignments"">Assignments</a>
+    </nav>
+    <button class=""theme-btn"" id=""themeBtn"" aria-label=""Toggle light and dark theme"" title=""Toggle theme"">☾</button>
+  </div>
+</header>
+
+<a id=""top""></a>
+
+<!-- HERO -->
+<section class=""hero"" id=""overview"">
+  <div class=""wrap hero-grid"">
+    <div>
+      <span class=""tag"">● No prerequisites — all backgrounds welcome</span>
+      <h1>Learn to think, work, and create <em>in a digital&nbsp;&amp; AI&nbsp;world.</em></h1>
+      <p class=""lede"">Computing, technology, and AI now shape how we learn, work, communicate, and decide. LT 2010 helps you become a thoughtful, capable, and ethical participant in that world — from working with data to building a professional presence for your career.</p>
+      <div class=""cta-row"">
+        <a class=""btn btn-primary"" href=""#schedule"">View the schedule →</a>
+        <a class=""btn btn-ghost"" href=""#goals"">What you'll learn</a>
+      </div>
+    </div>
+    <aside class=""facts"" aria-label=""Course at a glance"">
+      <h3>At a glance</h3>
+      <div class=""fact"">
+        <span class=""ic"">🗓️</span>
+        <div><span class=""k"">Term</span><div class=""v"">Spring · Jan 17 – Apr 26</div></div>
+      </div>
+      <div class=""fact"">
+        <span class=""ic"">💬</span>
+        <div><span class=""k"">Each week</span><div class=""v"">Topic + discussion</div></div>
+      </div>
+      <div class=""fact"">
+        <span class=""ic"">📝</span>
+        <div><span class=""k"">Assignments</span><div class=""v"">3 projects + a final</div></div>
+      </div>
+      <div class=""fact"">
+        <span class=""ic"">🎓</span>
+        <div><span class=""k"">Open to</span><div class=""v"">Every major, no prereqs</div></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- GOALS -->
+<section class=""band alt"" id=""goals"">
+  <div class=""wrap"">
+    <div class=""sec-head"">
+      <span class=""eyebrow"">Learning goals</span>
+      <h2>Five capabilities you'll build</h2>
+      <p>This course is designed for students with a variety of backgrounds. By the end, you'll be able to:</p>
+    </div>
+    <div class=""goals"">
+      <article class=""goal"">
+        <span class=""num"">01</span>
+        <h3>Work &amp; create with data</h3>
+        <p>Use computing as a practical tool to organize, analyze, and make things with data.</p>
+      </article>
+      <article class=""goal"">
+        <span class=""num"">02</span>
+        <h3>Learn effectively</h3>
+        <p>Understand how learning works and study well — both with and without AI in the loop.</p>
+      </article>
+      <article class=""goal"">
+        <span class=""num"">03</span>
+        <h3>Find &amp; judge information</h3>
+        <p>Locate digital information and evaluate whether it's credible, relevant, and trustworthy.</p>
+      </article>
+      <article class=""goal"">
+        <span class=""num"">04</span>
+        <h3>Reason about ethics</h3>
+        <p>Think clearly about the ethics, privacy, and power dynamics of technology and AI.</p>
+      </article>
+      <article class=""goal"">
+        <span class=""num"">05</span>
+        <h3>Build a digital presence</h3>
+        <p>Create a professional identity and self-presentation that serves your future career.</p>
+      </article>
+      <article class=""goal"" style=""background:var(--teal-soft); border-color:transparent;"">
+        <span class=""num"" style=""background:color-mix(in srgb, var(--teal) 16%, transparent); color:var(--teal);"">★</span>
+        <h3 style=""color:var(--teal);"">The throughline</h3>
+        <p style=""color:color-mix(in srgb, var(--teal) 72%, var(--fg));"">Becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- SCHEDULE -->
+<section class=""band"" id=""schedule"">
+  <div class=""wrap"">
+    <div class=""sec-head"">
+      <span class=""eyebrow"">Course schedule &amp; timeline</span>
+      <h2>Week by week</h2>
+      <p>Topics and readings are subject to change — always check this schedule for the latest. Each week pairs a topic with a discussion; assignments are marked below.</p>
+      <div class=""legend"">⏳ <span><b>Extended unit</b> — you get 2 weeks here to make room for your final project.</span></div>
+    </div>
+
+    <!-- JANUARY -->
+    <div class=""month"">
+      <div class=""month-label"">January <span>Getting oriented</span></div>
+      <div class=""row"">
+        <div class=""date"">Jan 17<small>Week 1</small></div>
+        <div class=""topic"">Learning in a Digital &amp; AI Age</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip survey"">AI/digital tool survey</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Jan 24<small>Week 2</small></div>
+        <div class=""topic"">Learning How to Learn</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Jan 31<small>Week 3</small></div>
+        <div class=""topic"">Digital Communication &amp; Collaboration</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+      </div>
+    </div>
+
+    <!-- FEBRUARY -->
+    <div class=""month"">
+      <div class=""month-label"">February <span>Information &amp; AI literacy</span></div>
+      <div class=""row"">
+        <div class=""date"">Feb 7<small>Week 4</small></div>
+        <div class=""topic"">Information Literacy</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip assign"">Assignment 1 due</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Feb 14<small>Week 5</small></div>
+        <div class=""topic"">AI Literacy</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Feb 21<small>Week 6</small></div>
+        <div class=""topic"">Ethics, Privacy &amp; Power in an AI Age</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Feb 28<small>Week 7</small></div>
+        <div class=""topic"">Human-Centered Design</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+      </div>
+    </div>
+
+    <!-- MARCH -->
+    <div class=""month"">
+      <div class=""month-label"">March <span>Identity &amp; data</span></div>
+      <div class=""row"">
+        <div class=""date"">Mar 7<small>Week 8</small></div>
+        <div class=""topic"">Professional Identity &amp; Self-Presentation</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip assign"">Assignment 2 due</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Mar 14<small>Week 9</small></div>
+        <div class=""topic"">Working with Data</div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+      </div>
+      <div class=""break-row"">Fall / Spring Break</div>
+    </div>
+
+    <!-- APRIL -->
+    <div class=""month"">
+      <div class=""month-label"">April <span>Telling stories with data &amp; code</span></div>
+      <div class=""row"">
+        <div class=""date"">Apr 4<small>Week 10</small></div>
+        <div class=""topic"">Data Storytelling &amp; Visualization <span class=""wk"">Two weeks for this unit</span></div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip ext"">⏳ Extended</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Apr 19<small>Week 11</small></div>
+        <div class=""topic"">Coding &amp; Computational Thinking <span class=""wk"">Two weeks for this unit</span></div>
+        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip ext"">⏳ Extended</span></div>
+      </div>
+      <div class=""row"">
+        <div class=""date"">Apr 26<small>Final</small></div>
+        <div class=""topic"">Assignment 3 &amp; Final Project</div>
+        <div class=""tags""><span class=""chip assign"">Assignment 3 due</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ASSIGNMENTS -->
+<section class=""band alt"" id=""assignments"">
+  <div class=""wrap"">
+    <div class=""sec-head"">
+      <span class=""eyebrow"">Assignments &amp; discussions</span>
+      <h2>What you'll turn in</h2>
+      <p>Alongside a weekly discussion post, three assignments pace the term — building toward a final project in the last weeks.</p>
+    </div>
+    <div class=""assign-grid"">
+      <article class=""acard"">
+        <div class=""top""><span class=""no"">01</span><span class=""due"">Due Feb 7</span></div>
+        <h3>Assignment 1</h3>
+        <p>Lands with the Information Literacy unit — putting your ability to find and judge digital information into practice.</p>
+      </article>
+      <article class=""acard"">
+        <div class=""top""><span class=""no"">02</span><span class=""due"">Due Mar 7</span></div>
+        <h3>Assignment 2</h3>
+        <p>Paired with Professional Identity &amp; Self-Presentation — shaping how you show up professionally online.</p>
+      </article>
+      <article class=""acard"">
+        <div class=""top""><span class=""no"">03</span><span class=""due"">Due Apr 26</span></div>
+        <h3>Assignment 3 &amp; Final</h3>
+        <p>The capstone, following the data-storytelling and coding units. The two extended units leave time to build it well.</p>
+      </article>
+    </div>
+    <div class=""note"">
+      <span class=""ic"">💡</span>
+      <p><b>Start every week with the discussion.</b> A weekly discussion post runs through the whole term — it's where topics come alive and where you'll hear how classmates from different backgrounds see the same question.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer id=""contact"">
+  <div class=""wrap"">
+    <div class=""foot-grid"">
+      <div>
+        <h4>LT 2010</h4>
+        <p class=""big"">Computer Skills for the Information Age</p>
+      </div>
+      <div>
+        <h4>On this page</h4>
+        <ul>
+          <li><a href=""#overview"">Course overview</a></li>
+          <li><a href=""#goals"">Learning goals</a></li>
+          <li><a href=""#schedule"">Weekly schedule</a></li>
+          <li><a href=""#assignments"">Assignments</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Good to know</h4>
+        <ul>
+          <li>No prerequisites required</li>
+          <li>Open to every major</li>
+          <li>Schedule subject to change</li>
+        </ul>
+      </div>
+    </div>
+    <div class=""colophon"">
+      <span>© <span id=""yr""></span> LT 2010 · Computer Skills for the Information Age</span>
+      <span>Always check this online schedule for the most current dates.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Theme toggle — remembers the viewer's choice.
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById(""themeBtn"");
+    var saved;
+    try { saved = localStorage.getItem(""lt2010-theme""); } catch (e) {}
+    if (saved === ""dark"" || saved === ""light"") root.setAttribute(""data-theme"", saved);
+    function sync() {
+      var dark = root.getAttribute(""data-theme"") === ""dark"" ||
+        (!root.getAttribute(""data-theme"") && window.matchMedia(""(prefers-color-scheme: dark)"").matches);
+      btn.textContent = dark ? ""☀"" : ""☾"";
+      btn.setAttribute(""aria-pressed"", String(dark));
+    }
+    btn.addEventListener(""click"", function () {
+      var dark = root.getAttribute(""data-theme"") === ""dark"" ||
+        (!root.getAttribute(""data-theme"") && window.matchMedia(""(prefers-color-scheme: dark)"").matches);
+      var next = dark ? ""light"" : ""dark"";
+      root.setAttribute(""data-theme"", next);
+      try { localStorage.setItem(""lt2010-theme"", next); } catch (e) {}
+      sync();
+    });
+    window.matchMedia(""(prefers-color-scheme: dark)"").addEventListener(""change"", sync);
+    sync();
+    document.getElementById(""yr"").textContent = new Date().getFullYear();
+  })();
+</script>
+</body>
+</html>",232.37,232.87,tool_call,tool,Write,,,claude-opus-4-8,,0890d2f9-987e-4bc8-a41f-57614047a512,toolu_018qkR5S2UKC82Dkc6tWKKjc,006c4211-6e7f-4431-9a7e-8de89fdc8986,code,232.77,232.37,124.118,marker,
+ai,Write,File created successfully at: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html (file state is current in your context — no need to Read it back),232.962,233.462,tool_result,tool,Write,,,,,10a9c3be-f315-4a02-9d7e-96507cd113f0,toolu_018qkR5S2UKC82Dkc6tWKKjc,0890d2f9-987e-4bc8-a41f-57614047a512,text,233.362,232.962,232.87,marker,
+ai,Claude,"Done. I built a single self-contained file — no build step, no dependencies to install (fonts load from Google Fonts when online):
+
+```
+<path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html
+```
+
+**To see it**, run this in your terminal (the sandbox blocks me from opening it for you):
+
+```
+open ""<path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html""
+```
+
+### What's on the page
+A full course hub, modern & warm, in one scrolling flow:
+
+- **Sticky nav** with the LT 2010 mark, section links, and a light/dark toggle (remembers your choice).
+- **Hero** — the course's thesis (""learn to think, work, and create in a digital & AI world"") plus an at-a-glance card: term dates, weekly rhythm, 3 assignments + final, open to every major.
+- **Learning goals** — the five capabilities pulled straight from your overview paragraph (work with data, learn effectively, judge information, reason about ethics, build a digital presence), plus a sixth ""throughline"" tile for the course's core aim.
+- **Schedule** — every week grouped by month (Jan–Apr), with discussion/assignment/survey chips, the Fall/Spring break, and the two **extended units** flagged with the ""2 weeks for your final"" note from your `**` legend.
+- **Assignments** — the three projects with their due dates and how each ties to a unit.
+- **Footer** with quick links and the ""subject to change / always check the schedule"" reminders.
+
+The design leans warm (coral accent, ivory ground, a soft serif display face) with a cool teal as a second voice for the ""digital"" register, and it works on phone width and in dark mode.
+
+A few things I inferred that you may want to adjust — tell me and I'll change them:
+
+1. **Term is ""Spring""** and I wrote a copyright year — your context lists Jan–April dates but no year or term name. What's the actual term/year?
+2. **Assignment descriptions** are my summaries based on which unit each falls near; swap in the real briefs when you have them.
+3. **No instructor/contact info** was in the context — want to add your name, email, office hours, or a syllabus/LMS link?
+
+Want me to add anything (an instructor section, a readings column, a real syllabus download, or wire it to your university's branding)?",233.462,246.867,message,assistant,,,,claude-opus-4-8,874,93789f50-3144-4db9-9612-96ac8c0cf053,,2610349f-f756-480c-83ba-ccff36417846,text,246.767,233.462,233.462,estimated,
+ai,user,Ok let's make the background white rather than dark and update accordingly.,346.222,352.222,message,user,,,,,,89ca3ebc-317f-4302-8290-8b9dd64bb035,,c4247e34-7756-49ca-b8ad-db325cf85a6a,text,352.122,346.222,246.867,estimated,composed
+ai,Claude,"Good call — I'll commit the site to a clean white theme and drop the dark variant (which makes the theme toggle unnecessary). The warmth now comes from the ivory section bands, the coral accent, and the serif display face against white.
+
+Let me make the changes.",368.669,384.336,message,assistant,,,,claude-opus-4-8,3277,3fead458-cc6b-4e59-9b8b-7563931eb1cf,,5877ca5b-2dce-457f-9d7c-3b535f08f944,text,384.236,368.669,352.222,estimated,
+ai,Edit,"[Edit file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html]
+-   :root {
+    --bg:        #FAF3EA;
+    --surface:   #FFFFFF;
+    --surface-2: #F4E9DA;
+    --fg:        #2A211C;
+    --muted:     #857163;
+    --border:    #EADBC8;
+    --accent:    #E4663F;   /* war
++   :root {
+    --bg:        #FFFFFF;   /* clean white ground */
+    --surface:   #FFFFFF;   /* cards: white, set off by border + shadow */
+    --surface-2: #FAF4EA;   /* warm sand for alternating bands",394.847,395.347,tool_call,tool,Edit,,,claude-opus-4-8,,79497025-39d0-4131-8a8d-3164f45ee6d6,toolu_01NrDfUQBuP6UdCK4xb1d5VA,3fead458-cc6b-4e59-9b8b-7563931eb1cf,code,395.247,394.847,384.336,marker,
+ai,Edit,The file <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html has been updated successfully. (file state is current in your context — no need to Read it back),395.392,395.892,tool_result,tool,Edit,,,,,d7d3f2e7-b5e6-4271-9c23-f31ffb346f71,toolu_01NrDfUQBuP6UdCK4xb1d5VA,79497025-39d0-4131-8a8d-3164f45ee6d6,text,395.792,395.392,395.347,marker,
+ai,Claude,Now remove the theme toggle button from the nav:,395.892,396.578,message,assistant,,,,claude-opus-4-8,265,0bf81cb5-3bf7-4d1b-9a17-1bb391b4b760,,eeebf757-0163-4da4-8183-0f609eaf1ebc,text,396.478,395.892,395.892,estimated,
+ai,Edit,"[Edit file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html]
+-       <a href=""#assignments"">Assignments</a>
+    </nav>
+    <button class=""theme-btn"" id=""themeBtn"" aria-label=""Toggle light and dark theme"" title=""Toggle theme"">☾</button>
+  </div>
++       <a href=""#assignments"">Assignments</a>
+    </nav>
+  </div>",398.472,398.972,tool_call,tool,Edit,,,claude-opus-4-8,,80bcc039-1761-47cb-9ebe-8c9bbf8ab422,toolu_01UiPFLK77fpUdEMko4J3rhz,0bf81cb5-3bf7-4d1b-9a17-1bb391b4b760,code,398.872,398.472,396.578,marker,
+ai,Edit,The file <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html has been updated successfully. (file state is current in your context — no need to Read it back),399.072,399.572,tool_result,tool,Edit,,,,,83840e54-132d-4d32-bd33-7fc7ded91fb6,toolu_01UiPFLK77fpUdEMko4J3rhz,80bcc039-1761-47cb-9ebe-8c9bbf8ab422,text,399.472,399.072,398.972,marker,
+ai,Claude,"Now replace the theme-toggle script with just the year line, and drop the now-unused `.theme-btn` CSS:",399.572,400.379,message,assistant,,,,claude-opus-4-8,707,f71c1e7d-c1dd-4951-9f8a-2e9f1bbcdd47,,02dcac3b-5781-4f2c-818c-c47fea98844a,text,400.279,399.572,399.572,estimated,
+ai,Edit,"[Edit file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html]
+- <script>
+  // Theme toggle — remembers the viewer's choice.
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById(""themeBtn"");
+    var saved;
+    try { saved 
++ <script>
+  document.getElementById(""yr"").textContent = new Date().getFullYear();
+</script>",405.819,406.319,tool_call,tool,Edit,,,claude-opus-4-8,,dc4c484a-7f22-43de-91bb-1c970d577dda,toolu_012mSRCeg8YBzsPomzkt2ypv,f71c1e7d-c1dd-4951-9f8a-2e9f1bbcdd47,code,406.219,405.819,400.379,marker,
+ai,Edit,The file <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html has been updated successfully. (file state is current in your context — no need to Read it back),406.405,406.905,tool_result,tool,Edit,,,,,58c7899b-0eda-483d-9dfd-b0671b0ef94d,toolu_012mSRCeg8YBzsPomzkt2ypv,dc4c484a-7f22-43de-91bb-1c970d577dda,text,406.805,406.405,406.319,marker,
+ai,Edit,"[Edit file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html]
+-   .nav-links a:hover { color: var(--fg); background: var(--surface-2); }
+  .theme-btn {
+    flex: none;
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+
++   .nav-links a:hover { color: var(--fg); background: var(--surface-2); }
+  @media (max-width: 760px) { .nav-links a { display: none; } }",410.734,411.234,tool_call,tool,Edit,,,claude-opus-4-8,,342a0c32-8c2a-4be3-bf38-13bb0f6fbe2d,toolu_01PJWwrmBi2CBejYaw4CSbAS,946b1395-6f09-4c30-ad88-14bbd3440cc9,code,411.134,410.734,406.905,marker,
+ai,Edit,The file <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html has been updated successfully. (file state is current in your context — no need to Read it back),411.33,411.83,tool_result,tool,Edit,,,,,c1c9090d-9314-419e-b1d5-bc738738e44e,toolu_01PJWwrmBi2CBejYaw4CSbAS,342a0c32-8c2a-4be3-bf38-13bb0f6fbe2d,text,411.73,411.33,411.234,marker,
+ai,Claude,"Done. The site is now a committed **white** design:
+
+- **Background is pure white**, with warmth carried by the ivory section bands (Learning Goals, Assignments, footer), the coral accent, and the serif headings.
+- **Dark mode removed** — the page is always light now, so the theme toggle is gone along with its code. One less thing to maintain.
+- Cards sit on white and are defined by a soft border + subtle shadow, which reads cleaner than the previous warm fills.
+
+Refresh the page in your browser (same file, same `open` command) to see it. Anything else to adjust — the warmth of those bands, the accent color, or the earlier open questions (term/year, instructor info)?",411.83,416.755,message,assistant,,,,claude-opus-4-8,274,16f6142c-9988-46c4-bed1-7dc938184127,,dd268ddb-d595-4728-844b-2460b78979a6,text,416.655,411.83,411.83,estimated,
+ai,user,"Now spawn 2 reviewing agents, one to review this site as a prospective undergraduate student and the other as a colleague/another instructor to critically assess this website from each of their perspecties. Summarize their findings in a single brief for me here to review",420.814,442.814,message,user,,,,,,b4e11f86-2b15-47de-b094-255e1aa54310,,7aae4d28-48b2-4741-a562-9a02478b1a06,text,442.714,420.814,416.755,estimated,composed
+ai,Claude,"I'll spin up two reviewers in parallel — one reading as a prospective undergrad, one as a fellow instructor — each critically assessing the site file.",442.814,447.693,message,assistant,,,,claude-opus-4-8,1540,5352a859-1caf-43f2-8535-30cd5c807116,,2b0f987e-c335-44f3-bf5f-c9fff9e59b21,text,447.593,442.814,442.814,estimated,
+ai,Agent:general-purpose:ac7c4559,"You are a prospective undergraduate student (first/second year, undecided major, nervous about anything that looks ""techy"") evaluating whether to enroll in a course based on its website. Review this course website file:
+
+<path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html
+
+It is a single self-contained HTML file. Read the full file to understand both the content and how it renders (layout, sections, copy, visual hierarchy). The course is ""LT 2010: Computer Skills for the Information Age"" — a no-prerequisites general course.
+
+Assess it strictly from a prospective student's point of view. Consider:
+- First impression: does the hero make you want to keep reading? Is it welcoming or intimidating?
+- Clarity: can you quickly answer ""what is this course, what will I do, what's the workload, when are things due?""
+- Trust/credibility gaps: what's missing that a student needs before enrolling (instructor, credits, meeting times/format, grading, cost of materials, how to register, contact)?
+- Navigation and scannability on both desktop and phone.
+- Tone and inclusivity for someone without a tech background.
+- Anything confusing, unclear, or that would make you hesitate.
+
+Do NOT edit the file. Return concise, specific, prioritized findings: a short list of strengths, then the top issues ranked by how much they'd affect your decision to enroll, each with a concrete suggested fix. Be honest and critical, not flattering. Keep it under ~400 words.",465.656,467.656,message,user,,general-purpose,ac7c4559,,,c3c4362c-83e0-4ace-9567-ee30f7bfaa01,,,text,467.556,465.656,465.656,estimated,
+ai,Agent:general-purpose:ac7c4559,"<system-reminder>
+Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
+</system-reminder>",465.665,467.665,message,user,,general-purpose,ac7c4559,,,2e813e77-02d8-41bc-b1ea-cd15a65c53d9,,e9f224f5-41ee-41fb-8009-2e948f7a2199,text,467.565,465.665,465.665,estimated,
+ai,Agent:general-purpose:ae867344,"You are an experienced university instructor and curriculum colleague doing a critical peer review of a course website built by another instructor. Review this file:
+
+<path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html
+
+It is a single self-contained HTML file. Read the full file to understand the content, structure, copy, and how it renders. The course is ""LT 2010: Computer Skills for the Information Age"" — a no-prerequisites general course covering digital/AI literacy, data, ethics, and professional identity.
+
+Assess it rigorously as a teaching peer. Consider:
+- Pedagogical completeness: does it communicate learning outcomes, assessment structure, workload, and expectations clearly? Are the stated learning goals measurable/actionable?
+- Accuracy and consistency: do the schedule, assignments, and goals line up with each other and with good course-design practice? Any mismatches or thin spots?
+- Missing elements a syllabus/course site normally needs (instructor info, office hours, grading breakdown & weights, academic integrity / AI-use policy, accessibility/accommodations statement, required materials/readings, communication norms, late policy).
+- Given this is a course partly ABOUT AI ethics and literacy, is there a conspicuous absence of an AI-use policy?
+- Credibility and professionalism of tone and framing.
+- Accessibility/usability concerns (semantics, contrast, keyboard nav, alt text) at a high level.
+
+Do NOT edit the file. Return concise, specific, prioritized findings: brief strengths, then top issues ranked by importance, each with a concrete fix. Be candid and critical. Keep it under ~400 words.",465.878,467.878,message,user,,general-purpose,ae867344,,,17a7cb08-8e5d-4a1a-a1ef-308510ebd5dc,,,text,467.778,465.878,465.878,estimated,
+ai,Agent:general-purpose:ae867344,"<system-reminder>
+Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
+</system-reminder>",465.882,467.882,message,user,,general-purpose,ae867344,,,de924688-439b-4b5a-aaec-10db029c868f,,e540c1c5-9314-40d6-8f6b-851468eedfb9,text,467.782,465.882,465.882,estimated,
+ai,Agent:general-purpose:ac7c4559,I'll read the full course website file to evaluate it from a prospective student's perspective.,467.034,467.134,message,assistant,,general-purpose,ac7c4559,claude-opus-4-8,126,8a1045ab-4b09-4427-b86b-4dbea4ce2d2c,,9c5fb6ba-0d5f-4731-bb72-ff921f1b9560,text,467.034,467.034,467.034,estimated,
+ai,Claude,"Both reviewers are running in the background — one as a prospective student, one as a fellow instructor. I'll compile their findings into a single brief for you as soon as they report back.",467.545,467.645,message,assistant,,,,claude-opus-4-8,55,3fd58346-2581-4bcc-92d9-c87fcf3cb48a,,347626f5-713f-46ae-a31e-7e39640b630b,text,467.545,467.545,467.545,estimated,
+ai,Agent:general-purpose:ae867344,[Read file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html],467.769,468.269,tool_call,tool,Read,general-purpose,ae867344,claude-opus-4-8,,094d7585-d1f8-4d39-849a-1d5c302099e5,toolu_01HVx5sjULZAp5EoC4JHqYg8,4f542635-972d-4000-9414-31e03b6d93af,text,468.169,467.769,467.769,marker,
+ai,Agent:general-purpose:ac7c4559,[Read file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html],468.14,468.64,tool_call,tool,Read,general-purpose,ac7c4559,claude-opus-4-8,,a3fddbb0-74ff-4efd-8fc1-e86438b19d1a,toolu_01AJFhRX19i4r9bXVykh8C9z,8a1045ab-4b09-4427-b86b-4dbea4ce2d2c,text,468.54,468.14,468.14,marker,
+ai,Read,"1	<!DOCTYPE html>
+2	<html lang=""en"">
+3	<head>
+4	<meta charset=""utf-8"">
+5	<meta name=""viewport"" content=""width=device-width, initial-scale=1, viewport-fit=cover"">
+6	<title>LT 2010 — Computer Skills for the Information Age</title>
+7	<meta name=""description"" content=""Course hub for LT 2010: Computer Skills for the Information Age. Overview, learning goals, weekly schedule, and assignments."">
+8	<link rel=""preconnect"" href=""https://fonts.googleapis.com"">
+9	<link rel=""preconnect"" href=""https://fonts.gstatic.com"" crossorigin>
+10	<link rel=""stylesheet"" href=""https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"">
+11	<style>
+12	  /* ============================================================
+13	     LT 2010 — course hub
+14	     Layout: single warm column; sticky nav; hero → goals grid →
+15	     month-grouped schedule timeline → assignments → footer.
+16	     Palette: warm ivory ground, espresso ink, coral accent warmed
+17	     against a balancing teal for the ""digital"" register.
+18	     Type: Fraunces (display, soft serif) + Hanken Grotesk (body).
+19	     ============================================================ */
+20	  :root {
+21	    --bg:        #FFFFFF;   /* clean white ground */
+22	    --surface:   #FFFFFF;   /* cards: white, set off by border + shadow */
+23	    --surface-2: #FAF4EA;   /* warm sand for alternating bands, chips */
+24	    --fg:        #2A211C;
+25	    --muted:     #857163;
+26	    --border:    #ECE0CF;
+27	    --accent:    #E4663F;   /* warm coral */
+28	    --accent-ink:#B8431F;
+29	    --teal:      #2E8A7F;   /* balancing cool */
+30	    --teal-soft: #DCEEE9;
+31	    --butter:    #F6D99A;
+32	    --shadow:    0 1px 2px rgba(42,33,28,.04), 0 10px 30px -12px rgba(42,33,28,.14);
+33	    --radius:    18px;
+34	    --maxw:      1080px;
+35	
+36	    color-scheme: light;
+37	  }
+38	
+39	  * { box-sizing: border-box; }
+40	  html { scroll-behavior: smooth; }
+41	  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+42	  body {
+43	    margin: 0;
+44	    background: var(--bg);
+45	    color: var(--fg);
+46	    font-family: ""Hanken Grotesk"", system-ui, -apple-system, Segoe UI, sans-serif;
+47	    font-size: 17px;
+48	    line-height: 1.65;
+49	    -webkit-font-smoothing: antialiased;
+50	  }
+51	  .wrap {
+52	    width: 100%;
+53	    max-width: var(--maxw);
+54	    margin-inline: auto;
+55	    padding-left: max(20px, env(safe-area-inset-left, 0px));
+56	    padding-right: max(20px, env(safe-area-inset-right, 0px));
+57	  }
+58	  a { color: inherit; }
+59	  h1, h2, h3 {
+60	    font-family: ""Fraunces"", Georgia, ""Times New Roman"", serif;
+61	    font-weight: 600;
+62	    line-height: 1.08;
+63	    text-wrap: balance;
+64	    margin: 0;
+65	  }
+66	  .eyebrow {
+67	    font-family: ""Hanken Grotesk"", sans-serif;
+68	    text-transform: uppercase;
+69	    letter-spacing: .14em;
+70	    font-size: .72rem;
+71	    font-weight: 700;
+72	    color: var(--accent-ink);
+73	  }
+74	
+75	  /* ---------- top nav ---------- */
+76	  header.nav {
+77	    position: sticky;
+78	    top: env(safe-area-inset-top, 0px);
+79	    z-index: 20;
+80	    background: color-mix(in srgb, var(--bg) 86%, transparent);
+81	    backdrop-filter: saturate(140%) blur(10px);
+82	    border-bottom: 1px solid var(--border);
+83	  }
+84	  body::before {
+85	    content: """";
+86	    position: fixed;
+87	    inset: 0 0 auto;
+88	    height: env(safe-area-inset-top, 0px);
+89	    z-index: 21;
+90	    background: var(--bg);
+91	  }
+92	  .nav-inner {
+93	    display: flex;
+94	    align-items: center;
+95	    gap: 16px;
+96	    min-height: 64px;
+97	    padding-block: 10px;
+98	  }
+99	  .brand {
+100	    display: flex;
+101	    align-items: center;
+102	    gap: 10px;
+103	    font-weight: 700;
+104	    text-decoration: none;
+105	    margin-right: auto;
+106	  }
+107	  .brand .dot {
+108	    display: grid;
+109	    place-items: center;
+110	    width: 34px; height: 34px;
+111	    border-radius: 10px;
+112	    background: var(--accent);
+113	    color: #fff;
+114	    font-family: ""Fraunces"", serif;
+115	    font-weight: 700;
+116	    font-size: .95rem;
+117	    letter-spacing: .02em;
+118	    flex: none;
+119	  }
+120	  .brand .code { font-size: 1.02rem; letter-spacing: -.01em; }
+121	  .brand .sub { color: var(--muted); font-weight: 500; font-size: .82rem; display: block; margin-top: -4px; }
+122	  .nav-links { display: flex; gap: 4px; align-items: center; }
+123	  .nav-links a {
+124	    text-decoration: none;
+125	    color: var(--muted);
+126	    font-weight: 600;
+127	    font-size: .92rem;
+128	    padding: 8px 12px;
+129	    border-radius: 10px;
+130	    transition: color .15s, background .15s;
+131	  }
+132	  .nav-links a:hover { color: var(--fg); background: var(--surface-2); }
+133	  @media (max-width: 760px) { .nav-links a { display: none; } }
+134	
+135	  /* ---------- hero ---------- */
+136	  .hero { padding-block: clamp(48px, 8vw, 96px) clamp(36px, 6vw, 64px); position: relative; overflow: hidden; }
+137	  .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(28px, 4vw, 56px); align-items: center; }
+138	  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+139	  .hero .tag {
+140	    display: inline-flex; align-items: center; gap: 8px;
+141	    background: var(--teal-soft); color: var(--teal);
+142	    padding: 6px 13px; border-radius: 999px;
+143	    font-weight: 700; font-size: .78rem; letter-spacing: .02em;
+144	    margin-bottom: 22px;
+145	  }
+146	  .hero h1 { font-size: clamp(2.5rem, 6.2vw, 4.1rem); letter-spacing: -.015em; }
+147	  .hero h1 em { font-style: italic; color: var(--accent); }
+148	  .hero .lede {
+149	    font-size: clamp(1.05rem, 1.7vw, 1.22rem);
+150	    color: var(--muted);
+151	    max-width: 48ch;
+152	    margin-top: 22px;
+153	  }
+154	  .hero .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+155	  .btn {
+156	    text-decoration: none; font-weight: 700; font-size: .95rem;
+157	    padding: 12px 22px; border-radius: 12px;
+158	    display: inline-flex; align-items: center; gap: 8px;
+159	    transition: transform .12s ease, box-shadow .15s, background .15s;
+160	  }
+161	  .btn-primary { background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+162	  .btn-primary:hover { transform: translateY(-1px); }
+163	  .btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+164	  .btn-ghost:hover { background: var(--surface-2); }
+165	
+166	  /* hero facts card */
+167	  .facts {
+168	    background: var(--surface);
+169	    border: 1px solid var(--border);
+170	    border-radius: var(--radius);
+171	    box-shadow: var(--shadow);
+172	    padding: 26px;
+173	  }
+174	  .facts h3 { font-size: 1.05rem; font-family: ""Hanken Grotesk"", sans-serif; font-weight: 700; margin-bottom: 4px; }
+175	  .facts .fact { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px dashed var(--border); }
+176	  .facts .fact:last-child { border-bottom: 0; padding-bottom: 0; }
+177	  .facts .fact:first-of-type { padding-top: 18px; }
+178	  .facts .ic {
+179	    flex: none; width: 36px; height: 36px; border-radius: 9px;
+180	    background: var(--surface-2); display: grid; place-items: center; font-size: 1.05rem;
+181	  }
+182	  .facts .fact .k { font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+183	  .facts .fact .v { font-weight: 600; }
+184	
+185	  /* ---------- section scaffolding ---------- */
+186	  section { scroll-margin-top: 84px; }
+187	  .band { padding-block: clamp(44px, 7vw, 84px); }
+188	  .band.alt { background: var(--surface-2); border-block: 1px solid var(--border); }
+189	  .sec-head { max-width: 62ch; margin-bottom: clamp(28px, 4vw, 44px); }
+190	  .sec-head h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -.01em; margin-top: 10px; }
+191	  .sec-head p { color: var(--muted); margin-top: 14px; font-size: 1.06rem; }
+192	
+193	  /* ---------- goals ---------- */
+194	  .goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+195	  @media (max-width: 880px) { .goals { grid-template-columns: repeat(2, 1fr); } }
+196	  @media (max-width: 560px) { .goals { grid-template-columns: 1fr; } }
+197	  .goal {
+198	    background: var(--surface);
+199	    border: 1px solid var(--border);
+200	    border-radius: var(--radius);
+201	    padding: 24px 22px;
+202	    box-shadow: var(--shadow);
+203	  }
+204	  .goal .num {
+205	    font-family: ""Fraunces"", serif; font-weight: 600;
+206	    font-size: 1.05rem; color: var(--accent);
+207	    display: inline-grid; place-items: center;
+208	    width: 40px; height: 40px; border-radius: 11px;
+209	    background: color-mix(in srgb, var(--accent) 12%, transparent);
+210	    margin-bottom: 16px;
+211	  }
+212	  .goal h3 { font-size: 1.22rem; margin-bottom: 8px; }
+213	  .goal p { color: var(--muted); font-size: .98rem; margin: 0; }
+214	
+215	  /* ---------- schedule ---------- */
+216	  .legend {
+217	    display: inline-flex; align-items: center; gap: 10px;
+218	    background: var(--surface); border: 1px solid var(--border);
+219	    border-radius: 999px; padding: 7px 15px; font-size: .86rem; color: var(--muted);
+220	    margin-top: 16px;
+221	  }
+222	  .legend b { color: var(--teal); }
+223	
+224	  .month { margin-top: 30px; }
+225	  .month:first-of-type { margin-top: 8px; }
+226	  .month-label {
+227	    font-family: ""Fraunces"", serif; font-weight: 600;
+228	    font-size: 1.3rem; color: var(--fg);
+229	    display: flex; align-items: baseline; gap: 12px;
+230	    padding-bottom: 10px; margin-bottom: 6px;
+231	    border-bottom: 2px solid var(--border);
+232	  }
+233	  .month-label span { font-family: ""Hanken Grotesk"", sans-serif; font-size: .8rem; color: var(--muted); font-weight: 600; }
+234	
+235	  .row {
+236	    display: grid;
+237	    grid-template-columns: 112px 1fr auto;
+238	    gap: 18px;
+239	    align-items: center;
+240	    padding: 16px 4px;
+241	    border-bottom: 1px solid var(--border);
+242	  }
+243	  .row:last-child { border-bottom: 0; }
+244	  .row .date {
+245	    font-weight: 700;
+246	    font-variant-numeric: tabular-nums;
+247	    color: var(--accent-ink);
+248	    font-size: .95rem;
+249	  }
+250	  .row .date small { display: block; color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
+251	  .row .topic { font-weight: 600; font-size: 1.08rem; min-width: 0; }
+252	  .row .topic .wk { color: var(--muted); font-weight: 500; font-size: .9rem; display: block; margin-top: 2px; }
+253	  .row .tags { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+254	  .chip {
+255	    font-size: .76rem; font-weight: 700; letter-spacing: .01em;
+256	    padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+257	  }
+258	  .chip.disc { background: var(--surface-2); color: var(--muted); }
+259	  .chip.assign { background: var(--accent); color: #fff; }
+260	  .chip.survey { background: var(--teal-soft); color: var(--teal); }
+261	  .chip.ext { background: color-mix(in srgb, var(--butter) 55%, transparent); color: var(--accent-ink); }
+262	
+263	  .break-row {
+264	    display: flex; align-items: center; gap: 14px;
+265	    padding: 14px 4px; color: var(--muted); font-weight: 600;
+266	  }
+267	  .break-row::before, .break-row::after { content: """"; flex: 1; height: 1px; background: var(--border); }
+268	
+269	  @media (max-width: 620px) {
+270	    .row { grid-template-columns: 1fr; gap: 8px; align-items: start; }
+271	    .row .tags { justify-content: flex-start; }
+272	    .row .date { order: -1; }
+273	  }
+274	
+275	  /* ---------- assignments ---------- */
+276	  .assign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+277	  @media (max-width: 820px) { .assign-grid { grid-template-columns: 1fr; } }
+278	  .acard {
+279	    background: var(--surface); border: 1px solid var(--border);
+280	    border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+281	    display: flex; flex-direction: column; gap: 10px;
+282	  }
+283	  .acard .top { display: flex; align-items: center; justify-content: space-between; }
+284	  .acard .no { font-family: ""Fraunces"", serif; font-size: 2.2rem; color: var(--accent); line-height: 1; }
+285	  .acard .due { font-size: .82rem; font-weight: 700; color: var(--teal); background: var(--teal-soft); padding: 5px 11px; border-radius: 999px; }
+286	  .acard h3 { font-size: 1.18rem; font-family: ""Hanken Grotesk"", sans-serif; }
+287	  .acard p { color: var(--muted); font-size: .96rem; margin: 0; }
+288	
+289	  .note {
+290	    margin-top: 26px; display: flex; gap: 14px; align-items: flex-start;
+291	    background: var(--surface-2); border: 1px solid var(--border);
+292	    border-radius: var(--radius); padding: 18px 20px;
+293	  }
+294	  .note .ic { font-size: 1.3rem; flex: none; }
+295	  .note p { margin: 0; font-size: .98rem; }
+296	  .note b { color: var(--fg); }
+297	
+298	  /* ---------- footer ---------- */
+299	  footer {
+300	    padding-block: clamp(40px, 6vw, 72px) 40px;
+301	    border-top: 1px solid var(--border);
+302	    background: var(--surface-2);
+303	  }
+304	  .foot-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 32px; }
+305	  @media (max-width: 720px) { .foot-grid { grid-template-columns: 1fr; gap: 24px; } }
+306	  footer h4 { font-family: ""Hanken Grotesk"", sans-serif; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 14px; }
+307	  footer .big { font-family: ""Fraunces"", serif; font-size: 1.5rem; max-width: 24ch; }
+308	  footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+309	  footer a { color: var(--fg); text-decoration: none; font-weight: 500; opacity: .85; }
+310	  footer a:hover { opacity: 1; color: var(--accent-ink); }
+311	  .colophon { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: .86rem; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+312	
+313	  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+314	</style>
+315	</head>
+316	<body>
+317	
+318	<header class=""nav"">
+319	  <div class=""wrap nav-inner"">
+320	    <a class=""brand"" href=""#top"">
+321	      <span class=""dot"">LT</span>
+322	      <span>
+323	        <span class=""code"">LT 2010</span>
+324	        <span class=""sub"">Computer Skills for the Information Age</span>
+325	      </span>
+326	    </a>
+327	    <nav class=""nav-links"">
+328	      <a href=""#overview"">Overview</a>
+329	      <a href=""#goals"">Learning Goals</a>
+330	      <a href=""#schedule"">Schedule</a>
+331	      <a href=""#assignments"">Assignments</a>
+332	    </nav>
+333	  </div>
+334	</header>
+335	
+336	<a id=""top""></a>
+337	
+338	<!-- HERO -->
+339	<section class=""hero"" id=""overview"">
+340	  <div class=""wrap hero-grid"">
+341	    <div>
+342	      <span class=""tag"">● No prerequisites — all backgrounds welcome</span>
+343	      <h1>Learn to think, work, and create <em>in a digital&nbsp;&amp; AI&nbsp;world.</em></h1>
+344	      <p class=""lede"">Computing, technology, and AI now shape how we learn, work, communicate, and decide. LT 2010 helps you become a thoughtful, capable, and ethical participant in that world — from working with data to building a professional presence for your career.</p>
+345	      <div class=""cta-row"">
+346	        <a class=""btn btn-primary"" href=""#schedule"">View the schedule →</a>
+347	        <a class=""btn btn-ghost"" href=""#goals"">What you'll learn</a>
+348	      </div>
+349	    </div>
+350	    <aside class=""facts"" aria-label=""Course at a glance"">
+351	      <h3>At a glance</h3>
+352	      <div class=""fact"">
+353	        <span class=""ic"">🗓️</span>
+354	        <div><span class=""k"">Term</span><div class=""v"">Spring · Jan 17 – Apr 26</div></div>
+355	      </div>
+356	      <div class=""fact"">
+357	        <span class=""ic"">💬</span>
+358	        <div><span class=""k"">Each week</span><div class=""v"">Topic + discussion</div></div>
+359	      </div>
+360	      <div class=""fact"">
+361	        <span class=""ic"">📝</span>
+362	        <div><span class=""k"">Assignments</span><div class=""v"">3 projects + a final</div></div>
+363	      </div>
+364	      <div class=""fact"">
+365	        <span class=""ic"">🎓</span>
+366	        <div><span class=""k"">Open to</span><div class=""v"">Every major, no prereqs</div></div>
+367	      </div>
+368	    </aside>
+369	  </div>
+370	</section>
+371	
+372	<!-- GOALS -->
+373	<section class=""band alt"" id=""goals"">
+374	  <div class=""wrap"">
+375	    <div class=""sec-head"">
+376	      <span class=""eyebrow"">Learning goals</span>
+377	      <h2>Five capabilities you'll build</h2>
+378	      <p>This course is designed for students with a variety of backgrounds. By the end, you'll be able to:</p>
+379	    </div>
+380	    <div class=""goals"">
+381	      <article class=""goal"">
+382	        <span class=""num"">01</span>
+383	        <h3>Work &amp; create with data</h3>
+384	        <p>Use computing as a practical tool to organize, analyze, and make things with data.</p>
+385	      </article>
+386	      <article class=""goal"">
+387	        <span class=""num"">02</span>
+388	        <h3>Learn effectively</h3>
+389	        <p>Understand how learning works and study well — both with and without AI in the loop.</p>
+390	      </article>
+391	      <article class=""goal"">
+392	        <span class=""num"">03</span>
+393	        <h3>Find &amp; judge information</h3>
+394	        <p>Locate digital information and evaluate whether it's credible, relevant, and trustworthy.</p>
+395	      </article>
+396	      <article class=""goal"">
+397	        <span class=""num"">04</span>
+398	        <h3>Reason about ethics</h3>
+399	        <p>Think clearly about the ethics, privacy, and power dynamics of technology and AI.</p>
+400	      </article>
+401	      <article class=""goal"">
+402	        <span class=""num"">05</span>
+403	        <h3>Build a digital presence</h3>
+404	        <p>Create a professional identity and self-presentation that serves your future career.</p>
+405	      </article>
+406	      <article class=""goal"" style=""background:var(--teal-soft); border-color:transparent;"">
+407	        <span class=""num"" style=""background:color-mix(in srgb, var(--teal) 16%, transparent); color:var(--teal);"">★</span>
+408	        <h3 style=""color:var(--teal);"">The throughline</h3>
+409	        <p style=""color:color-mix(in srgb, var(--teal) 72%, var(--fg));"">Becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
+410	      </article>
+411	    </div>
+412	  </div>
+413	</section>
+414	
+415	<!-- SCHEDULE -->
+416	<section class=""band"" id=""schedule"">
+417	  <div class=""wrap"">
+418	    <div class=""sec-head"">
+419	      <span class=""eyebrow"">Course schedule &amp; timeline</span>
+420	      <h2>Week by week</h2>
+421	      <p>Topics and readings are subject to change — always check this schedule for the latest. Each week pairs a topic with a discussion; assignments are marked below.</p>
+422	      <div class=""legend"">⏳ <span><b>Extended unit</b> — you get 2 weeks here to make room for your final project.</span></div>
+423	    </div>
+424	
+425	    <!-- JANUARY -->
+426	    <div class=""month"">
+427	      <div class=""month-label"">January <span>Getting oriented</span></div>
+428	      <div class=""row"">
+429	        <div class=""date"">Jan 17<small>Week 1</small></div>
+430	        <div class=""topic"">Learning in a Digital &amp; AI Age</div>
+431	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip survey"">AI/digital tool survey</span></div>
+432	      </div>
+433	      <div class=""row"">
+434	        <div class=""date"">Jan 24<small>Week 2</small></div>
+435	        <div class=""topic"">Learning How to Learn</div>
+436	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+437	      </div>
+438	      <div class=""row"">
+439	        <div class=""date"">Jan 31<small>Week 3</small></div>
+440	        <div class=""topic"">Digital Communication &amp; Collaboration</div>
+441	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+442	      </div>
+443	    </div>
+444	
+445	    <!-- FEBRUARY -->
+446	    <div class=""month"">
+447	      <div class=""month-label"">February <span>Information &amp; AI literacy</span></div>
+448	      <div class=""row"">
+449	        <div class=""date"">Feb 7<small>Week 4</small></div>
+450	        <div class=""topic"">Information Literacy</div>
+451	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip assign"">Assignment 1 due</span></div>
+452	      </div>
+453	      <div class=""row"">
+454	        <div class=""date"">Feb 14<small>Week 5</small></div>
+455	        <div class=""topic"">AI Literacy</div>
+456	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+457	      </div>
+458	      <div class=""row"">
+459	        <div class=""date"">Feb 21<small>Week 6</small></div>
+460	        <div class=""topic"">Ethics, Privacy &amp; Power in an AI Age</div>
+461	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+462	      </div>
+463	      <div class=""row"">
+464	        <div class=""date"">Feb 28<small>Week 7</small></div>
+465	        <div class=""topic"">Human-Centered Design</div>
+466	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+467	      </div>
+468	    </div>
+469	
+470	    <!-- MARCH -->
+471	    <div class=""month"">
+472	      <div class=""month-label"">March <span>Identity &amp; data</span></div>
+473	      <div class=""row"">
+474	        <div class=""date"">Mar 7<small>Week 8</small></div>
+475	        <div class=""topic"">Professional Identity &amp; Self-Presentation</div>
+476	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip assign"">Assignment 2 due</span></div>
+477	      </div>
+478	      <div class=""row"">
+479	        <div class=""date"">Mar 14<small>Week 9</small></div>
+480	        <div class=""topic"">Working with Data</div>
+481	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+482	      </div>
+483	      <div class=""break-row"">Fall / Spring Break</div>
+484	    </div>
+485	
+486	    <!-- APRIL -->
+487	    <div class=""month"">
+488	      <div class=""month-label"">April <span>Telling stories with data &amp; code</span></div>
+489	      <div class=""row"">
+490	        <div class=""date"">Apr 4<small>Week 10</small></div>
+491	        <div class=""topic"">Data Storytelling &amp; Visualization <span class=""wk"">Two weeks for this unit</span></div>
+492	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip ext"">⏳ Extended</span></div>
+493	      </div>
+494	      <div class=""row"">
+495	        <div class=""date"">Apr 19<small>Week 11</small></div>
+496	        <div class=""topic"">Coding &amp; Computational Thinking <span class=""wk"">Two weeks for this unit</span></div>
+497	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip ext"">⏳ Extended</span></div>
+498	      </div>
+499	      <div class=""row"">
+500	        <div class=""date"">Apr 26<small>Final</small></div>
+501	        <div class=""topic"">Assignment 3 &amp; Final Project</div>
+502	        <div class=""tags""><span class=""chip assign"">Assignment 3 due</span></div>
+503	      </div>
+504	    </div>
+505	  </div>
+506	</section>
+507	
+508	<!-- ASSIGNMENTS -->
+509	<section class=""band alt"" id=""assignments"">
+510	  <div class=""wrap"">
+511	    <div class=""sec-head"">
+512	      <span class=""eyebrow"">Assignments &amp; discussions</span>
+513	      <h2>What you'll turn in</h2>
+514	      <p>Alongside a weekly discussion post, three assignments pace the term — building toward a final project in the last weeks.</p>
+515	    </div>
+516	    <div class=""assign-grid"">
+517	      <article class=""acard"">
+518	        <div class=""top""><span class=""no"">01</span><span class=""due"">Due Feb 7</span></div>
+519	        <h3>Assignment 1</h3>
+520	        <p>Lands with the Information Literacy unit — putting your ability to find and judge digital information into practice.</p>
+521	      </article>
+522	      <article class=""acard"">
+523	        <div class=""top""><span class=""no"">02</span><span class=""due"">Due Mar 7</span></div>
+524	        <h3>Assignment 2</h3>
+525	        <p>Paired with Professional Identity &amp; Self-Presentation — shaping how you show up professionally online.</p>
+526	      </article>
+527	      <article class=""acard"">
+528	        <div class=""top""><span class=""no"">03</span><span class=""due"">Due Apr 26</span></div>
+529	        <h3>Assignment 3 &amp; Final</h3>
+530	        <p>The capstone, following the data-storytelling and coding units. The two extended units leave time to build it well.</p>
+531	      </article>
+532	    </div>
+533	    <div class=""note"">
+534	      <span class=""ic"">💡</span>
+535	      <p><b>Start every week with the discussion.</b> A weekly discussion post runs through the whole term — it's where topics come alive and where you'll hear how classmates from different backgrounds see the same question.</p>
+536	    </div>
+537	  </div>
+538	</section>
+539	
+540	<!-- FOOTER -->
+541	<footer id=""contact"">
+542	  <div class=""wrap"">
+543	    <div class=""foot-grid"">
+544	      <div>
+545	        <h4>LT 2010</h4>
+546	        <p class=""big"">Computer Skills for the Information Age</p>
+547	      </div>
+548	      <div>
+549	        <h4>On this page</h4>
+550	        <ul>
+551	          <li><a href=""#overview"">Course overview</a></li>
+552	          <li><a href=""#goals"">Learning goals</a></li>
+553	          <li><a href=""#schedule"">Weekly schedule</a></li>
+554	          <li><a href=""#assignments"">Assignments</a></li>
+555	        </ul>
+556	      </div>
+557	      <div>
+558	        <h4>Good to know</h4>
+559	        <ul>
+560	          <li>No prerequisites required</li>
+561	          <li>Open to every major</li>
+562	          <li>Schedule subject to change</li>
+563	        </ul>
+564	      </div>
+565	    </div>
+566	    <div class=""colophon"">
+567	      <span>© <span id=""yr""></span> LT 2010 · Computer Skills for the Information Age</span>
+568	      <span>Always check this online schedule for the most current dates.</span>
+569	    </div>
+570	  </div>
+571	</footer>
+572	
+573	<script>
+574	  document.getElementById(""yr"").textContent = new Date().getFullYear();
+575	</script>
+576	</body>
+577	</html>
+578",468.242,468.742,tool_result,tool,Read,,,,,1c5bb615-fd74-4d9d-8238-d4fdd98e8970,toolu_01HVx5sjULZAp5EoC4JHqYg8,094d7585-d1f8-4d39-849a-1d5c302099e5,text,468.642,468.242,468.242,marker,
+ai,Read,"1	<!DOCTYPE html>
+2	<html lang=""en"">
+3	<head>
+4	<meta charset=""utf-8"">
+5	<meta name=""viewport"" content=""width=device-width, initial-scale=1, viewport-fit=cover"">
+6	<title>LT 2010 — Computer Skills for the Information Age</title>
+7	<meta name=""description"" content=""Course hub for LT 2010: Computer Skills for the Information Age. Overview, learning goals, weekly schedule, and assignments."">
+8	<link rel=""preconnect"" href=""https://fonts.googleapis.com"">
+9	<link rel=""preconnect"" href=""https://fonts.gstatic.com"" crossorigin>
+10	<link rel=""stylesheet"" href=""https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"">
+11	<style>
+12	  /* ============================================================
+13	     LT 2010 — course hub
+14	     Layout: single warm column; sticky nav; hero → goals grid →
+15	     month-grouped schedule timeline → assignments → footer.
+16	     Palette: warm ivory ground, espresso ink, coral accent warmed
+17	     against a balancing teal for the ""digital"" register.
+18	     Type: Fraunces (display, soft serif) + Hanken Grotesk (body).
+19	     ============================================================ */
+20	  :root {
+21	    --bg:        #FFFFFF;   /* clean white ground */
+22	    --surface:   #FFFFFF;   /* cards: white, set off by border + shadow */
+23	    --surface-2: #FAF4EA;   /* warm sand for alternating bands, chips */
+24	    --fg:        #2A211C;
+25	    --muted:     #857163;
+26	    --border:    #ECE0CF;
+27	    --accent:    #E4663F;   /* warm coral */
+28	    --accent-ink:#B8431F;
+29	    --teal:      #2E8A7F;   /* balancing cool */
+30	    --teal-soft: #DCEEE9;
+31	    --butter:    #F6D99A;
+32	    --shadow:    0 1px 2px rgba(42,33,28,.04), 0 10px 30px -12px rgba(42,33,28,.14);
+33	    --radius:    18px;
+34	    --maxw:      1080px;
+35	
+36	    color-scheme: light;
+37	  }
+38	
+39	  * { box-sizing: border-box; }
+40	  html { scroll-behavior: smooth; }
+41	  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+42	  body {
+43	    margin: 0;
+44	    background: var(--bg);
+45	    color: var(--fg);
+46	    font-family: ""Hanken Grotesk"", system-ui, -apple-system, Segoe UI, sans-serif;
+47	    font-size: 17px;
+48	    line-height: 1.65;
+49	    -webkit-font-smoothing: antialiased;
+50	  }
+51	  .wrap {
+52	    width: 100%;
+53	    max-width: var(--maxw);
+54	    margin-inline: auto;
+55	    padding-left: max(20px, env(safe-area-inset-left, 0px));
+56	    padding-right: max(20px, env(safe-area-inset-right, 0px));
+57	  }
+58	  a { color: inherit; }
+59	  h1, h2, h3 {
+60	    font-family: ""Fraunces"", Georgia, ""Times New Roman"", serif;
+61	    font-weight: 600;
+62	    line-height: 1.08;
+63	    text-wrap: balance;
+64	    margin: 0;
+65	  }
+66	  .eyebrow {
+67	    font-family: ""Hanken Grotesk"", sans-serif;
+68	    text-transform: uppercase;
+69	    letter-spacing: .14em;
+70	    font-size: .72rem;
+71	    font-weight: 700;
+72	    color: var(--accent-ink);
+73	  }
+74	
+75	  /* ---------- top nav ---------- */
+76	  header.nav {
+77	    position: sticky;
+78	    top: env(safe-area-inset-top, 0px);
+79	    z-index: 20;
+80	    background: color-mix(in srgb, var(--bg) 86%, transparent);
+81	    backdrop-filter: saturate(140%) blur(10px);
+82	    border-bottom: 1px solid var(--border);
+83	  }
+84	  body::before {
+85	    content: """";
+86	    position: fixed;
+87	    inset: 0 0 auto;
+88	    height: env(safe-area-inset-top, 0px);
+89	    z-index: 21;
+90	    background: var(--bg);
+91	  }
+92	  .nav-inner {
+93	    display: flex;
+94	    align-items: center;
+95	    gap: 16px;
+96	    min-height: 64px;
+97	    padding-block: 10px;
+98	  }
+99	  .brand {
+100	    display: flex;
+101	    align-items: center;
+102	    gap: 10px;
+103	    font-weight: 700;
+104	    text-decoration: none;
+105	    margin-right: auto;
+106	  }
+107	  .brand .dot {
+108	    display: grid;
+109	    place-items: center;
+110	    width: 34px; height: 34px;
+111	    border-radius: 10px;
+112	    background: var(--accent);
+113	    color: #fff;
+114	    font-family: ""Fraunces"", serif;
+115	    font-weight: 700;
+116	    font-size: .95rem;
+117	    letter-spacing: .02em;
+118	    flex: none;
+119	  }
+120	  .brand .code { font-size: 1.02rem; letter-spacing: -.01em; }
+121	  .brand .sub { color: var(--muted); font-weight: 500; font-size: .82rem; display: block; margin-top: -4px; }
+122	  .nav-links { display: flex; gap: 4px; align-items: center; }
+123	  .nav-links a {
+124	    text-decoration: none;
+125	    color: var(--muted);
+126	    font-weight: 600;
+127	    font-size: .92rem;
+128	    padding: 8px 12px;
+129	    border-radius: 10px;
+130	    transition: color .15s, background .15s;
+131	  }
+132	  .nav-links a:hover { color: var(--fg); background: var(--surface-2); }
+133	  @media (max-width: 760px) { .nav-links a { display: none; } }
+134	
+135	  /* ---------- hero ---------- */
+136	  .hero { padding-block: clamp(48px, 8vw, 96px) clamp(36px, 6vw, 64px); position: relative; overflow: hidden; }
+137	  .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(28px, 4vw, 56px); align-items: center; }
+138	  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+139	  .hero .tag {
+140	    display: inline-flex; align-items: center; gap: 8px;
+141	    background: var(--teal-soft); color: var(--teal);
+142	    padding: 6px 13px; border-radius: 999px;
+143	    font-weight: 700; font-size: .78rem; letter-spacing: .02em;
+144	    margin-bottom: 22px;
+145	  }
+146	  .hero h1 { font-size: clamp(2.5rem, 6.2vw, 4.1rem); letter-spacing: -.015em; }
+147	  .hero h1 em { font-style: italic; color: var(--accent); }
+148	  .hero .lede {
+149	    font-size: clamp(1.05rem, 1.7vw, 1.22rem);
+150	    color: var(--muted);
+151	    max-width: 48ch;
+152	    margin-top: 22px;
+153	  }
+154	  .hero .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+155	  .btn {
+156	    text-decoration: none; font-weight: 700; font-size: .95rem;
+157	    padding: 12px 22px; border-radius: 12px;
+158	    display: inline-flex; align-items: center; gap: 8px;
+159	    transition: transform .12s ease, box-shadow .15s, background .15s;
+160	  }
+161	  .btn-primary { background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+162	  .btn-primary:hover { transform: translateY(-1px); }
+163	  .btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+164	  .btn-ghost:hover { background: var(--surface-2); }
+165	
+166	  /* hero facts card */
+167	  .facts {
+168	    background: var(--surface);
+169	    border: 1px solid var(--border);
+170	    border-radius: var(--radius);
+171	    box-shadow: var(--shadow);
+172	    padding: 26px;
+173	  }
+174	  .facts h3 { font-size: 1.05rem; font-family: ""Hanken Grotesk"", sans-serif; font-weight: 700; margin-bottom: 4px; }
+175	  .facts .fact { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px dashed var(--border); }
+176	  .facts .fact:last-child { border-bottom: 0; padding-bottom: 0; }
+177	  .facts .fact:first-of-type { padding-top: 18px; }
+178	  .facts .ic {
+179	    flex: none; width: 36px; height: 36px; border-radius: 9px;
+180	    background: var(--surface-2); display: grid; place-items: center; font-size: 1.05rem;
+181	  }
+182	  .facts .fact .k { font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+183	  .facts .fact .v { font-weight: 600; }
+184	
+185	  /* ---------- section scaffolding ---------- */
+186	  section { scroll-margin-top: 84px; }
+187	  .band { padding-block: clamp(44px, 7vw, 84px); }
+188	  .band.alt { background: var(--surface-2); border-block: 1px solid var(--border); }
+189	  .sec-head { max-width: 62ch; margin-bottom: clamp(28px, 4vw, 44px); }
+190	  .sec-head h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -.01em; margin-top: 10px; }
+191	  .sec-head p { color: var(--muted); margin-top: 14px; font-size: 1.06rem; }
+192	
+193	  /* ---------- goals ---------- */
+194	  .goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+195	  @media (max-width: 880px) { .goals { grid-template-columns: repeat(2, 1fr); } }
+196	  @media (max-width: 560px) { .goals { grid-template-columns: 1fr; } }
+197	  .goal {
+198	    background: var(--surface);
+199	    border: 1px solid var(--border);
+200	    border-radius: var(--radius);
+201	    padding: 24px 22px;
+202	    box-shadow: var(--shadow);
+203	  }
+204	  .goal .num {
+205	    font-family: ""Fraunces"", serif; font-weight: 600;
+206	    font-size: 1.05rem; color: var(--accent);
+207	    display: inline-grid; place-items: center;
+208	    width: 40px; height: 40px; border-radius: 11px;
+209	    background: color-mix(in srgb, var(--accent) 12%, transparent);
+210	    margin-bottom: 16px;
+211	  }
+212	  .goal h3 { font-size: 1.22rem; margin-bottom: 8px; }
+213	  .goal p { color: var(--muted); font-size: .98rem; margin: 0; }
+214	
+215	  /* ---------- schedule ---------- */
+216	  .legend {
+217	    display: inline-flex; align-items: center; gap: 10px;
+218	    background: var(--surface); border: 1px solid var(--border);
+219	    border-radius: 999px; padding: 7px 15px; font-size: .86rem; color: var(--muted);
+220	    margin-top: 16px;
+221	  }
+222	  .legend b { color: var(--teal); }
+223	
+224	  .month { margin-top: 30px; }
+225	  .month:first-of-type { margin-top: 8px; }
+226	  .month-label {
+227	    font-family: ""Fraunces"", serif; font-weight: 600;
+228	    font-size: 1.3rem; color: var(--fg);
+229	    display: flex; align-items: baseline; gap: 12px;
+230	    padding-bottom: 10px; margin-bottom: 6px;
+231	    border-bottom: 2px solid var(--border);
+232	  }
+233	  .month-label span { font-family: ""Hanken Grotesk"", sans-serif; font-size: .8rem; color: var(--muted); font-weight: 600; }
+234	
+235	  .row {
+236	    display: grid;
+237	    grid-template-columns: 112px 1fr auto;
+238	    gap: 18px;
+239	    align-items: center;
+240	    padding: 16px 4px;
+241	    border-bottom: 1px solid var(--border);
+242	  }
+243	  .row:last-child { border-bottom: 0; }
+244	  .row .date {
+245	    font-weight: 700;
+246	    font-variant-numeric: tabular-nums;
+247	    color: var(--accent-ink);
+248	    font-size: .95rem;
+249	  }
+250	  .row .date small { display: block; color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
+251	  .row .topic { font-weight: 600; font-size: 1.08rem; min-width: 0; }
+252	  .row .topic .wk { color: var(--muted); font-weight: 500; font-size: .9rem; display: block; margin-top: 2px; }
+253	  .row .tags { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+254	  .chip {
+255	    font-size: .76rem; font-weight: 700; letter-spacing: .01em;
+256	    padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+257	  }
+258	  .chip.disc { background: var(--surface-2); color: var(--muted); }
+259	  .chip.assign { background: var(--accent); color: #fff; }
+260	  .chip.survey { background: var(--teal-soft); color: var(--teal); }
+261	  .chip.ext { background: color-mix(in srgb, var(--butter) 55%, transparent); color: var(--accent-ink); }
+262	
+263	  .break-row {
+264	    display: flex; align-items: center; gap: 14px;
+265	    padding: 14px 4px; color: var(--muted); font-weight: 600;
+266	  }
+267	  .break-row::before, .break-row::after { content: """"; flex: 1; height: 1px; background: var(--border); }
+268	
+269	  @media (max-width: 620px) {
+270	    .row { grid-template-columns: 1fr; gap: 8px; align-items: start; }
+271	    .row .tags { justify-content: flex-start; }
+272	    .row .date { order: -1; }
+273	  }
+274	
+275	  /* ---------- assignments ---------- */
+276	  .assign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+277	  @media (max-width: 820px) { .assign-grid { grid-template-columns: 1fr; } }
+278	  .acard {
+279	    background: var(--surface); border: 1px solid var(--border);
+280	    border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+281	    display: flex; flex-direction: column; gap: 10px;
+282	  }
+283	  .acard .top { display: flex; align-items: center; justify-content: space-between; }
+284	  .acard .no { font-family: ""Fraunces"", serif; font-size: 2.2rem; color: var(--accent); line-height: 1; }
+285	  .acard .due { font-size: .82rem; font-weight: 700; color: var(--teal); background: var(--teal-soft); padding: 5px 11px; border-radius: 999px; }
+286	  .acard h3 { font-size: 1.18rem; font-family: ""Hanken Grotesk"", sans-serif; }
+287	  .acard p { color: var(--muted); font-size: .96rem; margin: 0; }
+288	
+289	  .note {
+290	    margin-top: 26px; display: flex; gap: 14px; align-items: flex-start;
+291	    background: var(--surface-2); border: 1px solid var(--border);
+292	    border-radius: var(--radius); padding: 18px 20px;
+293	  }
+294	  .note .ic { font-size: 1.3rem; flex: none; }
+295	  .note p { margin: 0; font-size: .98rem; }
+296	  .note b { color: var(--fg); }
+297	
+298	  /* ---------- footer ---------- */
+299	  footer {
+300	    padding-block: clamp(40px, 6vw, 72px) 40px;
+301	    border-top: 1px solid var(--border);
+302	    background: var(--surface-2);
+303	  }
+304	  .foot-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 32px; }
+305	  @media (max-width: 720px) { .foot-grid { grid-template-columns: 1fr; gap: 24px; } }
+306	  footer h4 { font-family: ""Hanken Grotesk"", sans-serif; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 14px; }
+307	  footer .big { font-family: ""Fraunces"", serif; font-size: 1.5rem; max-width: 24ch; }
+308	  footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+309	  footer a { color: var(--fg); text-decoration: none; font-weight: 500; opacity: .85; }
+310	  footer a:hover { opacity: 1; color: var(--accent-ink); }
+311	  .colophon { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: .86rem; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+312	
+313	  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+314	</style>
+315	</head>
+316	<body>
+317	
+318	<header class=""nav"">
+319	  <div class=""wrap nav-inner"">
+320	    <a class=""brand"" href=""#top"">
+321	      <span class=""dot"">LT</span>
+322	      <span>
+323	        <span class=""code"">LT 2010</span>
+324	        <span class=""sub"">Computer Skills for the Information Age</span>
+325	      </span>
+326	    </a>
+327	    <nav class=""nav-links"">
+328	      <a href=""#overview"">Overview</a>
+329	      <a href=""#goals"">Learning Goals</a>
+330	      <a href=""#schedule"">Schedule</a>
+331	      <a href=""#assignments"">Assignments</a>
+332	    </nav>
+333	  </div>
+334	</header>
+335	
+336	<a id=""top""></a>
+337	
+338	<!-- HERO -->
+339	<section class=""hero"" id=""overview"">
+340	  <div class=""wrap hero-grid"">
+341	    <div>
+342	      <span class=""tag"">● No prerequisites — all backgrounds welcome</span>
+343	      <h1>Learn to think, work, and create <em>in a digital&nbsp;&amp; AI&nbsp;world.</em></h1>
+344	      <p class=""lede"">Computing, technology, and AI now shape how we learn, work, communicate, and decide. LT 2010 helps you become a thoughtful, capable, and ethical participant in that world — from working with data to building a professional presence for your career.</p>
+345	      <div class=""cta-row"">
+346	        <a class=""btn btn-primary"" href=""#schedule"">View the schedule →</a>
+347	        <a class=""btn btn-ghost"" href=""#goals"">What you'll learn</a>
+348	      </div>
+349	    </div>
+350	    <aside class=""facts"" aria-label=""Course at a glance"">
+351	      <h3>At a glance</h3>
+352	      <div class=""fact"">
+353	        <span class=""ic"">🗓️</span>
+354	        <div><span class=""k"">Term</span><div class=""v"">Spring · Jan 17 – Apr 26</div></div>
+355	      </div>
+356	      <div class=""fact"">
+357	        <span class=""ic"">💬</span>
+358	        <div><span class=""k"">Each week</span><div class=""v"">Topic + discussion</div></div>
+359	      </div>
+360	      <div class=""fact"">
+361	        <span class=""ic"">📝</span>
+362	        <div><span class=""k"">Assignments</span><div class=""v"">3 projects + a final</div></div>
+363	      </div>
+364	      <div class=""fact"">
+365	        <span class=""ic"">🎓</span>
+366	        <div><span class=""k"">Open to</span><div class=""v"">Every major, no prereqs</div></div>
+367	      </div>
+368	    </aside>
+369	  </div>
+370	</section>
+371	
+372	<!-- GOALS -->
+373	<section class=""band alt"" id=""goals"">
+374	  <div class=""wrap"">
+375	    <div class=""sec-head"">
+376	      <span class=""eyebrow"">Learning goals</span>
+377	      <h2>Five capabilities you'll build</h2>
+378	      <p>This course is designed for students with a variety of backgrounds. By the end, you'll be able to:</p>
+379	    </div>
+380	    <div class=""goals"">
+381	      <article class=""goal"">
+382	        <span class=""num"">01</span>
+383	        <h3>Work &amp; create with data</h3>
+384	        <p>Use computing as a practical tool to organize, analyze, and make things with data.</p>
+385	      </article>
+386	      <article class=""goal"">
+387	        <span class=""num"">02</span>
+388	        <h3>Learn effectively</h3>
+389	        <p>Understand how learning works and study well — both with and without AI in the loop.</p>
+390	      </article>
+391	      <article class=""goal"">
+392	        <span class=""num"">03</span>
+393	        <h3>Find &amp; judge information</h3>
+394	        <p>Locate digital information and evaluate whether it's credible, relevant, and trustworthy.</p>
+395	      </article>
+396	      <article class=""goal"">
+397	        <span class=""num"">04</span>
+398	        <h3>Reason about ethics</h3>
+399	        <p>Think clearly about the ethics, privacy, and power dynamics of technology and AI.</p>
+400	      </article>
+401	      <article class=""goal"">
+402	        <span class=""num"">05</span>
+403	        <h3>Build a digital presence</h3>
+404	        <p>Create a professional identity and self-presentation that serves your future career.</p>
+405	      </article>
+406	      <article class=""goal"" style=""background:var(--teal-soft); border-color:transparent;"">
+407	        <span class=""num"" style=""background:color-mix(in srgb, var(--teal) 16%, transparent); color:var(--teal);"">★</span>
+408	        <h3 style=""color:var(--teal);"">The throughline</h3>
+409	        <p style=""color:color-mix(in srgb, var(--teal) 72%, var(--fg));"">Becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
+410	      </article>
+411	    </div>
+412	  </div>
+413	</section>
+414	
+415	<!-- SCHEDULE -->
+416	<section class=""band"" id=""schedule"">
+417	  <div class=""wrap"">
+418	    <div class=""sec-head"">
+419	      <span class=""eyebrow"">Course schedule &amp; timeline</span>
+420	      <h2>Week by week</h2>
+421	      <p>Topics and readings are subject to change — always check this schedule for the latest. Each week pairs a topic with a discussion; assignments are marked below.</p>
+422	      <div class=""legend"">⏳ <span><b>Extended unit</b> — you get 2 weeks here to make room for your final project.</span></div>
+423	    </div>
+424	
+425	    <!-- JANUARY -->
+426	    <div class=""month"">
+427	      <div class=""month-label"">January <span>Getting oriented</span></div>
+428	      <div class=""row"">
+429	        <div class=""date"">Jan 17<small>Week 1</small></div>
+430	        <div class=""topic"">Learning in a Digital &amp; AI Age</div>
+431	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip survey"">AI/digital tool survey</span></div>
+432	      </div>
+433	      <div class=""row"">
+434	        <div class=""date"">Jan 24<small>Week 2</small></div>
+435	        <div class=""topic"">Learning How to Learn</div>
+436	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+437	      </div>
+438	      <div class=""row"">
+439	        <div class=""date"">Jan 31<small>Week 3</small></div>
+440	        <div class=""topic"">Digital Communication &amp; Collaboration</div>
+441	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+442	      </div>
+443	    </div>
+444	
+445	    <!-- FEBRUARY -->
+446	    <div class=""month"">
+447	      <div class=""month-label"">February <span>Information &amp; AI literacy</span></div>
+448	      <div class=""row"">
+449	        <div class=""date"">Feb 7<small>Week 4</small></div>
+450	        <div class=""topic"">Information Literacy</div>
+451	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip assign"">Assignment 1 due</span></div>
+452	      </div>
+453	      <div class=""row"">
+454	        <div class=""date"">Feb 14<small>Week 5</small></div>
+455	        <div class=""topic"">AI Literacy</div>
+456	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+457	      </div>
+458	      <div class=""row"">
+459	        <div class=""date"">Feb 21<small>Week 6</small></div>
+460	        <div class=""topic"">Ethics, Privacy &amp; Power in an AI Age</div>
+461	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+462	      </div>
+463	      <div class=""row"">
+464	        <div class=""date"">Feb 28<small>Week 7</small></div>
+465	        <div class=""topic"">Human-Centered Design</div>
+466	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+467	      </div>
+468	    </div>
+469	
+470	    <!-- MARCH -->
+471	    <div class=""month"">
+472	      <div class=""month-label"">March <span>Identity &amp; data</span></div>
+473	      <div class=""row"">
+474	        <div class=""date"">Mar 7<small>Week 8</small></div>
+475	        <div class=""topic"">Professional Identity &amp; Self-Presentation</div>
+476	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip assign"">Assignment 2 due</span></div>
+477	      </div>
+478	      <div class=""row"">
+479	        <div class=""date"">Mar 14<small>Week 9</small></div>
+480	        <div class=""topic"">Working with Data</div>
+481	        <div class=""tags""><span class=""chip disc"">Discussion</span></div>
+482	      </div>
+483	      <div class=""break-row"">Fall / Spring Break</div>
+484	    </div>
+485	
+486	    <!-- APRIL -->
+487	    <div class=""month"">
+488	      <div class=""month-label"">April <span>Telling stories with data &amp; code</span></div>
+489	      <div class=""row"">
+490	        <div class=""date"">Apr 4<small>Week 10</small></div>
+491	        <div class=""topic"">Data Storytelling &amp; Visualization <span class=""wk"">Two weeks for this unit</span></div>
+492	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip ext"">⏳ Extended</span></div>
+493	      </div>
+494	      <div class=""row"">
+495	        <div class=""date"">Apr 19<small>Week 11</small></div>
+496	        <div class=""topic"">Coding &amp; Computational Thinking <span class=""wk"">Two weeks for this unit</span></div>
+497	        <div class=""tags""><span class=""chip disc"">Discussion</span><span class=""chip ext"">⏳ Extended</span></div>
+498	      </div>
+499	      <div class=""row"">
+500	        <div class=""date"">Apr 26<small>Final</small></div>
+501	        <div class=""topic"">Assignment 3 &amp; Final Project</div>
+502	        <div class=""tags""><span class=""chip assign"">Assignment 3 due</span></div>
+503	      </div>
+504	    </div>
+505	  </div>
+506	</section>
+507	
+508	<!-- ASSIGNMENTS -->
+509	<section class=""band alt"" id=""assignments"">
+510	  <div class=""wrap"">
+511	    <div class=""sec-head"">
+512	      <span class=""eyebrow"">Assignments &amp; discussions</span>
+513	      <h2>What you'll turn in</h2>
+514	      <p>Alongside a weekly discussion post, three assignments pace the term — building toward a final project in the last weeks.</p>
+515	    </div>
+516	    <div class=""assign-grid"">
+517	      <article class=""acard"">
+518	        <div class=""top""><span class=""no"">01</span><span class=""due"">Due Feb 7</span></div>
+519	        <h3>Assignment 1</h3>
+520	        <p>Lands with the Information Literacy unit — putting your ability to find and judge digital information into practice.</p>
+521	      </article>
+522	      <article class=""acard"">
+523	        <div class=""top""><span class=""no"">02</span><span class=""due"">Due Mar 7</span></div>
+524	        <h3>Assignment 2</h3>
+525	        <p>Paired with Professional Identity &amp; Self-Presentation — shaping how you show up professionally online.</p>
+526	      </article>
+527	      <article class=""acard"">
+528	        <div class=""top""><span class=""no"">03</span><span class=""due"">Due Apr 26</span></div>
+529	        <h3>Assignment 3 &amp; Final</h3>
+530	        <p>The capstone, following the data-storytelling and coding units. The two extended units leave time to build it well.</p>
+531	      </article>
+532	    </div>
+533	    <div class=""note"">
+534	      <span class=""ic"">💡</span>
+535	      <p><b>Start every week with the discussion.</b> A weekly discussion post runs through the whole term — it's where topics come alive and where you'll hear how classmates from different backgrounds see the same question.</p>
+536	    </div>
+537	  </div>
+538	</section>
+539	
+540	<!-- FOOTER -->
+541	<footer id=""contact"">
+542	  <div class=""wrap"">
+543	    <div class=""foot-grid"">
+544	      <div>
+545	        <h4>LT 2010</h4>
+546	        <p class=""big"">Computer Skills for the Information Age</p>
+547	      </div>
+548	      <div>
+549	        <h4>On this page</h4>
+550	        <ul>
+551	          <li><a href=""#overview"">Course overview</a></li>
+552	          <li><a href=""#goals"">Learning goals</a></li>
+553	          <li><a href=""#schedule"">Weekly schedule</a></li>
+554	          <li><a href=""#assignments"">Assignments</a></li>
+555	        </ul>
+556	      </div>
+557	      <div>
+558	        <h4>Good to know</h4>
+559	        <ul>
+560	          <li>No prerequisites required</li>
+561	          <li>Open to every major</li>
+562	          <li>Schedule subject to change</li>
+563	        </ul>
+564	      </div>
+565	    </div>
+566	    <div class=""colophon"">
+567	      <span>© <span id=""yr""></span> LT 2010 · Computer Skills for the Information Age</span>
+568	      <span>Always check this online schedule for the most current dates.</span>
+569	    </div>
+570	  </div>
+571	</footer>
+572	
+573	<script>
+574	  document.getElementById(""yr"").textContent = new Date().getFullYear();
+575	</script>
+576	</body>
+577	</html>
+578",468.63,469.13,tool_result,tool,Read,,,,,5c38b7aa-25a6-4999-9498-184c138efd24,toolu_01AJFhRX19i4r9bXVykh8C9z,a3fddbb0-74ff-4efd-8fc1-e86438b19d1a,text,469.03,468.63,468.63,marker,
+ai,Agent:general-purpose:ac7c4559,I've read the complete file. Here's my assessment as a prospective student.,477.213,481.213,message,assistant,,general-purpose,ac7c4559,claude-opus-4-8,1788,d5db1d94-e2f6-4494-b777-051d86cba77f,,f2c68a48-a0f3-4556-a2c7-718f8969fd39,text,481.113,477.213,469.13,estimated,
+ai,Agent:general-purpose:ae867344,"[SubagentHandback] {""message"": ""Peer review of LT 2010 course site (`<path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html`).\n\nSTRENGTHS\n- Visually polished, coherent, and professional; clean semantic landmarks (header/nav/section/article/footer), sensible heading hierarchy, a visible :focus-visible ring, reduced-motion handling, and responsive breakpoints. The five learning goals read clearly and the \""throughline\"" framing is nice.\n- Schedule is legible",489.906,490.406,tool_call,tool,SubagentHandback,general-purpose,ae867344,claude-opus-4-8,,451a7d8c-64bb-41d6-a8af-d8c24367da72,toolu_01D1pPaDuyEQbbbVQU7M6JSr,49d89ad2-93f5-4094-8b4e-e16e60ccf048,text,490.306,489.906,481.213,marker,
+ai,Claude,The instructor reviewer is back. Waiting on the student reviewer before I compile the combined brief.,491.118,492.049,message,assistant,,,,claude-opus-4-8,34,a9e9f1d7-87fc-4d1a-8d39-8945e2aaeb8b,,6ece82bc-18c0-4465-8eb7-6691f7f2f989,text,491.949,491.118,491.118,estimated,
+ai,Agent:general-purpose:ae867344,"This agent's report was delivered to you as a message from ""ae8673449328a4757"" (its SubagentHandback call). Read it there; it is not repeated here.",492.396,494.396,agent_result,agent,Agent,general-purpose,ae867344,,,7f0525e2-f973-4230-adbe-86f87269e16f,toolu_01LAhctcAs7MmCcgWg2WxNXy,4dd69826-56e7-4216-8327-645b83e06cce,text,494.296,492.396,492.049,marker,
+ai,Agent:general-purpose:ac7c4559,"[SubagentHandback] {""message"": ""I reviewed the full HTML at <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html. Verdict as a nervous, undecided first/second-year: the page looks great and feels welcoming, but it can't actually answer the practical questions I need before enrolling.\n\nSTRENGTHS\n- Warm, un-intimidating first impression: the \""No prerequisites \u2014 all backgrounds welcome\"" pill, \""Open to every major,\"" and the throughline card directly r",497.109,497.609,tool_call,tool,SubagentHandback,general-purpose,ac7c4559,claude-opus-4-8,,5ba9cdc0-4361-4ca3-ba5c-aed976a72fb6,toolu_01KKTtYMP7tQDnbkR9FJzTRK,d5db1d94-e2f6-4494-b777-051d86cba77f,text,497.509,497.109,494.396,marker,
+ai,Claude,"Both reviews are in. Here's the combined brief.
+
+# Review Brief — LT 2010 Course Site
+
+Two reviewers assessed the current site: a **prospective undergraduate** (nervous, undecided, non-techy) and a **fellow instructor** (peer review). Encouragingly, they converged on the same core verdict.
+
+## The shared verdict
+> **It's a beautiful, welcoming brochure — but not yet a functioning syllabus.** The design, tone, and topic flow land well. What's missing is nearly everything students need to *act*, and most of what an institution *requires*.
+
+## Where they strongly agree (fix these first)
+These came up independently in **both** reviews, so they carry the most weight:
+
+| # | Gap | Why it matters | Fix |
+|---|-----|----------------|-----|
+| 1 | **No instructor or contact info** | The footer has a `#contact` anchor with nothing in it — a dead promise. Student can't picture who teaches it; instructor flags it as a standard requirement. | Add an instructor section: name, email, office hours, response-time norms, preferred channel. |
+| 2 | **No grading breakdown / weights** | ""3 projects + a final"" with no percentages. Both want a grading table + scale. | Add weights for assignments vs. weekly discussions, plus a grade scale. |
+| 3 | **Assignments are empty labels** | ""Assignment 1/2/3"" with no deliverable. Student specifically fears ""a hidden coding project""; instructor notes A3/Final conflation. | One concrete sentence per assignment: deliverable, format, whether coding is required. |
+| 4 | **Schedule errors erode trust** | A Spring term labeled **""Fall / Spring Break""**; ""3 projects + a final"" contradicts ""A3 = final."" Both called it careless. | Correct the break label; align the workload wording. |
+| 5 | **No materials / readings / cost** | Goals mention readings, but none listed; no LMS link. Student: ""do I need to buy software?"" is an enrollment decider. | List materials/tools, a ""Materials: free / $X"" line, and link the LMS. |
+
+## Instructor-specific concerns
+- **No AI-use policy — the headline finding.** Called ""the single most credibility-damaging omission"": the course is *about* AI ethics and literacy, yet never states what's permitted on assignments. Add an explicit AI-use / academic-integrity section (what's allowed, disclosure/citation, per-assignment nuance).
+- **Missing standard policies**: late work, attendance/participation, and an **accessibility/accommodations statement** (often institutionally mandated).
+- **Learning goals aren't measurable** — they're capability statements without observable verbs or ties to assessment. Rewrite as outcomes mapped to assignments.
+
+## Student-specific concerns
+- **No credits, meeting time, or format** — in-person vs. async? Is ""weekly discussion"" the whole class? Too vague to fit into a schedule.
+- **No ""how to enroll""** — the CTAs explain the course but never link to registration or a section number.
+- **Mobile nav disappears** — below 760px the nav links are `display:none` with no hamburger replacement, so phones get no menu at all. *(This one's a real bug I introduced — worth fixing regardless.)*
+
+## Accessibility (from the instructor)
+- Emoji used as meaningful icons without `aria-hidden` / text alternatives (the ""⏳ Extended"" hourglass carries meaning and needs a text equivalent).
+- **Contrast risk**: muted text (`#857163` on white, ~3.9:1) and teal-on-teal chips likely fail WCAG AA — darken and verify.
+
+---
+
+### My read on priorities
+The two reviewers draw a clear line: the site currently sells the course but can't onboard a student. I'd group next steps as:
+
+1. **Content you need to supply** — instructor/contact, grading weights, assignment briefs, credits/format/enrollment, materials, and (most notably) an AI-use policy.
+2. **Things I can fix right now without new info** — the ""Fall/Spring Break"" label, the A3/final wording inconsistency, the broken mobile nav, the contrast/emoji accessibility issues.
+
+Want me to knock out group 2 immediately, and scaffold placeholder sections for group 1 so you can just drop in the real text? Or would you rather give me the actual details (instructor info, grading, AI policy, format) and I build it all out properly in one pass?",498.309,520.4,message,assistant,,,,claude-opus-4-8,1532,1eac099b-1f8b-4c3f-8c6e-72bba3898a96,,f312afd9-7bc0-42a5-9cc8-b307fb4f92db,text,520.3,498.309,498.309,estimated,
+ai,Agent:general-purpose:ac7c4559,"This agent's report was delivered to you as a message from ""ac7c4559d2e9b49b9"" (its SubagentHandback call). Read it there; it is not repeated here.",520.77,522.77,agent_result,agent,Agent,general-purpose,ac7c4559,,,f3e80408-c49e-4cbc-92f6-7e3bffa1bf2a,toolu_015hyKWQjJmpGdZyueTFj3fe,7f8be73c-3a2b-4cba-b2bf-829b0caee8b2,text,522.67,520.77,520.4,marker,
+ai,user,Ok write these to a file locally so I can review them later. Organize it as you have here and save it as todos.md,557.981,569.981,message,user,,,,,,1d5a0c2d-476d-4ecf-9b85-53fbaa941fee,,f3e80408-c49e-4cbc-92f6-7e3bffa1bf2a,text,569.881,557.981,522.77,estimated,composed
+ai,Claude,"I'll save the brief as a `todos.md` in your project directory, organized as an actionable checklist.",569.981,571.775,message,assistant,,,,claude-opus-4-8,1474,72c8a38e-c4a2-43fb-bcc2-4e31d2026de7,,b434484a-f493-41ff-9cb6-d80ee976c100,text,571.675,569.981,569.981,estimated,
+ai,Write,"[Write file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/todos.md]
+# LT 2010 Course Site — Review To-Dos
+
+Compiled from two independent reviews of `index.html`:
+- **Prospective undergraduate** (nervous, undecided, non-techy)
+- **Fellow instructor** (peer review)
+
+> **Shared verdict:** It's a beautiful, welcoming brochure — but not yet a functioning
+> syllabus. Design, tone, and topic flow land well. What's missing is nearly everything
+> students need to *act*, and most of what an institution *requires*.
+
+---
+
+## Priority 1 — Both reviewers flagged these (fix first)
+
+- [ ] **Add instructor & contact info.** The footer `#contact` anchor is empty — a dead
+      promise. Add name, email, office hours, response-time norms, preferred channel.
+- [ ] **Add grading breakdown / weights.** ""3 projects + a final"" has no percentages.
+      Add a grading table (assignments vs. weekly discussions) + a grade scale.
+- [ ] **Flesh out assignments.** Currently empty labels (""Assignment 1/2/3""). One concrete
+      sentence each: deliverable, format, and whether coding is required (a student
+      specifically fears ""a hidden coding project"").
+- [ ] **Fix schedule errors (trust).** Spring term is labeled ""Fall / Spring Break"";
+      ""3 projects + a final"" contradicts ""A3 = final."" Correct the label; align wording.
+- [ ] **Add materials / readings / cost + LMS link.** Goals mention readings but none are
+      listed. Add a materials/tools list, a ""Materials: free / $X"" line, and link the LMS.
+
+---
+
+## Priority 2 — Instructor-specific concerns
+
+- [ ] **Add an AI-use policy — the headline finding.** Called ""the single most
+      credibility-damaging omission"": the course is *about* AI ethics/literacy yet never
+      states what's permitted on assignments. Add an explicit AI-use / academic-integrity
+      section (what's allowed, disclosure/citation, per-assignment nuance).
+- [ ] **Add standard policies:** late work, attendance/participation, and an
+      accessibility/accommodations statement (often institutionally mandated).
+- [ ] **Make learning goals measurable.** They're capability statements without observable
+      verbs or ties to assessment. Rewrite as outcomes, each mapped to an assignment.
+
+---
+
+## Priority 3 — Student-specific concerns
+
+- [ ] **State credits, meeting time, and format.** In-person vs. async? Is ""weekly
+      discussion"" the whole class? Add credit hours, delivery format, and weekly time
+      commitment.
+- [ ] **Add a ""How to enroll / Register"" path.** CTAs explain the course but never link to
+      registration or a section number. Add a primary enroll button.
+- [ ] **Fix mobile navigation (real bug).** Below 760px the nav links are `display:none`
+      with no hamburger replacement — phones get no menu at all. Add a mobile menu or
+      anchor row.
+
+---
+
+## Priority 4 — Accessibility (from the instructor)
+
+- [ ] **Emoji as meaningful icons** lack `aria-hidden` / text alternatives. Mark decorative
+      ones `aria-hidden`; give the ""⏳ Extended"" hourglass a text equivalent (it carries meaning).
+- [ ] **Contrast risk (WCAG AA).** Muted text (`#857163` on white, ~3.9:1) and teal-on-teal
+      chips likely fail AA for small text. Darken and verify.
+
+---
+
+## Suggested next steps
+
+1. **Content the instructor must supply:** instructor/contact, grading weights, assignment
+   briefs, credits/format/enrollment, materials, and an AI-use policy.
+2. **Fixes doable now without new info:** the ""Fall/Spring Break"" label, the A3/final
+   wording, the broken mobile nav, and the contrast/emoji accessibility issues.",587.569,588.069,tool_call,tool,Write,,,claude-opus-4-8,,91524099-b690-494d-8f5e-93651d658909,toolu_017nj4QmdQf6wM4X2ScKnfaD,72c8a38e-c4a2-43fb-bcc2-4e31d2026de7,code,587.969,587.569,571.775,marker,
+ai,Write,File created successfully at: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/todos.md (file state is current in your context — no need to Read it back),588.097,588.597,tool_result,tool,Write,,,,,edca51a4-d1a6-4197-aa97-ecc8acd4f8d7,toolu_017nj4QmdQf6wM4X2ScKnfaD,91524099-b690-494d-8f5e-93651d658909,text,588.497,588.097,588.069,marker,
+ai,Claude,"Saved to:
+
+```
+<path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/todos.md
+```
+
+It's organized as a checklist mirroring the brief: **P1** (both reviewers agreed), **P2** (instructor-specific, led by the missing AI-use policy), **P3** (student-specific, including the mobile-nav bug), **P4** (accessibility), and a closing split of what needs your input vs. what I can fix now. Each item keeps the concrete fix so it's actionable when you come back to it.
+
+Whenever you're ready, point me at it and I'll start working through the items — the Priority 2–4 fixes that don't need new info are the quickest wins.",588.597,592.36,message,assistant,,,,claude-opus-4-8,248,9e8763a5-b634-4c29-9a5d-dfb90426d292,,d4ed76e9-6073-481c-bf36-9d85f46714a1,text,592.26,588.597,588.597,estimated,
+ai,user,How is ethics/ai ethics currently positeioned on the site?,654.906,659.406,message,user,,,,,,e2802320-8adb-4992-afa0-d340c73808bc,,daba4884-d3af-4fb4-b73f-368f859314cf,text,659.306,654.906,592.36,estimated,composed
+ai,Claude,"Ethics and AI ethics currently appear on the site **only as subject matter — content the course teaches — never as a course policy.** Here's exactly where it shows up:
+
+**As framing (hero)**
+- The lede sells the course's purpose: *""…become a thoughtful, capable, and **ethical** participant in that world.""*
+- The headline and tag lean on the ""digital & AI world"" framing throughout.
+
+**As a learning goal (Goals band)**
+- **Goal 04, ""Reason about ethics"":** *""Think clearly about the **ethics, privacy, and power dynamics** of technology and AI.""*
+- The teal **""throughline"" tile** restates it: *""Becoming a thoughtful, capable, and **ethical** participant in a digital and AI-saturated world.""*
+
+**As schedule topics (February block, ""Information & AI literacy"")**
+- Week 1 — *Learning in a Digital & AI Age* (+ AI/digital tool survey)
+- Week 5 — *AI Literacy*
+- Week 6 — *Ethics, Privacy & Power in an AI Age*
+
+**What's absent**
+- No **AI-use / academic-integrity policy** — nothing tells a student what AI use is actually *permitted* on their own assignments. (This is the instructor reviewer's headline finding, logged as the top P2 item in `todos.md`.)
+- The three assignments make **no mention of ethics** — it's taught as a topic but never assessed or applied in a deliverable.
+
+**The gap in one line:** the site positions the course as being *about* ethical, thoughtful AI use, but it never turns that lens back on the course itself — there's no stated expectation for how students should (or shouldn't) use AI in their own work. For a course partly about AI ethics, that absence is conspicuous.
+
+Want me to draft an AI-use policy section to fill it? I can write a reasonable default (allowed uses, disclosure/citation expectations, per-assignment nuance) for you to edit, and place it so it reads as both a policy and a live example of the thoughtful use the course advocates.",659.406,676.03,message,assistant,,,,claude-opus-4-8,1162,fc9fddf6-fa25-400b-a69c-c0a4bfb10d7a,,b4d44091-9328-478f-9b60-d2c148fd79e8,text,675.93,659.406,659.406,estimated,
+ai,user,I'd like to be a stronger focus in the framing of the entire site around ethics/AI ethics. what do you reccomend?,676.845,677.845,message,user,,,,,,32f18f98-c833-426c-8813-d3cab2bb0511,,af0ed433-f8f5-46c7-b965-973389883eeb,text,677.745,676.845,676.03,marker,brought
+ai,Claude,"Good instinct — the raw material is already there (the ""ethical participant"" throughline, the *Ethics, Privacy & Power* week, AI Literacy), it's just sitting as one topic among many rather than the spine. Here's how I'd make ethics the organizing idea without losing the warm, no-prerequisites welcome.
+
+## The core move: name a thesis and run it through everything
+Right now the site's implicit thesis is *""get digital skills.""* I'd sharpen it to something like:
+
+> **Not just how to use these tools — how to use them *well*.**
+> Skills for a digital and AI world, with judgment, ethics, and responsibility built in.
+
+That one idea then gets echoed in each section rather than living in a single goal.
+
+## Section-by-section recommendations
+
+**1. Hero — lead with the stance, not just the subject.**
+Change the headline from ""learn to think, work, and create in a digital & AI world"" to something that foregrounds judgment — e.g. *""Learn to use technology and AI **thoughtfully, critically, and ethically.**""* Keep the warm ""no prerequisites"" pill so it still feels inviting.
+
+**2. Add a short ""Why this matters"" band right after the hero.**
+One or two sentences positioning the whole course: every skill here (data, information, communication, coding) comes paired with the question of *should* and *for whom*. This is the single biggest lever — it tells every visitor the frame before they reach the topic list.
+
+**3. Reframe the learning goals around responsibility.**
+Keep the five capabilities, but add an ethical clause to each so the thread is visible everywhere, not quarantined in Goal 04 — e.g. ""Work with data"" → ""Work with data **responsibly** — and know what it can hide."" Then elevate the ethics goal (or the throughline tile) to the anchor position.
+
+**4. Make the ethics content legible in the schedule.**
+Tag the ethically-loaded weeks (AI Literacy, Ethics/Privacy/Power, Human-Centered Design) with a small **""Ethics & responsibility""** chip, so the thread is visually traceable down the timeline instead of looking like a single Week 6 topic.
+
+**5. Turn the missing AI-use policy into a centerpiece, not a footnote.**
+This is the strongest, most authentic move: a course about AI ethics that models it. A visible, plain-language AI-use section — what's encouraged, what's off-limits, how to disclose — becomes *proof* of the frame, not just a rule. Position it as ""We practice what we teach.""
+
+**6. Give at least one assignment a visible ethical dimension.**
+In the assignment cards, add a line showing students will reason about impact/ethics in their own work, so ethics is assessed, not just discussed.
+
+## One guardrail
+Push ethics as the *frame*, but keep the tone **invitational, not preachy.** The risk is the site starts sounding like a warning label. Warm + principled (""use these tools well, together"") reads far better to a nervous first-year than solemn + cautionary.
+
+---
+
+How hard do you want to push this? It genuinely changes how much I rewrite:",677.845,715.879,message,assistant,,,,claude-opus-4-8,2601,99f80f2b-4417-4314-bfa7-3f05a0123800,,4a307abf-28ab-41de-9ef1-d85417ac2133,text,715.779,677.845,677.845,estimated,
+ai,ask,"[AskUserQuestion] {""questions"": [{""question"": ""How strongly should ethics/AI ethics frame the site?"", ""header"": ""Intensity"", ""multiSelect"": false, ""options"": [{""label"": ""Woven thread (recommended)"", ""description"": ""Sharpen the hero, add a short 'why this matters' band, thread an ethical clause through each goal, tag the schedule, and add the AI-use policy. Ethics becomes the spine while the course still reads as broad digital skills. Keeps the warm, welcoming tone intact.""}, {""label"": ""Ethics-forward rebrand"", ""d",720.62,721.12,tool_call,tool,AskUserQuestion,,,claude-opus-4-8,,dda4b5d6-78a2-4c01-ac64-06bfd34467f9,toolu_01WaRvbyp1MjmNsFSUQTX8qV,99f80f2b-4417-4314-bfa7-3f05a0123800,text,721.02,720.62,715.879,marker,
+ai,ask,"Your questions have been answered: ""How strongly should ethics/AI ethics frame the site?""=""Woven thread (recommended)"". You can now continue with these answers in mind.",733.365,733.865,tool_result,tool,AskUserQuestion,,,,,c542a60f-699b-478c-99b7-9cfe844788c7,toolu_01WaRvbyp1MjmNsFSUQTX8qV,dda4b5d6-78a2-4c01-ac64-06bfd34467f9,text,733.765,733.365,721.12,marker,
+ai,Claude,"Locked in — **woven thread**. I'll make ethics the spine while keeping the warm, welcoming tone. My visual system: **coral** stays the primary energy, and **teal** becomes the consistent marker of the ethics-and-responsibility thread (it already colors the ""throughline"" tile), so the thread is traceable by eye across the whole page.
+
+Here are the changes.
+
+**1. Token for a readable teal text color (also helps the contrast issue):**",858.51,881.177,message,assistant,,,,claude-opus-4-8,10846,6e32e688-f8ed-4348-aa10-04bdc148a29b,,d9ba9eba-2f08-45d5-9623-ec235b8f1b4f,text,881.077,858.51,733.865,estimated,
+ai,Edit,"[Edit file: <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html]
+-     --teal:      #2E8A7F;   /* balancing cool */
+    --teal-soft: #DCEEE9;
++     --teal:      #2E8A7F;   /* ethics-thread cool */
+    --teal-ink:  #1C6B5F;   /* teal for small text on teal-soft */
+    --teal-soft: #DCEEE9;",883.798,884.298,tool_call,tool,Edit,,,claude-opus-4-8,,3a85b9f9-9a75-4183-ac59-88bb1a56999e,toolu_01VExzhKjxUyCx6pEPzf4T2b,6e32e688-f8ed-4348-aa10-04bdc148a29b,code,884.198,883.798,881.177,marker,
+ai,Edit,The file <path> Submissions/2027_CHI/web-design-transcripts/site-agent-updated/index.html has been updated successfully. (file state is current in your context — no need to Read it back),884.4,884.9,tool_result,tool,Edit,,,,,bd7db6b3-d40d-4a0d-adac-95fa9d4da57e,toolu_01VExzhKjxUyCx6pEPzf4T2b,3a85b9f9-9a75-4183-ac59-88bb1a56999e,text,884.8,884.4,884.298,marker,
+ai,Claude,"I'll kick off the research now so it runs in the background, then finish the ethics edits while it works. Let me load the deep-research workflow.",905.24,913.907,message,assistant,,,,claude-opus-4-8,2190,9f9b5803-fcc2-4bbe-9a8c-f880eea15918,,1d2caac4-6853-446b-b518-fabc1a090044,text,913.807,905.24,884.9,estimated,
+ai,Skill,"[Skill] {""skill"": ""anthropic-skills:deep-research"", ""args"": ""Research AI-use / academic-integrity policy statements for a university course, especially assignment-specific policies we could adapt for LT 2010 \""Computer Skills for the Information Age\"" (a no-prerequisites general-education course covering digital/AI literacy, information literacy, data, ethics, human-centered design, professional identity, and intro coding). Want: (1) established tiered frameworks (e.g., traffic-light / three-tier AI-use",917.832,918.332,tool_call,tool,Skill,,,claude-opus-4-8,,f560ab0f-05aa-40a9-8078-63d0c49cc11e,toolu_01RKgPo92EXaxUce8Y2xmvve,9f9b5803-fcc2-4bbe-9a8c-f880eea15918,text,918.232,917.832,913.907,marker,
+ai,Skill,Launching skill: anthropic-skills:deep-research,918.401,918.901,tool_result,tool,Skill,,,,,74171b16-6de0-41d3-9de7-eea5727061a4,toolu_01RKgPo92EXaxUce8Y2xmvve,f560ab0f-05aa-40a9-8078-63d0c49cc11e,text,918.801,918.401,918.332,marker,
+ai,Claude,"The scope is well-specified, so no clarifying questions needed. Setting up the research folders and spawning four researchers in parallel, each on a distinct facet.",935.244,943.577,message,assistant,,,,claude-opus-4-8,1740,a2292c80-a8fb-4bab-b6cd-3cf46c3c3535,,4b62e5c8-c212-442a-8f83-3a7a7e85398b,text,943.477,935.244,918.901,estimated,

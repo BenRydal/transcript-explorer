@@ -14,12 +14,13 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { withDimming, getCrossHighlight, getDominantCodeColor } from './draw-utils';
+import { withDimming, getCrossHighlight, getDominantCodeColor, escapeHtml } from './draw-utils';
 import { DrawContext } from './draw-context';
 import { pickTextColor } from './draw-theme';
+import { formatTimeCompact } from '../core/time-utils';
 
-const MIN_NODE_RADIUS_RATIO = 0.04;
-const MAX_NODE_RADIUS_RATIO = 0.12;
+const MIN_NODE_RADIUS_RATIO = 0.05;
+const MAX_NODE_RADIUS_RATIO = 0.16;
 const MIN_EDGE_WIDTH = 1;
 const MAX_EDGE_WIDTH = 10;
 const ARROW_SIZE = 8;
@@ -34,6 +35,19 @@ const EDGE_HIT_TOLERANCE = 8;
 const EDGE_HIT_TOLERANCE_SQ = EDGE_HIT_TOLERANCE * EDGE_HIT_TOLERANCE;
 const CURVE_OFFSET_FACTOR = 0.15;
 const LAYOUT_RADIUS_FACTOR = 0.33;
+/** Rendered height of one turn row in the tooltip (0.75em of the 22px tooltip font at 1.4 line height). */
+const TOOLTIP_ROW_PX = 24;
+/** Tooltip height spent on everything but turn rows: header, stats, divider, "+N more", padding. */
+const TOOLTIP_CHROME_PX = 140;
+/** Matches CanvasTooltip's POINTER_GAP + EDGE_PADDING. */
+const TOOLTIP_MARGIN_PX = 40;
+const TOOLTIP_MIN_ROWS = 3;
+const TOOLTIP_ROW_STYLE = 'display: block; font-size: 0.75em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis';
+const TOOLTIP_MUTED_STYLE = 'opacity: 0.55';
+const RUG_HEIGHT = 10;
+const RUG_BOTTOM_OFFSET = 18;
+const RUG_SIDE_PADDING = 24;
+const RUG_LABEL_SIZE = 9;
 
 // --- Types ---
 
@@ -44,6 +58,10 @@ export interface NetworkData {
 	searchMatchingTurns: Set<number> | null;
 	/** Word count per turn number, used to recompute edge wordCount after search filtering */
 	turnWordCounts: Map<number, number>;
+	/** Opening words of each turn, shown in hover previews */
+	turnPreviews: Map<number, string>;
+	/** Turn that immediately preceded each turn, so an edge can show both sides of a transition */
+	previousTurn: Map<number, number>;
 	/**
 	 * Adjusted residual (z-score) per transition cell, precomputed from the full
 	 * pre-filter matrix; `|z| >= 1.96` ~ p<0.05 two-tailed. Keyed "from→to".
@@ -199,7 +217,8 @@ export class TurnNetwork {
 			this.ctx.sk.fill(overlayColor);
 			this.ctx.sk.rect(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);
 			this.drawHighlighted(hovered, layout);
-			this.showTooltipFor(hovered, layout);
+			this.drawTurnStartRug(hovered);
+			this.showTooltipFor(hovered, layout, data);
 		}
 
 		const edgeTurns = hovered?.type === 'edge' ? hovered.edge.turnStartPoints.flatMap((p) => [p.turnNumber - 1, p.turnNumber]) : null;
@@ -496,9 +515,11 @@ export class TurnNetwork {
 
 	private truncateLabel(text: string, maxWidth: number): string {
 		if (this.ctx.sk.textWidth(text) <= maxWidth) return text;
+		// Hard clip with no ellipsis: spend the width on real letters, then drop one
+		// more so the label sits a touch inside the circle rather than flush to it.
 		let t = text;
-		while (t.length > 0 && this.ctx.sk.textWidth(t + '..') > maxWidth) t = t.slice(0, -1);
-		return t.length > 0 ? t + '..' : '';
+		while (t.length > 0 && this.ctx.sk.textWidth(t) > maxWidth) t = t.slice(0, -1);
+		return t.slice(0, -1);
 	}
 
 	// --- Hover detection ---
@@ -553,7 +574,100 @@ export class TurnNetwork {
 
 	// --- Tooltips ---
 
-	private showTooltipFor(hovered: HoveredElement, layout: Layout): void {
+	/**
+	 * Strip along the bottom of the panel with one tick per turn start, so every
+	 * turn is visible even when the tooltip list has to stop at "+N more".
+	 */
+	private drawTurnStartRug(hovered: HoveredElement): void {
+		const { startTime, endTime } = this.ctx.timeline;
+		const range = endTime - startTime;
+		if (range <= 0 || hovered.snippetPoints.length === 0) return;
+
+		const sk = this.ctx.sk;
+		const x0 = this.bounds.x + RUG_SIDE_PADDING;
+		const x1 = this.bounds.x + this.bounds.width - RUG_SIDE_PADDING;
+		const y = this.bounds.y + this.bounds.height - RUG_BOTTOM_OFFSET;
+		const color = this.ctx.userMap.get(hovered.speaker)?.color || DEFAULT_SPEAKER_COLOR;
+
+		sk.stroke(this.ctx.theme.border);
+		sk.strokeWeight(1);
+		sk.line(x0, y, x1, y);
+
+		sk.stroke(color);
+		sk.strokeWeight(1.5);
+		for (const p of hovered.snippetPoints) {
+			const x = sk.map(p.startTime, startTime, endTime, x0, x1, true);
+			sk.line(x, y - RUG_HEIGHT, x, y);
+		}
+
+		const isUntimed = this.ctx.transcript.timingMode === 'untimed';
+		const label = (t: number) => (isUntimed ? `word ${Math.round(t)}` : formatTimeCompact(t));
+		sk.noStroke();
+		sk.fill(this.ctx.theme.fgMuted);
+		sk.textSize(RUG_LABEL_SIZE);
+		sk.textAlign(sk.LEFT, sk.TOP);
+		sk.text(label(startTime), x0, y + 3);
+		sk.textAlign(sk.RIGHT, sk.TOP);
+		sk.text(label(endTime), x1, y + 3);
+	}
+
+	/** Opening words of a turn, escaped, with an ellipsis only when the turn runs longer. */
+	private turnPreview(turn: number, data: NetworkData): string {
+		const preview = data.turnPreviews.get(turn) ?? '';
+		const truncated = (data.turnWordCounts.get(turn) ?? 0) > preview.split(' ').length;
+		return escapeHtml(preview) + (truncated ? '…' : '');
+	}
+
+	/**
+	 * Fixed-width muted prefix column, so every turn's text starts at the same x
+	 * whether the prefix is a short time, a long one, or the reply arrow.
+	 */
+	private prefixColumn(text: string, widthCh: number, align: 'left' | 'right' = 'left'): string {
+		return `<span style="display: inline-block; width: ${widthCh}ch; margin-right: 0.6em; text-align: ${align}; font-variant-numeric: tabular-nums; ${TOOLTIP_MUTED_STYLE}">${text}</span>`;
+	}
+
+	private turnRowsHtml(hovered: HoveredElement, data: NetworkData, availablePx: number): string {
+		let points = hovered.snippetPoints;
+		// Edges are already narrowed by search in buildLayout; narrow node lists the same way.
+		if (hovered.type === 'node' && data.searchMatchingTurns) {
+			const matching = data.searchMatchingTurns;
+			points = points.filter((p) => matching.has(p.turnNumber));
+		}
+		if (points.length === 0) return '';
+
+		// An edge row is two lines: what the source said, then how the target replied.
+		const linesPerRow = hovered.type === 'edge' ? 2 : 1;
+		const fitRows = Math.floor((availablePx - TOOLTIP_CHROME_PX) / (TOOLTIP_ROW_PX * linesPerRow));
+		const maxRows = Math.max(TOOLTIP_MIN_ROWS, fitRows);
+		// Reserve the last row for "+N more" when the list does not fit.
+		const shown = points.length <= maxRows ? points : points.slice(0, maxRows - 1);
+
+		// Untimed transcripts have no time column; edges still need one for the reply arrow.
+		const isUntimed = this.ctx.transcript.timingMode === 'untimed';
+		const times = shown.map((p) => (isUntimed ? '' : formatTimeCompact(p.startTime)));
+		const widthCh = Math.max(hovered.type === 'edge' ? 1 : 0, ...times.map((t) => t.length));
+
+		const rows = shown.map((p, i) => {
+			const time = widthCh > 0 ? this.prefixColumn(times[i], widthCh) : '';
+			if (hovered.type === 'node') {
+				return `<span style="${TOOLTIP_ROW_STYLE}">${time}${this.turnPreview(p.turnNumber, data)}</span>`;
+			}
+			// Edge points are the target's turn starts; the source's turn is the one before.
+			const prev = data.previousTurn.get(p.turnNumber);
+			const source = prev != null ? this.turnPreview(prev, data) : '';
+			return (
+				`<span style="${TOOLTIP_ROW_STYLE}">${time}${source}</span>` +
+				`<span style="${TOOLTIP_ROW_STYLE}">${this.prefixColumn('↳', widthCh, 'right')}${this.turnPreview(p.turnNumber, data)}</span>`
+			);
+		});
+		const remaining = points.length - shown.length;
+		if (remaining > 0) {
+			rows.push(`<span style="${TOOLTIP_ROW_STYLE}; ${TOOLTIP_MUTED_STYLE}">+${remaining} more turn${remaining !== 1 ? 's' : ''}</span>`);
+		}
+		return `<span style="display: block; margin-top: 6px; border-top: 1px solid currentColor; opacity: 0.25"></span>` + rows.join('');
+	}
+
+	private showTooltipFor(hovered: HoveredElement, layout: Layout, data: NetworkData): void {
 		const baseTooltipColor = this.ctx.userMap.get(hovered.speaker)?.color || DEFAULT_SPEAKER_COLOR;
 		const color = getDominantCodeColor(hovered.snippetPoints, baseTooltipColor, this.ctx.codeColorMap, this.ctx.config.codeColorMode);
 		let content: string;
@@ -594,6 +708,25 @@ export class TurnNetwork {
 			}
 		}
 
-		showTooltip(this.ctx.sk.mouseX, this.ctx.sk.mouseY, content, color, this.bounds.y + this.bounds.height);
+		const canvasBottom = this.bounds.y + this.bounds.height;
+		const canvasHeight = this.ctx.sk.height;
+		// Pin node tooltips to whichever side of the circle has more room so they
+		// never cover the node, and size the turn list to that room.
+		if (hovered.type === 'node') {
+			const { node } = hovered;
+			const spaceAbove = node.y - node.radius - TOOLTIP_MARGIN_PX;
+			const spaceBelow = canvasHeight - (node.y + node.radius) - TOOLTIP_MARGIN_PX;
+			const above = spaceAbove >= spaceBelow;
+			content += this.turnRowsHtml(hovered, data, above ? spaceAbove : spaceBelow);
+			const anchorY = above ? node.y - node.radius : node.y + node.radius;
+			showTooltip(node.x, anchorY, content, color, canvasBottom, above ? 'above' : 'below');
+		} else {
+			const my = this.ctx.sk.mouseY;
+			const spaceAbove = my - TOOLTIP_MARGIN_PX;
+			const spaceBelow = canvasHeight - my - TOOLTIP_MARGIN_PX;
+			const above = spaceAbove >= spaceBelow;
+			content += this.turnRowsHtml(hovered, data, above ? spaceAbove : spaceBelow);
+			showTooltip(this.ctx.sk.mouseX, my, content, color, canvasBottom, above ? 'above' : 'below');
+		}
 	}
 }

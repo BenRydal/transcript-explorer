@@ -135,7 +135,7 @@
 			case 'saved':
 				return 'Saved';
 			case 'error':
-				return 'Autosave failed';
+				return '';
 			default:
 				return '';
 		}

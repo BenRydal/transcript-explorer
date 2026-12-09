@@ -65,7 +65,7 @@
 	// moves or the content changes.
 	$effect(() => {
 		if (!$TooltipStore.visible || !containerRect) return;
-		const { x, y, position } = $TooltipStore;
+		const { x, y, position, locked } = $TooltipStore;
 		const rect = containerRect;
 
 		tick().then(() => {
@@ -81,11 +81,13 @@
 			const resolvedLeft = clamp(x - tw / 2, EDGE_PADDING, maxLeft);
 
 			// Vertical: honour the requested side when it fits, otherwise flip, then
-			// clamp as a last resort (very tall tooltip / very short container).
+			// clamp as a last resort (very tall tooltip / very short container). A
+			// locked side is never flipped, since the anchor is a mark edge, not the pointer.
 			const fitsAbove = y - POINTER_GAP - th >= EDGE_PADDING;
 			const fitsBelow = y + POINTER_GAP + th <= ch - EDGE_PADDING;
 			let side: 'above' | 'below';
-			if (position === 'above') side = fitsAbove || !fitsBelow ? 'above' : 'below';
+			if (locked) side = position;
+			else if (position === 'above') side = fitsAbove || !fitsBelow ? 'above' : 'below';
 			else side = fitsBelow || !fitsAbove ? 'below' : 'above';
 
 			const maxTop = Math.max(EDGE_PADDING, ch - th - EDGE_PADDING);

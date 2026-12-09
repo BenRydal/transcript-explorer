@@ -8,6 +8,7 @@ export interface TooltipData {
 	content: string;
 	speakerColor: string;
 	position: 'above' | 'below'; // Whether tooltip should appear above or below the mouse
+	locked: boolean; // Keep `position` even when the tooltip would fit better on the other side
 }
 
 const initialState: TooltipData = {
@@ -16,7 +17,8 @@ const initialState: TooltipData = {
 	y: 0,
 	content: '',
 	speakerColor: DEFAULT_SPEAKER_COLOR,
-	position: 'above'
+	position: 'above',
+	locked: false
 };
 
 const TooltipStore = writable<TooltipData>(initialState);
@@ -24,9 +26,17 @@ const TooltipStore = writable<TooltipData>(initialState);
 // Track if any visualization requested a tooltip this frame
 let tooltipRequestedThisFrame = false;
 
-export function showTooltip(x: number, y: number, content: string, speakerColor: string, canvasHeight: number) {
-	// Position tooltip above if mouse is in lower 3/4 of canvas, below if in upper 1/4
-	const position = y < canvasHeight / 4 ? 'below' : 'above';
+export function showTooltip(
+	x: number,
+	y: number,
+	content: string,
+	speakerColor: string,
+	canvasHeight: number,
+	forcePosition?: 'above' | 'below'
+) {
+	// Position tooltip above if mouse is in lower 3/4 of canvas, below if in upper 1/4,
+	// unless the caller pins a side (e.g. to keep the tooltip off the hovered mark).
+	const position = forcePosition ?? (y < canvasHeight / 4 ? 'below' : 'above');
 
 	tooltipRequestedThisFrame = true;
 	TooltipStore.set({
@@ -35,7 +45,8 @@ export function showTooltip(x: number, y: number, content: string, speakerColor:
 		y,
 		content,
 		speakerColor,
-		position
+		position,
+		locked: forcePosition !== undefined
 	});
 }
 

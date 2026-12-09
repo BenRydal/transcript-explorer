@@ -125,6 +125,13 @@ export function drawPlayhead(sk: p5, currTime: number, leftMarker: number, right
 	sk.pop();
 }
 
+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** Escapes transcript text for tooltips, which render their content as HTML. */
+export function escapeHtml(text: string): string {
+	return text.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+}
+
 const TOOLTIP_MAX_TURNS = 4;
 const TOOLTIP_PREVIEW_WORDS = 8;
 const TURN_SEPARATOR = '<span style="opacity: 0.2">---</span>';

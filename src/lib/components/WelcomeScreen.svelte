@@ -449,7 +449,7 @@
 							Open Source
 						</a>
 						<a class="welcome-screen__citation" href="https://doi.org/10.1145/3706598.3713490" target="_blank" rel="noopener noreferrer"
-							>Shapiro, Zhao et al. (2025)</a
+							>Anonymized</a
 						>
 					</div>
 				</div>
