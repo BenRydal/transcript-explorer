@@ -10,6 +10,7 @@ const MIN_REPLY_S = 2;
 const MIN_ROW_S = 0.1;
 const PASTED_MESSAGE_S = 1;
 const DEFAULT_EVENT_S = 2;
+const BACKGROUND_LAUNCH = 'Async agent launched';
 const EVENT_SECONDS: Record<string, number> = { tool_call: 0.5, tool_result: 0.5, agent_spawn: 1 };
 
 interface Timing {
@@ -45,17 +46,22 @@ export function eventsToRows(events: ConversationEvent[]): AiTranscriptRow[] {
 	const agentFinishedAt = new Map<string, number>();
 	for (const event of events) {
 		if (event.eventType === 'turn_duration' && event.durationMs) turnSeconds.set(event.parentEventId, event.durationMs / 1000);
-		if (event.eventType === 'agent_result' && event.agentId) agentFinishedAt.set(event.agentId, event.elapsed);
+		const finished = event.eventType === 'agent_result' && !event.content.startsWith(BACKGROUND_LAUNCH);
+		if (finished && !agentFinishedAt.has(event.toolUseId)) agentFinishedAt.set(event.toolUseId, event.elapsed);
 	}
 
 	const rows: AiTranscriptRow[] = [];
+	const laneBusyUntil = new Map<string, number>();
 	let coveredUntil = 0;
 	let lastTypedEnd = 0;
 
 	for (const event of events) {
-		if (event.eventType === 'turn_duration' || !event.content) continue;
+		if (event.eventType === 'turn_duration') continue;
 		const at = event.elapsed;
-		const agentEnd = event.eventType === 'agent_spawn' ? agentFinishedAt.get(event.agentId) : undefined;
+		const busyUntil = laneBusyUntil.get(event.lane) ?? 0;
+		laneBusyUntil.set(event.lane, Math.max(busyUntil, at));
+		if (!event.content) continue;
+		const agentEnd = event.eventType === 'agent_spawn' ? agentFinishedAt.get(event.toolUseId) : undefined;
 		const turn = turnSeconds.get(event.eventId);
 
 		let timing: Timing;
@@ -67,7 +73,7 @@ export function eventsToRows(events: ConversationEvent[]): AiTranscriptRow[] {
 			timing = { start: lastTypedEnd < at ? Math.max(began, lastTypedEnd) : began, end: at, provenance: 'measured' };
 			floorLimit = Math.max(at - MIN_ROW_S, 0);
 		} else if (event.eventType === 'message') {
-			timing = timeMessage(event, coveredUntil);
+			timing = timeMessage(event, busyUntil);
 		} else {
 			timing = { start: at, end: at + (EVENT_SECONDS[event.eventType] ?? DEFAULT_EVENT_S), provenance: 'marker' };
 		}
@@ -88,6 +94,7 @@ export function eventsToRows(events: ConversationEvent[]): AiTranscriptRow[] {
 			provenance
 		});
 		coveredUntil = Math.max(coveredUntil, end);
+		if (event.eventType !== 'agent_spawn') laneBusyUntil.set(event.lane, Math.max(busyUntil, end));
 		if (isTypedByPerson(event)) lastTypedEnd = Math.max(lastTypedEnd, end);
 	}
 	return rows;

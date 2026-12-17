@@ -1,10 +1,13 @@
 import { asObject, asString, asText, isObject, spacedJson, type JsonObject, type JsonValue } from './json';
-import { parseTaskNotification, sanitizeContent } from './text';
+import { parseTaskNotification, readTyped, sanitizeContent, TASK_NOTIFICATION_OPEN } from './text';
 import { isoToMs, secondsSince } from './time';
 import type { ConversationEvent, LogEntry, SessionLog } from './types';
 
 const DELEGATION_TOOL_SPEAKER = 'Tool:CreateAgent';
 const USER_NAME = 'User';
+const HARNESS_NOTICE = '[SYSTEM NOTIFICATION';
+const REPORT_FOOTER = / ?agentId: [^ ]+ .*$/;
+const MIN_REPEAT_CHARS = 80;
 const INTERRUPTION = '[Request interrupted by user';
 
 interface AgentSpawn {
@@ -20,11 +23,11 @@ function toolCallText(toolName: string, input: JsonObject): string {
 	if (toolName === 'Read') return `[Read file: ${asText(input.file_path)}]`;
 	if (toolName === 'Write') return `[Write file: ${asText(input.file_path)}]\n${asText(input.content)}`;
 	if (toolName === 'Edit') {
-		return `[Edit file: ${asText(input.file_path)}]\n- ${asText(input.old_string).slice(0, 200)}\n+ ${asText(input.new_string).slice(0, 200)}`;
+		return `[Edit file: ${asText(input.file_path)}]\n- ${asText(input.old_string)}\n+ ${asText(input.new_string)}`;
 	}
 	if (toolName === 'Grep') return `[Grep: ${asText(input.pattern)}]`;
 	if (toolName === 'Glob') return `[Glob: ${asText(input.pattern)}]`;
-	return `[${toolName}] ${spacedJson(input).slice(0, 500)}`;
+	return `[${toolName}] ${spacedJson(input)}`;
 }
 
 function toolResultText(content: JsonValue | undefined): string {
@@ -37,10 +40,38 @@ function toolResultText(content: JsonValue | undefined): string {
 	return asText(content);
 }
 
+function queuedMessage(raw: JsonObject): string {
+	const attachment = asObject(raw.attachment);
+	if (raw.type !== 'attachment' || attachment.type !== 'queued_command' || attachment.isMeta) return '';
+	const text = toolResultText(attachment.prompt);
+	const notification = text.indexOf(TASK_NOTIFICATION_OPEN);
+	return notification < 0 ? text : text.slice(notification);
+}
+
+const comparable = (text: string) => sanitizeContent(text).replace(/\s+/g, ' ');
+
+function collectDelegation(entries: LogEntry[]): { instructions: string[]; spoken: string[] } {
+	const instructions: string[] = [];
+	const spoken = new Set<string>();
+	for (const { raw, agentLabel } of entries) {
+		const { content } = asObject(raw.message);
+		if (raw.type !== 'assistant' || !Array.isArray(content)) continue;
+		for (const block of content) {
+			if (!isObject(block)) continue;
+			const input = asObject(block.input);
+			if (block.type === 'tool_use' && block.name === 'Agent') instructions.push(comparable(asText(input.prompt)));
+			if (block.type === 'tool_use' && block.name === 'SendMessage') instructions.push(comparable(asText(input.message)));
+			if (block.type === 'text' && agentLabel) spoken.add(comparable(asString(block.text)));
+		}
+	}
+	return { instructions: instructions.filter(Boolean), spoken: [...spoken].filter(Boolean).sort((a, b) => b.length - a.length) };
+}
+
 export function buildEvents(log: SessionLog): ConversationEvent[] {
 	const events: ConversationEvent[] = [];
 	const activeAgents = new Map<string, AgentSpawn>();
-	const pendingTools = new Map<string, string>();
+	const toolNames = new Map<string, string>();
+	const { instructions, spoken } = collectDelegation(log.entries);
 
 	const first = log.entries.find((entry) => entry.raw.timestamp && (entry.raw.type === 'user' || entry.raw.type === 'assistant'));
 	const startMs = first ? isoToMs(asString(first.raw.timestamp)) : 0;
@@ -50,6 +81,7 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 		events.push({
 			eventId: asString(entry.raw.uuid),
 			parentEventId: asString(entry.raw.parentUuid),
+			lane: entry.agentLabel,
 			elapsed: timestampMs ? secondsSince(timestampMs, startMs) : 0,
 			durationMs: 0,
 			toolName: '',
@@ -59,10 +91,21 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 		});
 	}
 
-	function alreadyRecorded(speaker: string, content: string): boolean {
-		if (!content) return false;
-		const needle = content.trim();
-		return events.some((event) => event.speaker === speaker && event.content.trim() === needle);
+	function unlessRepeated(report: string): string {
+		const text = comparable(report).replace(REPORT_FOOTER, '');
+		const repeated = spoken.find((said) => text === said || (said.length >= MIN_REPEAT_CHARS && text.includes(said)));
+		return repeated ? text.replace(repeated, () => '').trim() : sanitizeContent(report);
+	}
+
+	function emitTyped(entry: LogEntry, content: string): void {
+		const received = comparable(content);
+		if (entry.agentLabel && (received.startsWith(HARNESS_NOTICE) || instructions.some((sent) => received.includes(sent)))) return;
+		emit(entry, {
+			speaker: entry.agentLabel ? 'Claude' : USER_NAME,
+			role: entry.agentLabel ? 'assistant' : 'user',
+			eventType: 'message',
+			content
+		});
 	}
 
 	function resolveNotifiedAgent(taskId: string, toolUseId: string): { agentType: string; agentId: string } {
@@ -85,23 +128,32 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 		if (entry.raw.isMeta && !entry.raw.isSidechain && !hasToolResult) return;
 
 		if (typeof content === 'string') {
-			const cleaned = sanitizeContent(content);
+			const cleaned = sanitizeContent(readTyped(content));
 			const notification = parseTaskNotification(cleaned);
-			if (notification) {
+			const commandName = notification && toolNames.get(notification.toolUseId);
+			if (notification && commandName && commandName !== 'Agent') {
+				emit(entry, {
+					speaker: `Tool:${commandName}`,
+					role: 'tool',
+					eventType: 'tool_result',
+					content: notification.body,
+					toolName: commandName,
+					toolUseId: notification.toolUseId
+				});
+			} else if (notification) {
 				const { agentType, agentId } = resolveNotifiedAgent(notification.taskId, notification.toolUseId);
 				const speaker = `Agent:${agentType}:${agentId}`;
-				if (alreadyRecorded(speaker, notification.body)) return;
 				emit(entry, {
 					speaker,
 					role: 'agent',
 					eventType: 'agent_result',
-					content: notification.body,
+					content: unlessRepeated(notification.body),
 					toolName: 'Agent',
 					toolUseId: notification.toolUseId,
 					agentId
 				});
 			} else if (cleaned) {
-				emit(entry, { speaker: speakerFor(entry, USER_NAME), role: 'user', eventType: 'message', content: cleaned });
+				emitTyped(entry, cleaned);
 			}
 			return;
 		}
@@ -110,23 +162,22 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 		for (const block of content) {
 			if (!isObject(block)) continue;
 			if (block.type === 'text') {
-				const typed = sanitizeContent(asString(block.text));
+				const typed = sanitizeContent(readTyped(asString(block.text)));
 				if (typed && !hasToolResult && !typed.startsWith(INTERRUPTION)) {
-					emit(entry, { speaker: speakerFor(entry, USER_NAME), role: 'user', eventType: 'message', content: typed });
+					emitTyped(entry, typed);
 				}
 			}
 			if (block.type !== 'tool_result') continue;
 			const toolUseId = asString(block.tool_use_id);
 			const resultText = toolResultText(block.content);
-			const toolName = pendingTools.get(toolUseId) ?? 'Unknown';
-			pendingTools.delete(toolUseId);
+			const toolName = toolNames.get(toolUseId) ?? 'Unknown';
 			const spawn = activeAgents.get(toolUseId);
 			if (spawn) {
 				emit(entry, {
 					speaker: log.subagentFileCount ? DELEGATION_TOOL_SPEAKER : `Agent:${spawn.agentType}:${spawn.agentId}`,
 					role: 'agent',
 					eventType: 'agent_result',
-					content: sanitizeContent(resultText),
+					content: unlessRepeated(resultText),
 					toolName: 'Agent',
 					toolUseId,
 					agentId: spawn.agentId
@@ -148,13 +199,14 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 	function assistantEntry(entry: LogEntry): void {
 		const message = asObject(entry.raw.message);
 		if (!Array.isArray(message.content)) return;
+		const fromApp = entry.raw.isApiErrorMessage || message.model === '<synthetic>';
 
 		for (const block of message.content) {
 			if (!isObject(block)) continue;
 			if (block.type === 'text') {
 				emit(entry, {
-					speaker: speakerFor(entry, 'Claude'),
-					role: 'assistant',
+					speaker: fromApp ? 'System' : speakerFor(entry, 'Claude'),
+					role: fromApp ? 'system' : 'assistant',
 					eventType: 'message',
 					content: sanitizeContent(asString(block.text))
 				});
@@ -162,7 +214,7 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 				const toolName = asText(block.name);
 				const toolId = asString(block.id);
 				const input = asObject(block.input);
-				pendingTools.set(toolId, toolName);
+				toolNames.set(toolId, toolName);
 				if (toolName === 'Agent') {
 					const agentType = asText(input.subagent_type) || 'general-purpose';
 					const agentId = toolId.slice(0, 12);
@@ -191,7 +243,9 @@ export function buildEvents(log: SessionLog): ConversationEvent[] {
 	}
 
 	for (const entry of log.entries) {
-		if (entry.raw.type === 'user') userEntry(entry);
+		const queued = queuedMessage(entry.raw);
+		if (queued) userEntry({ ...entry, raw: { ...entry.raw, message: { content: queued } } });
+		else if (entry.raw.type === 'user') userEntry(entry);
 		else if (entry.raw.type === 'assistant') assistantEntry(entry);
 		else if (entry.raw.type === 'system' && entry.raw.subtype === 'turn_duration') {
 			const duration = entry.raw.durationMs;

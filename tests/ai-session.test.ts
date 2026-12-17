@@ -122,6 +122,70 @@ describe('convertClaudeCodeSession', () => {
 		expect(convertClaudeCodeSession([{ path: 'a.jsonl', text: log }]).rows.map((row) => row.role)).toEqual(['tool']);
 	});
 
+	it('keeps messages a person sends while the AI is working, but not ones passed between agents', () => {
+		const queued = (uuid: string, seconds: number, prompt: string, extra = {}) =>
+			line({ type: 'attachment', uuid, timestamp: at(seconds), attachment: { type: 'queued_command', commandMode: 'prompt', prompt, ...extra } });
+		const log = [userText('q1', 0, 'Start'), queued('q2', 9, 'Use metric units too'), queued('q3', 12, 'Status: done', { isMeta: true })].join('\n');
+		expect(convertClaudeCodeSession([{ path: 'a.jsonl', text: log }]).rows.map((row) => [row.speaker, row.content])).toEqual([
+			['User', 'Start'],
+			['User', 'Use metric units too']
+		]);
+	});
+
+	it('counts what Claude and an agent say to each other once, under whoever said it', () => {
+		const inAgent = (type: string, uuid: string, seconds: number, content: unknown) =>
+			line({ type, uuid, timestamp: at(seconds), isSidechain: true, agentId: 'a1b2c3d4', message: { role: type, content } });
+		const main = [
+			userText('d1', 0, 'Research tides'),
+			assistant('d2', 1, [
+				{ type: 'tool_use', id: 'toolu_D', name: 'Agent', input: { description: 'Tides', prompt: 'Find two facts about tides.' } }
+			]),
+			toolResult('d5', 30, 'toolu_D', 'The Moon causes tides.\nagentId: a1b2c3d4 tokens: 900'),
+			assistant('d6', 40, [{ type: 'text', text: 'The agent found the cause.' }])
+		];
+		const agent = [
+			inAgent('user', 'd3', 2, 'Find two facts about tides.'),
+			inAgent('assistant', 'd4', 29, [{ type: 'text', text: 'The Moon causes tides.' }])
+		];
+		const converted = convertClaudeCodeSession([
+			{ path: `${SESSION}.jsonl`, text: main.join('\n') },
+			{ path: 'agent-a1b2c3d4.jsonl', text: agent.join('\n') }
+		]).rows;
+		expect(converted.map((row) => [row.speaker, row.content])).toEqual([
+			['User', 'Research tides'],
+			['Tool:CreateAgent', '[Agent spawned: general-purpose] Tides\n\nPrompt: Find two facts about tides.'],
+			['Agent:general-purpose:a1b2c3d4', 'The Moon causes tides.'],
+			['Claude', 'The agent found the cause.']
+		]);
+		expect(converted[1]).toMatchObject({ start: 1, end: 30, provenance: 'measured' });
+	});
+
+	it('keeps app errors and reminders out of what Claude and the person said', () => {
+		const error = assistant('e2', 5, [{ type: 'text', text: 'API Error: overloaded' }], { isApiErrorMessage: true });
+		const log = [userText('e1', 0, 'Hello <system-reminder>Use the tools.</system-reminder>'), error].join('\n');
+		expect(convertClaudeCodeSession([{ path: 'a.jsonl', text: log }]).rows.map((row) => [row.speaker, row.content])).toEqual([
+			['User', 'Hello'],
+			['System', 'API Error: overloaded']
+		]);
+	});
+
+	it('credits a finished background command to its tool, not to an agent', () => {
+		const start = assistant('b1', 0, [{ type: 'tool_use', id: 'toolu_BG', name: 'Bash', input: { command: 'make' } }]);
+		const log = [start, toolResult('b2', 1, 'toolu_BG', 'Running in background'), notification('b3', 60, 'bx1', 'toolu_BG', 'exit code 0')].join(
+			'\n'
+		);
+		expect(convertClaudeCodeSession([{ path: 'a.jsonl', text: log }]).rows.at(-1)).toMatchObject({
+			speaker: 'Tool:Bash',
+			event_type: 'tool_result',
+			content: 'exit code 0'
+		});
+	});
+
+	it('reads a slash command as the person typed it', () => {
+		const typed = '<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>the intro only</command-args>';
+		expect(convertClaudeCodeSession([{ path: 'a.jsonl', text: userText('s1', 0, typed) }]).rows[0].content).toBe('/review the intro only');
+	});
+
 	it('pairs a tool call with its result through the tool use id', () => {
 		const call = byContent(rows, '$ ls');
 		expect(call).toMatchObject({
@@ -152,7 +216,7 @@ describe('convertClaudeCodeSession', () => {
 			speaker: 'Tool:CreateAgent',
 			content: '[Agent spawned: Explore] Scan\n\nPrompt: Scan it in <path>'
 		});
-		expect(rows.filter((row) => row.speaker === 'Agent:Explore:abcdef12')).toHaveLength(2);
+		expect(rows.filter((row) => row.speaker === 'Agent:Explore:abcdef12')).toHaveLength(1);
 	});
 
 	it('gives the same rows from bare file names in any order', () => {
@@ -214,6 +278,45 @@ describe('timing', () => {
 		const call = (id: string, name: string) => assistant(`c-${id}`, 10, [{ type: 'tool_use', id, name, input: {} }]);
 		expect(timed([opening, call('t1', 'Bash')])[1]).toEqual([10, 10.5, 10.4, 1, 'marker']);
 		expect(timed([opening, call('t1', 'Agent'), toolResult('r1', 45, 't1', 'report')])[1]).toEqual([10, 45, 44.9, 1, 'measured']);
+	});
+});
+
+describe('agents working in the background', () => {
+	const launch = (id: string, seconds: number) =>
+		assistant(`s-${id}`, seconds, [{ type: 'tool_use', id, name: 'Agent', input: { description: id, prompt: `Task for ${id}` } }]);
+	const says = (agentId: string, uuid: string, seconds: number, words: number) =>
+		line({
+			type: 'assistant',
+			uuid,
+			timestamp: at(seconds),
+			isSidechain: true,
+			agentId,
+			message: { role: 'assistant', content: [{ type: 'text', text: Array(words).fill(agentId).join(' ') }] }
+		});
+	const { rows } = convertClaudeCodeSession([
+		{
+			path: `${SESSION}.jsonl`,
+			text: [
+				userText('b0', 0, 'Go'),
+				launch('toolu_one', 2),
+				toolResult('b1', 2.1, 'toolu_one', 'Async agent launched successfully.'),
+				notification('b2', 60, 'aaaaaaaa1', 'toolu_one', 'finished')
+			].join('\n')
+		},
+		{ path: 'agent-aaaaaaaa1.jsonl', text: says('aaaaaaaa1', 'c1', 50, 60) },
+		{ path: 'agent-bbbbbbbb2.jsonl', text: says('bbbbbbbb2', 'd1', 52, 60) }
+	]);
+
+	it('measures one from its launch to its completion notice', () => {
+		expect(rows.find((row) => row.event_type === 'agent_spawn')).toMatchObject({ start: 2, end: 60, provenance: 'measured' });
+	});
+
+	it('lets two overlap instead of squeezing the second into the gap after the first', () => {
+		const spans = rows.filter((row) => row.speaker.startsWith('Agent:') && row.event_type === 'message').map((row) => [row.start, row.end]);
+		expect(spans).toEqual([
+			[30, 50],
+			[32, 52]
+		]);
 	});
 });
 

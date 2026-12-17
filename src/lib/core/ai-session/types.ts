@@ -35,6 +35,7 @@ export interface SessionLog {
 export interface ConversationEvent {
 	eventId: string;
 	parentEventId: string;
+	lane: string;
 	elapsed: number;
 	durationMs: number;
 	speaker: string;

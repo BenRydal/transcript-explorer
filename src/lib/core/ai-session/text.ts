@@ -5,7 +5,8 @@ const LOCAL_ROOT = `(?:/tmp/[${WORD}.-]+/|/home/[${WORD}.-]+/|/Users/[${WORD}.-]
 const HOME_PATH = new RegExp(`${LOCAL_ROOT}[${WORD}./-]*?([${WORD}.-]+\\.[${WORD}]+)`, 'gu');
 const HOME_DIR = new RegExp(`${LOCAL_ROOT}[${WORD}./-]*`, 'gu');
 
-const TASK_NOTIFICATION_OPEN = '<task-notification>';
+const SYSTEM_REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
+export const TASK_NOTIFICATION_OPEN = '<task-notification>';
 
 export function sanitizeContent(text: string): string {
 	if (!text) return '';
@@ -23,6 +24,12 @@ function unescapeXml(text: string): string {
 
 export function countWords(text: string): number {
 	return text.split(/\s+/).filter(Boolean).length;
+}
+
+export function readTyped(typed: string): string {
+	const text = typed.replace(SYSTEM_REMINDER, '');
+	const name = text.trimStart().startsWith('<command-') ? tagged('command-name', text) : '';
+	return name ? `${name} ${tagged('command-args', text)}` : text;
 }
 
 export interface TaskNotification {

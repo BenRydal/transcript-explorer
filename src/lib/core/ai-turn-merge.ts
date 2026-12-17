@@ -53,7 +53,7 @@ function pairCallsToResults(entries: AiTurnEntry[]): Map<number, number> {
 		if (!RESULT_EVENTS.has(entry.eventType)) return;
 
 		let call: number | undefined;
-		if (entry.toolUseId && byId.has(entry.toolUseId)) {
+		if (entry.toolUseId) {
 			call = byId.get(entry.toolUseId);
 			byId.delete(entry.toolUseId);
 		} else {
