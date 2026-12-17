@@ -1,6 +1,12 @@
-import { Bot, MessageCircle, MessageSquare, Sparkles, SquareTerminal } from '@lucide/svelte';
-import type { Component } from 'svelte';
 import { AGENT_TRANSCRIPT_PROMPT, AI_TRANSCRIPT_PROMPT } from '../core/ai-prompt';
+
+interface GuideImage {
+	src: string;
+	alt: string;
+	width: number;
+	height: number;
+	ring: [left: number, top: number, width: number, height: number];
+}
 
 export interface GuideStep {
 	title: string;
@@ -8,13 +14,13 @@ export interface GuideStep {
 	note?: string;
 	copy?: { label: string; text: string };
 	link?: { label: string; href: string };
-	showCopyIcon?: boolean;
+	image?: GuideImage;
 }
 
 export interface GuideMethod {
 	id: string;
 	label: string;
-	summary: string;
+	summary?: string;
 	steps: GuideStep[];
 	help?: string;
 }
@@ -22,132 +28,183 @@ export interface GuideMethod {
 export interface GuideApp {
 	id: string;
 	name: string;
-	icon: Component;
+	logo?: { path: string; color: string };
 	methods: GuideMethod[];
+	tips: string[];
 }
 
 const openExplorer = { label: 'Open Transcript Explorer', href: '/' };
+const explorer = { src: '/images/guide/explorer-data.webp', width: 656, height: 400 };
+const pasteImage: GuideImage = { ...explorer, alt: 'The Data panel with Paste text circled', ring: [17, 59.5, 79.5, 24] };
+const uploadImage: GuideImage = { ...explorer, alt: 'The Data panel with Upload file circled', ring: [17, 36.5, 79.5, 24] };
 
-function oneChat(name: string, site: string): GuideMethod {
+function oneChat(name: string, site: string, copyImage: GuideImage): GuideMethod {
 	return {
 		id: 'one',
 		label: 'One conversation',
-		summary: 'Opens in Transcript Explorer.',
 		steps: [
-			{ title: 'Copy the prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } },
-			{ title: 'Open your conversation', link: { label: `Open ${name}`, href: site } },
-			{ title: 'Paste the prompt and send it', note: 'If it stops early, send “continue”.' },
-			{ title: 'Copy the whole reply', showCopyIcon: true },
-			{ title: 'Paste it into Transcript Explorer', clicks: ['Data', 'Paste text', 'Import'], link: openExplorer }
+			{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } },
+			{
+				title: `Paste it into your ${name} chat`,
+				note: 'Send it as the next message in the chat you want to export.',
+				link: { label: `Open ${name}`, href: site }
+			},
+			{ title: 'Copy the reply', note: 'Use the button under the reply. If the reply stops early, send “continue”.', image: copyImage },
+			{ title: 'Paste it here', clicks: ['Data', 'Paste text', 'Import'], link: openExplorer, image: pasteImage }
 		]
 	};
 }
 
-export const GUIDE_APPS: GuideApp[] = [
+const fullHistory = {
+	id: 'all',
+	label: 'Full history',
+	summary: 'Every chat in your account, for your records. Transcript Explorer can’t open this file yet.'
+};
+
+export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 	{
 		id: 'chatgpt',
 		name: 'ChatGPT',
-		icon: MessageCircle,
+		logo: {
+			path: 'M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z',
+			color: 'currentColor'
+		},
 		methods: [
-			oneChat('ChatGPT', 'https://chatgpt.com'),
+			oneChat('ChatGPT', 'https://chatgpt.com', {
+				src: '/images/guide/chatgpt-copy.webp',
+				alt: 'A ChatGPT reply with the copy button under it circled',
+				width: 1568,
+				height: 410,
+				ring: [0.6, 83, 4, 16]
+			}),
 			{
-				id: 'all',
-				label: 'Full history',
-				summary: 'An exact record of every chat. Transcript Explorer cannot open it yet.',
+				...fullHistory,
 				help: 'https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data',
 				steps: [
-					{ title: 'Open ChatGPT and sign in', link: { label: 'Open ChatGPT', href: 'https://chatgpt.com' } },
-					{ title: 'Ask for your data', clicks: ['Your name', 'Settings', 'Data controls', 'Export'] },
-					{ title: 'Wait for the email or text', note: 'It can take up to 7 days.' },
-					{ title: 'Click Download data export', note: 'The link works for 24 hours.' },
-					{ title: 'Unzip it and open index.html' }
+					{
+						title: 'Request your data',
+						clicks: ['Your name', 'Settings', 'Data controls', 'Export'],
+						link: { label: 'Open ChatGPT', href: 'https://chatgpt.com' }
+					},
+					{ title: 'Wait for the email or text', note: 'It can take up to 7 days. The link in it works for 24 hours.' },
+					{ title: 'Unzip the download', note: 'Open index.html to read your chats.' }
 				]
 			}
+		],
+		tips: [
+			'ChatGPT often leaves its web searches out. If you need them, reply: “Add the tool_call and tool_result rows you left out, and send the whole CSV again.”'
 		]
 	},
 	{
 		id: 'claude',
 		name: 'Claude',
-		icon: MessageSquare,
+		logo: {
+			path: 'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z',
+			color: '#d97757'
+		},
 		methods: [
-			oneChat('Claude', 'https://claude.ai'),
+			oneChat('Claude', 'https://claude.ai', {
+				src: '/images/guide/claude-copy.webp',
+				alt: 'A Claude reply with the copy button under it circled',
+				width: 1520,
+				height: 370,
+				ring: [0.5, 78.5, 3.9, 16.5]
+			}),
 			{
-				id: 'all',
-				label: 'Full history',
-				summary: 'An exact record of every chat. Transcript Explorer cannot open it yet.',
+				...fullHistory,
 				help: 'https://support.claude.com/en/articles/9450526-export-your-claude-data',
 				steps: [
-					{ title: 'Open Claude on a computer', note: 'The phone app cannot do this.', link: { label: 'Open Claude', href: 'https://claude.ai' } },
-					{ title: 'Ask for your data', clicks: ['Settings', 'Privacy', 'Export data'] },
+					{
+						title: 'Request your data',
+						clicks: ['Settings', 'Privacy', 'Export data'],
+						note: 'Use a computer. The phone app can’t do this.',
+						link: { label: 'Open Claude', href: 'https://claude.ai' }
+					},
 					{ title: 'Download it from the email', note: 'The link works for 24 hours.' }
 				]
 			}
-		]
+		],
+		tips: ['Claude lists the web searches it ran, with the pages it found.']
 	},
 	{
 		id: 'gemini',
 		name: 'Gemini',
-		icon: Sparkles,
+		logo: {
+			path: 'M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81',
+			color: '#8e75b2'
+		},
 		methods: [
-			oneChat('Gemini', 'https://gemini.google.com'),
+			oneChat('Gemini', 'https://gemini.google.com', {
+				src: '/images/guide/gemini-copy.webp',
+				alt: 'A Gemini reply with the copy button under it circled',
+				width: 1520,
+				height: 450,
+				ring: [6.7, 81.5, 4.2, 15]
+			}),
 			{
-				id: 'all',
-				label: 'Full history',
-				summary: 'An exact record of every chat. Transcript Explorer cannot open it yet.',
+				...fullHistory,
 				help: 'https://support.google.com/gemini/answer/16920332',
 				steps: [
-					{ title: 'Open Google Takeout', link: { label: 'Open Takeout', href: 'https://takeout.google.com' } },
-					{ title: 'Clear the list, then tick My Activity', clicks: ['Deselect all', 'My Activity'] },
+					{
+						title: 'Clear the list, then tick My Activity',
+						clicks: ['Deselect all', 'My Activity'],
+						link: { label: 'Open Google Takeout', href: 'https://takeout.google.com' }
+					},
 					{ title: 'Keep only Gemini', clicks: ['All activity data included', 'Deselect all', 'Gemini Apps', 'OK'] },
-					{ title: 'Ask for your data', clicks: ['Next step', 'Create export'] },
-					{ title: 'Download it from the email' }
+					{ title: 'Request the file', clicks: ['Next step', 'Create export'], note: 'Google emails you when it is ready.' }
 				]
 			}
+		],
+		tips: [
+			'Gemini often leaves its web searches out. If you need them, reply: “Add the tool_call and tool_result rows you left out, and send the whole CSV again.”'
 		]
 	},
 	{
 		id: 'claude-code',
 		name: 'Claude Code',
-		icon: SquareTerminal,
+		logo: {
+			path: 'M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z',
+			color: '#d97757'
+		},
 		methods: [
 			{
 				id: 'file',
 				label: 'Session file',
-				summary: 'Opens in Transcript Explorer, with real times.',
 				help: 'https://code.claude.com/docs/en/sessions',
 				steps: [
 					{
-						title: 'Open the folder ~/.claude/projects',
-						copy: { label: 'Copy folder path', text: '~/.claude/projects' },
+						title: 'Open the sessions folder',
 						clicks: ['Finder', 'Go', 'Go to Folder'],
-						note: 'On a Mac, click these, then paste the path.'
+						note: 'On a Mac, paste the path there.',
+						copy: { label: 'Copy ~/.claude/projects', text: '~/.claude/projects' }
 					},
-					{ title: 'Find the newest .jsonl file', note: 'It is inside your project’s folder. Files are deleted after 30 days.' },
+					{ title: 'Find your session', note: 'Open your project’s folder. The newest file ending in .jsonl is your latest session.' },
 					{
-						title: 'Drop it into Transcript Explorer',
+						title: 'Drop it in here',
 						clicks: ['Data', 'Upload file'],
 						note: 'If a folder has the same name, drop that in too.',
-						link: openExplorer
+						link: openExplorer,
+						image: uploadImage
 					}
 				]
 			}
-		]
+		],
+		tips: ['This is the most exact option, and the only one with real times.', 'Claude Code deletes these files after 30 days.']
 	},
 	{
 		id: 'agents',
-		name: 'Other agents',
-		icon: Bot,
+		name: 'Codex, Cursor, others',
 		methods: [
 			{
 				id: 'file',
-				label: 'Codex, Cursor, Copilot and others',
-				summary: 'Opens in Transcript Explorer.',
+				label: 'Saved file',
 				steps: [
-					{ title: 'Copy the prompt', copy: { label: 'Copy prompt', text: AGENT_TRANSCRIPT_PROMPT } },
-					{ title: 'Send it as your last message', note: 'The agent saves a file called transcript.csv.' },
-					{ title: 'Upload that file', clicks: ['Data', 'Upload file'], link: openExplorer }
+					{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AGENT_TRANSCRIPT_PROMPT } },
+					{ title: 'Send it to your agent', note: 'It saves a file called transcript.csv.' },
+					{ title: 'Upload that file here', clicks: ['Data', 'Upload file'], link: openExplorer, image: uploadImage }
 				]
 			}
-		]
+		],
+		tips: ['We have tried this with Claude Code so far. Tell us how it goes with yours.']
 	}
 ];
