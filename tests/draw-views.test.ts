@@ -116,6 +116,14 @@ describe('Word Journey', () => {
 		expect(view.texts()).toContain('2');
 	});
 
+	it('labels the axis in words when there are no times', () => {
+		const view = canvas({ wordJourneyLaneOrder: 'default' });
+		view.ctx.transcript.timingMode = 'untimed';
+		new WordJourney(view.ctx, BOUNDS).draw({ word: 'tide', occurrences: [said('Ben', 10)] });
+		expect(view.texts()).toContain('100');
+		expect(draw([said('Ben', 10)]).texts()).toContain('1:40');
+	});
+
 	it('says so when nobody used the word', () => {
 		expect(draw([]).texts()).toEqual(['No occurrences of "tide" found in transcript']);
 	});

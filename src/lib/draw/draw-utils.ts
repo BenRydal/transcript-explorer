@@ -78,7 +78,8 @@ export function drawTimeAxis(
 	bounds: Bounds,
 	grid: { gx: number; gy: number; gw: number; gh: number },
 	timeline: { leftMarker: number; rightMarker: number },
-	theme: DrawTheme
+	theme: DrawTheme,
+	isUntimed: boolean
 ): void {
 	const fontSize = Math.max(8, Math.min(10, bounds.height * 0.025));
 	sk.textSize(fontSize);
@@ -102,7 +103,7 @@ export function drawTimeAxis(
 		sk.noStroke();
 		sk.fill(theme.fgMuted);
 		sk.textAlign(i === 0 ? sk.LEFT : sk.CENTER, sk.TOP);
-		sk.text(formatTimeCompact(time), i === 0 ? x + 2 : x, grid.gy + grid.gh + 8);
+		sk.text(isUntimed ? String(Math.round(time)) : formatTimeCompact(time), i === 0 ? x + 2 : x, grid.gy + grid.gh + 8);
 	}
 }
 

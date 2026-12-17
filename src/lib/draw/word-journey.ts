@@ -84,7 +84,7 @@ export class WordJourney {
 		this.frame = laneFrame(this.ctx.sk, this.bounds, lanes, absentLabel);
 		this.drawTitle(data.word, data.occurrences.length, present.length, ordered.length);
 		this.drawSpeakerLanes(lanes, counts);
-		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme);
+		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme, this.ctx.transcript.timingMode === 'untimed');
 
 		const clusters = this.buildClusters(data.occurrences, lanes);
 		const hovered = this.findHoveredCluster(clusters);

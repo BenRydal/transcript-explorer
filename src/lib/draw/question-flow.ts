@@ -102,7 +102,7 @@ export class QuestionFlow {
 		const absentLabel = hiddenCount > 0 ? absentRowLabel(hiddenCount) : null;
 		this.frame = laneFrame(this.ctx.sk, this.bounds, this.lanes, absentLabel, showLegend ? LEGEND_HEIGHT : 0);
 		this.drawSpeakerLabels();
-		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme);
+		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme, this.ctx.transcript.timingMode === 'untimed');
 
 		// Render all pairs
 		const rendered = this.renderPairs(pairs, wordCounts, maxWords);

@@ -390,7 +390,9 @@
 
 	{#if $TranscriptStore.sourceKind === 'ai'}
 		<section class="viz-panel__section viz-panel__section--filters" aria-label="AI session">
-			<SegmentedSetting label="Timing" setting="timingLens" options={TIMING_LENSES} disabled={!canRetime} />
+			{#if $TranscriptStore.timingMode !== 'untimed'}
+				<SegmentedSetting label="Timing" setting="timingLens" options={TIMING_LENSES} disabled={!canRetime} />
+			{/if}
 			<SegmentedSetting label="Grouping" setting="aiTurnGrouping" options={TURN_GROUPINGS} disabled={!canRetime} />
 			{#if !canRetime}
 				<p class="viz-panel__hint">Fixed once a session is edited or restored. Load it again to change these.</p>
