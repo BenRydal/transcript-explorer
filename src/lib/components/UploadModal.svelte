@@ -5,6 +5,7 @@
 	import type { CSVPreview, CodePreview } from '../../models/csv-preview';
 	import type { TimingMode } from '../../models/transcript';
 	import { trapFocus } from '$lib/a11y/focus-trap';
+	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
 
 	interface Props {
 		isOpen?: boolean;
@@ -59,6 +60,14 @@
 	function canImport(): boolean {
 		if (!csvPreview) return false;
 		return allRequiredMapped(csvPreview.columnMatches, csvPreview.columnOverrides);
+	}
+
+	let promptCopied = $state(false);
+
+	async function copyPrompt() {
+		await navigator.clipboard.writeText(AI_TRANSCRIPT_PROMPT);
+		promptCopied = true;
+		setTimeout(() => (promptCopied = false), 2000);
 	}
 
 	let youtubeUrl = $state('');
@@ -358,6 +367,7 @@
 						<span class="badge badge-outline">.srt</span>
 						<span class="badge badge-outline">.vtt</span>
 						<span class="badge badge-outline">.mp4</span>
+						<span class="badge badge-outline">.jsonl</span>
 					</div>
 					<p class="text-xs text-gray-500 mt-2">
 						CSV/TXT files should contain transcript data with speaker and content columns. SRT/VTT subtitle files are also supported. MP4 files will
@@ -370,6 +380,25 @@
 					<div class="divider text-sm text-gray-500">or</div>
 					<button class="btn btn-outline btn-block" onclick={() => onopenPasteModal?.()}> Paste Transcript Text </button>
 					<p class="text-xs text-gray-500 mt-2 text-center">Paste text directly and we'll detect the format automatically</p>
+				</div>
+
+				<div class="mt-4">
+					<div class="divider text-sm text-gray-500">AI conversations</div>
+					<p class="text-sm">
+						<strong>ChatGPT, Claude, Gemini or any other chat:</strong> paste this prompt at the end of your conversation, then paste the reply back here.
+					</p>
+					<div class="flex gap-2 mt-2">
+						<button class="btn btn-sm btn-primary flex-1" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
+						<button class="btn btn-sm btn-outline flex-1" onclick={() => onopenPasteModal?.()}>Paste reply</button>
+					</div>
+					<details class="mt-2 text-sm">
+						<summary class="cursor-pointer">Show the prompt</summary>
+						<pre class="mt-2 p-2 bg-base-200 rounded text-xs whitespace-pre-wrap max-h-48 overflow-y-auto">{AI_TRANSCRIPT_PROMPT}</pre>
+					</details>
+					<p class="text-sm mt-3">
+						<strong>Claude Code:</strong> drop the session's .jsonl file above, with the folder of the same name beside it if the session used agents.
+						Logs are in <code>~/.claude/projects</code> and are converted in your browser.
+					</p>
 				</div>
 
 				<!-- YouTube URL input -->

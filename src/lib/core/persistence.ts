@@ -1,8 +1,8 @@
 import { browser } from '$app/environment';
 import { get } from 'svelte/store';
 import { DataPoint } from '../../models/dataPoint';
-import { Transcript, type TimingMode } from '../../models/transcript';
-import type { User } from '../../models/user';
+import { Transcript, type TimingMode, type SourceKind } from '../../models/transcript';
+import type { User, SpeakerRole } from '../../models/user';
 import TranscriptStore from '../../stores/transcriptStore';
 import UserStore from '../../stores/userStore';
 import CodeStore, { type CodeEntry } from '../../stores/codeStore';
@@ -10,6 +10,8 @@ import FiltersStore from '../../stores/filtersStore';
 import { autosaveStatus } from '../../stores/autosaveStore';
 
 const STORAGE_KEY = 'transcript-explorer-autosave';
+
+const MAX_AUTOSAVE_WORDS = 40_000;
 
 interface PersistedDataPoint {
 	speaker: string;
@@ -32,12 +34,14 @@ interface PersistedTranscript {
 	maxCountOfMostRepeatedWord: number;
 	mostFrequentWord: string;
 	timingMode: TimingMode;
+	sourceKind?: SourceKind;
 }
 
 interface PersistedUser {
 	enabled: boolean;
 	name: string;
 	color: string;
+	role?: SpeakerRole;
 }
 
 interface PersistedState {
@@ -55,6 +59,11 @@ export function saveState(): void {
 	if (!browser) return;
 
 	const transcript = get(TranscriptStore);
+	if (transcript.wordArray.length > MAX_AUTOSAVE_WORDS) {
+		clearState();
+		autosaveStatus.tooLarge();
+		return;
+	}
 	const users = get(UserStore);
 	const codes = get(CodeStore);
 	const config = get(FiltersStore);
@@ -87,12 +96,14 @@ export function saveState(): void {
 			largestNumOfTurnsByASpeaker: transcript.largestNumOfTurnsByASpeaker,
 			maxCountOfMostRepeatedWord: transcript.maxCountOfMostRepeatedWord,
 			mostFrequentWord: transcript.mostFrequentWord,
-			timingMode: transcript.timingMode
+			timingMode: transcript.timingMode,
+			sourceKind: transcript.sourceKind
 		},
 		users: users.map((u) => ({
 			enabled: u.enabled,
 			name: u.name,
-			color: u.color
+			color: u.color,
+			role: u.role
 		})),
 		codes: codes.length > 0 ? codes : undefined,
 		codeColorMode: config.codeColorMode || undefined,
@@ -105,6 +116,7 @@ export function saveState(): void {
 		autosaveStatus.saved();
 	} catch (e) {
 		console.error('Failed to save state to localStorage:', e);
+		clearState();
 		autosaveStatus.error();
 	}
 }
@@ -160,8 +172,14 @@ export function restoreState(): boolean {
 	transcript.maxCountOfMostRepeatedWord = state.transcript.maxCountOfMostRepeatedWord;
 	transcript.mostFrequentWord = state.transcript.mostFrequentWord;
 	transcript.timingMode = state.transcript.timingMode;
+	transcript.sourceKind = state.transcript.sourceKind ?? 'human';
 
-	const users: User[] = state.users.map((u) => ({ name: u.name, color: u.color, enabled: u.enabled }));
+	const users: User[] = state.users.map((u) => ({
+		name: u.name,
+		color: u.color,
+		enabled: u.enabled,
+		role: u.role
+	}));
 
 	TranscriptStore.set(transcript);
 	UserStore.set(users);

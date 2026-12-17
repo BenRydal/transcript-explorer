@@ -22,6 +22,10 @@ export function stripPunctuation(word: string): string {
 	return word.replace(/^[,?.!:;]+|[,?.!:;]+$/g, '');
 }
 
+export function stripForDisplay(word: string): string {
+	return word.replace(/^[<>#*`~_\-=+|/\\[\]{}()"'“”‘’,?.!:;]+/, '').replace(/[<>#*`~_\-=+|/\\[\]{}()"'“”‘’,?.!:;]+$/, '');
+}
+
 /**
  * Normalizes a word for case-insensitive grouping, counting, and comparison.
  * Strips punctuation and lowercases.

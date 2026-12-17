@@ -15,8 +15,9 @@ import { handleVisualizationClick } from '../video/video-interaction';
 import { Draw } from '../draw/draw';
 import { DynamicData } from '../core/dynamic-data';
 import { getP5ContainerRect } from '../core/layout-utils';
+import { CANVAS_FONT_FAMILY } from '../constants/ui';
 import { getDrawTheme, refreshDrawTheme } from '../draw/draw-theme';
-import { hitTest } from 'svelte-p5';
+import { hitTest, disableFES } from 'svelte-p5';
 import type { Timeline } from '../../models/timeline';
 import type { Transcript } from '../../models/transcript';
 import type { User } from '../../models/user';
@@ -70,13 +71,11 @@ EditorStore.subscribe((data) => {
 	editorState = data;
 });
 
+disableFES();
+
 export const igsSketch = (instance: p5) => {
 	const p5 = instance as IgsSketch;
 	P5Store.set(p5);
-
-	p5.preload = () => {
-		p5.font = p5.loadFont('/fonts/PlusJakartaSans/VariableFont_wght.ttf');
-	};
 
 	p5.setup = () => {
 		const { width, height } = p5.getContainerSize();
@@ -84,7 +83,7 @@ export const igsSketch = (instance: p5) => {
 		p5.dynamicData = new DynamicData();
 		p5.renderer = new Draw(p5);
 		p5.toolTipTextSize = 30;
-		p5.textFont(p5.font);
+		p5.textFont(CANVAS_FONT_FAMILY);
 		p5.animationCounter = 0; // controls animation of data
 
 		// Track whether the mouse is over the canvas (not blocked by UI). Remove

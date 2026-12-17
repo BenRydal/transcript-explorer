@@ -9,10 +9,20 @@ import type { Bounds } from './types/bounds';
 import { CANVAS_SPACING } from '../constants/ui';
 import { drawPlayhead, getWordColor } from './draw-utils';
 import { DrawContext } from './draw-context';
+import { MIN_BUBBLE_SIZE, turnBubbleHeight, bubbleScaleTicks } from './turn-chart-scaling';
+import { silentGaps, concurrentSpans, type ActorSpan } from './strip-intervals';
+import { actorGroupOf, groupSizes, ACTOR_GROUPS, type ActorGroup } from './actor-groups';
 
 function formatDuration(seconds: number): string {
-	return `${Math.round(seconds)}s`;
+	if (seconds < 1) return `${Math.round(seconds * 1000)}ms`;
+	if (seconds < 10) return `${seconds.toFixed(1)}s`;
+	if (seconds < 60) return `${Math.round(seconds)}s`;
+	const m = Math.floor(seconds / 60);
+	const r = Math.round(seconds % 60);
+	return r === 0 ? `${m}m` : `${m}m ${r}s`;
 }
+
+const TOOLTIP_WORD_LIMIT = 100;
 
 // Vertical padding so bubbles don't touch the top/bottom edges
 const VERTICAL_PADDING = 12;
@@ -21,13 +31,15 @@ const VERTICAL_PADDING = 12;
 const STRIP_HEIGHT_RATIO = 0.1;
 const MIN_STRIP_HEIGHT = 20;
 const MAX_STRIP_HEIGHT = 32;
-// Silence (gap) bars  -  muted cool grey that reads on both themes.
 const GAP_COLOR = '#94a3b8';
+const USER_GAP_COLOR = '#c08b5c';
 const MARKER_HEIGHT = 8;
 const ROW_GAP = 2;
 const MIN_MARKER_WIDTH = 2;
+const MIN_GAP_SECONDS = 0.75;
 const LEGEND_DOT_RADIUS = 5;
 const LEGEND_DOT_LEFT_OFFSET = 8;
+const LEGEND_DOT_SPACING = 8;
 
 interface SelectedTurn {
 	turn: DataPoint[] | '';
@@ -74,6 +86,12 @@ export class TurnChart {
 	private stripBounds: Bounds | null;
 	private panelBottom: number;
 	private maxTurnLength: number;
+	private useAreaScaling: boolean;
+	private groupByKind: boolean;
+	private colorByKind: boolean;
+	private separated = false;
+	private groupIndex: Map<ActorGroup, number> = new Map();
+	private groupLabels: string[] = [];
 
 	constructor(ctx: DrawContext, pos: Bounds) {
 		this.ctx = ctx;
@@ -99,12 +117,33 @@ export class TurnChart {
 		this.yPosHalfHeight = this.bounds.y + this.bounds.height / 2;
 		this.userSelectedTurn = { turn: '', color: '', xCenter: 0, yCenter: 0, width: 0, height: 0 };
 		this.yPosSeparate = this.getYPosTopSeparate();
+		this.useAreaScaling = this.ctx.transcript.sourceKind === 'ai';
+		this.groupByKind = this.useAreaScaling && this.ctx.config.turnChartGroupByKind === true;
+		this.separated = this.groupByKind || this.ctx.config.separateToggle === true;
+		this.colorByKind = this.useAreaScaling && this.ctx.config.turnChartColorByKind === true;
+		if (this.groupByKind) this.buildGroups();
 		// When scaleToVisibleData is enabled, we'll compute this in draw() from visible data
 		this.maxTurnLength = this.ctx.config.scaleToVisibleData ? 0 : this.ctx.transcript.largestTurnLength;
 	}
 
+	buildGroups(): void {
+		const groups = groupSizes(this.ctx.users);
+		this.groupIndex = new Map(groups.map(([group], i) => [group, i]));
+		this.groupLabels = groups.map(([group, size]) => (size > 1 ? `${ACTOR_GROUPS[group].label} (${size})` : ACTOR_GROUPS[group].label));
+	}
+
+	private laneCount(): number {
+		return this.groupByKind ? Math.max(1, this.groupIndex.size) : this.ctx.users?.length || 0;
+	}
+
+	private laneIndexFor(speaker: string, speakerIndex: number): number {
+		if (!this.groupByKind) return speakerIndex;
+		const role = this.userMap.get(speaker)?.user.role;
+		return this.groupIndex.get(actorGroupOf(role)) ?? 0;
+	}
+
 	getYPosTopSeparate(): number {
-		const total = this.ctx.users?.length || 0;
+		const total = this.laneCount();
 		const centerIndex = (total - 1) / 2;
 		return this.yPosHalfHeight - centerIndex * this.verticalLayoutSpacing;
 	}
@@ -120,6 +159,9 @@ export class TurnChart {
 		}
 
 		this.drawTimeline();
+		if (this.separated) this.drawTimeGridlines();
+		if (this.groupByKind) this.drawGroupLabels();
+		if (this.useAreaScaling && !this.separated) this.drawScaleTicks();
 		this.ctx.sk.textSize(this.ctx.sk.toolTipTextSize);
 		for (const key in sortedAnimationWordArray) {
 			const turnArray = sortedAnimationWordArray[key];
@@ -222,35 +264,95 @@ export class TurnChart {
 		}
 	}
 
+	drawGroupLabels(): void {
+		const sk = this.ctx.sk;
+		sk.push();
+		sk.noStroke();
+		sk.textAlign(sk.LEFT, sk.CENTER);
+		sk.textSize(Math.max(9, Math.min(12, this.bounds.height * 0.03)));
+		this.groupLabels.forEach((label, i) => {
+			sk.fill(this.ctx.theme.fgMuted);
+			sk.text(label, this.bounds.x + 4, this.yPosSeparate + this.verticalLayoutSpacing * i);
+		});
+		sk.pop();
+	}
+
+	drawTimeGridlines(): void {
+		const isUntimed = this.ctx.transcript.timingMode === 'untimed';
+		if (isUntimed) return;
+
+		const sk = this.ctx.sk;
+		const numTicks = Math.min(8, Math.floor(this.bounds.width / 60));
+		if (numTicks <= 0) return;
+
+		const rule = sk.color(this.ctx.theme.fgMuted);
+		rule.setAlpha(26);
+		sk.push();
+		sk.stroke(rule);
+		sk.strokeWeight(1);
+		for (let i = 0; i <= numTicks; i++) {
+			const x = this.bounds.x + (i / numTicks) * this.bounds.width;
+			sk.line(x, this.bounds.y, x, this.bounds.y + this.bounds.height);
+		}
+		sk.pop();
+	}
+
+	drawScaleTicks(): void {
+		const ticks = bubbleScaleTicks(this.maxTurnLength, this.bounds.height, true);
+		if (ticks.length === 0) return;
+
+		const sk = this.ctx.sk;
+		const x = this.bounds.x;
+		sk.push();
+		sk.textAlign(sk.LEFT, sk.BOTTOM);
+		sk.textSize(9);
+		for (const tick of ticks) {
+			const y = this.yPosHalfHeight - tick.halfHeight;
+			const rule = sk.color(this.ctx.theme.fgMuted);
+			rule.setAlpha(38);
+			sk.stroke(rule);
+			sk.strokeWeight(1);
+			sk.line(x, y, x + this.bounds.width, y);
+
+			sk.noStroke();
+			sk.fill(this.ctx.theme.fgMuted);
+			sk.text(tick.words >= 1000 ? `${tick.words / 1000}k` : String(tick.words), x + 3, y - 1);
+		}
+		sk.pop();
+	}
+
 	/** Draws turn bubbles */
 	drawBubs(turnArray: DataPoint[], user: User, speakerIndex: number): void {
 		const turnData = turnArray[0];
 		const xStart = this.getPixelValueFromTime(turnData.startTime);
 		const xEnd = this.getPixelValueFromTime(turnData.endTime);
-		const width = xEnd - xStart;
-		const xCenter = xStart + width / 2;
-		const [height, yCenter] = this.getCoordinates(turnArray.length, speakerIndex);
+		const width = this.useAreaScaling ? Math.max(MIN_BUBBLE_SIZE, xEnd - xStart) : xEnd - xStart;
+		const xCenter = (xStart + xEnd) / 2;
+		const [height, yCenter] = this.getCoordinates(turnArray.length, this.laneIndexFor(turnData.speaker, speakerIndex));
 
-		const color = getWordColor(turnData.codes, user.color, this.ctx.codeColorMap, this.ctx.config.codeColorMode);
+		const color =
+			this.groupByKind || this.colorByKind
+				? ACTOR_GROUPS[actorGroupOf(user.role)].color
+				: getWordColor(turnData.codes, user.color, this.ctx.codeColorMap, this.ctx.config.codeColorMode);
 		this.setStrokes(this.ctx.sk.color(color));
 		this.ctx.sk.ellipse(xCenter, yCenter, width, height);
 
-		if (this.ctx.sk.overRect(xStart, yCenter - height / 2, width, height)) {
+		if (this.ctx.sk.overRect(xCenter - width / 2, yCenter - height / 2, width, height)) {
 			this.userSelectedTurn = { turn: turnArray, color, xCenter, yCenter, width, height };
 		}
 	}
 
 	/** Determines the coordinates for turn bubbles */
 	getCoordinates(turnLength: number, speakerIndex: number): [number, number] {
-		let height: number, yCenter: number;
-		if (this.ctx.config.separateToggle) {
-			height = this.ctx.sk.map(turnLength, 0, this.maxTurnLength, 0, this.verticalLayoutSpacing);
+		let lane: number, yCenter: number;
+		if (this.separated) {
+			lane = this.verticalLayoutSpacing;
 			yCenter = this.yPosSeparate + this.verticalLayoutSpacing * speakerIndex;
 		} else {
-			height = this.ctx.sk.map(turnLength, 0, this.maxTurnLength, 0, this.bounds.height);
+			lane = this.bounds.height;
 			yCenter = this.yPosHalfHeight;
 		}
-		return [height, yCenter];
+		return [turnBubbleHeight(turnLength, this.maxTurnLength, lane, this.useAreaScaling), yCenter];
 	}
 
 	setStrokes(color: p5.Color): void {
@@ -261,12 +363,24 @@ export class TurnChart {
 
 	drawText(turnArray: DataPoint[], speakerColor: string): void {
 		const speaker = turnArray[0].speaker;
-		const combined = turnArray.map((e) => e.word).join(' ');
-		showTooltip(this.ctx.sk.mouseX, this.ctx.sk.mouseY, `<b>${speaker}</b>\n${combined}`, speakerColor, this.panelBottom);
+		const provenance = turnArray[0].provenance;
+		const truncated = turnArray.length > TOOLTIP_WORD_LIMIT;
+		const shown = truncated ? turnArray.slice(0, TOOLTIP_WORD_LIMIT) : turnArray;
+		const combined =
+			shown.map((e) => e.word).join(' ') +
+			(truncated ? ` <span style="opacity: 0.6">... ${turnArray.length - TOOLTIP_WORD_LIMIT} more words</span>` : '');
+		const heading = this.useAreaScaling
+			? `<b>${speaker}</b> <span style="font-size: 0.85em; opacity: 0.7">· ${turnArray.length} words</span>`
+			: `<b>${speaker}</b>`;
+		const note =
+			provenance !== undefined && provenance !== 'measured'
+				? `\n<span style="font-size: 0.85em; opacity: 0.7">Duration ${provenance === 'marker' ? 'not recorded' : 'estimated'}</span>`
+				: '';
+		showTooltip(this.ctx.sk.mouseX, this.ctx.sk.mouseY, `${heading}\n${combined}${note}`, speakerColor, this.panelBottom);
 	}
 
 	getVerticalLayoutSpacing(height: number): number {
-		return height / this.ctx.users.length;
+		return height / Math.max(1, this.laneCount());
 	}
 
 	getPixelValueFromTime(timeValue: number): number {
@@ -289,14 +403,16 @@ export class TurnChart {
 		const turns = this.getTurnRanges(turnData);
 		const markers = [...this.buildOverlapMarkers(turns, topRowY), ...this.buildGapMarkers(turns, bottomRowY)];
 
-		// Legend dots
 		const overlapColor = this.ctx.theme.danger;
 		const dotX = strip.x + LEGEND_DOT_LEFT_OFFSET;
 		this.ctx.sk.noStroke();
 		this.ctx.sk.fill(overlapColor);
 		this.ctx.sk.ellipse(dotX, topRowY + MARKER_HEIGHT / 2, LEGEND_DOT_RADIUS, LEGEND_DOT_RADIUS);
-		this.ctx.sk.fill(GAP_COLOR);
-		this.ctx.sk.ellipse(dotX, bottomRowY + MARKER_HEIGHT / 2, LEGEND_DOT_RADIUS, LEGEND_DOT_RADIUS);
+		const gapKey = this.ctx.transcript.sourceKind === 'ai' ? [USER_GAP_COLOR, GAP_COLOR] : [GAP_COLOR];
+		gapKey.forEach((c, i) => {
+			this.ctx.sk.fill(c);
+			this.ctx.sk.ellipse(dotX + i * LEGEND_DOT_SPACING, bottomRowY + MARKER_HEIGHT / 2, LEGEND_DOT_RADIUS, LEGEND_DOT_RADIUS);
+		});
 
 		// Draw markers
 		this.ctx.sk.noStroke();
@@ -340,47 +456,65 @@ export class TurnChart {
 		return ranges.sort((a, b) => a.startTime - b.startTime);
 	}
 
+	private get overlapLabel(): string {
+		return this.ctx.transcript.sourceKind === 'ai' ? 'Concurrent' : 'Overlap';
+	}
+
+	private isHumanSpeaker(speaker: string): boolean {
+		return this.userMap.get(speaker)?.user.role === 'user';
+	}
+
+	private gapAttribution(nextSpeaker: string): { label: string; color: string } {
+		if (this.ctx.transcript.sourceKind !== 'ai') return { label: 'Silence', color: GAP_COLOR };
+		if (this.isHumanSpeaker(nextSpeaker)) return { label: 'User thinking', color: USER_GAP_COLOR };
+		return { label: 'Model working', color: GAP_COLOR };
+	}
+
 	private buildOverlapMarkers(turns: TurnRange[], rowY: number): AnnotationMarker[] {
 		const markers: AnnotationMarker[] = [];
-		for (let i = 0; i < turns.length; i++) {
-			for (let j = i + 1; j < turns.length; j++) {
-				if (turns[j].startTime >= turns[i].endTime) break;
-				if (turns[j].speaker === turns[i].speaker) continue;
-				const start = Math.max(turns[i].startTime, turns[j].startTime);
-				const end = Math.min(turns[i].endTime, turns[j].endTime);
-				if (end <= start) continue;
-				const x = this.getPixelValueFromTime(start);
-				const xEnd = this.getPixelValueFromTime(end);
-				const duration = end - start;
-				markers.push({
-					x,
-					w: Math.max(MIN_MARKER_WIDTH, xEnd - x),
-					y: rowY,
-					h: MARKER_HEIGHT,
-					color: this.ctx.theme.danger,
-					firstDataPoint: turns[j].firstDataPoint,
-					tooltipContent: `<b>Overlap · ${formatDuration(duration)}</b>\n<span style="font-size: 0.85em; opacity: 0.7"><span style="color: ${this.userMap.get(turns[i].speaker)?.user.color ?? '#fff'}">${turns[i].speaker}</span> & <span style="color: ${this.userMap.get(turns[j].speaker)?.user.color ?? '#fff'}">${turns[j].speaker}</span>\n${formatTimeCompact(start)} - ${formatTimeCompact(end)}</span>`
-				});
-			}
+		const isAi = this.ctx.transcript.sourceKind === 'ai';
+		const spans: ActorSpan[] = turns
+			.filter((t) => !isAi || !this.isHumanSpeaker(t.speaker))
+			.map((t) => ({ speaker: t.speaker, start: t.startTime, end: t.endTime }));
+
+		for (const span of concurrentSpans(spans, 2, MIN_GAP_SECONDS)) {
+			const x = this.getPixelValueFromTime(span.start);
+			const xEnd = this.getPixelValueFromTime(span.end);
+			const duration = span.end - span.start;
+			markers.push({
+				x,
+				w: Math.max(MIN_MARKER_WIDTH, xEnd - x),
+				y: rowY,
+				h: MARKER_HEIGHT,
+				color: this.ctx.theme.danger,
+				firstDataPoint: turns[0].firstDataPoint,
+				tooltipContent: `<b>${this.overlapLabel} · ${formatDuration(duration)}</b>\n<span style="font-size: 0.85em; opacity: 0.7">${span.peak} at once\n${formatTimeCompact(span.start)} - ${formatTimeCompact(span.end)}</span>`
+			});
 		}
 		return markers;
 	}
 
 	private buildGapMarkers(turns: TurnRange[], rowY: number): AnnotationMarker[] {
 		const markers: AnnotationMarker[] = [];
-		for (let i = 0; i < turns.length - 1; i++) {
-			const gapDuration = turns[i + 1].startTime - turns[i].endTime;
-			if (gapDuration <= 0) continue;
-			const x = this.getPixelValueFromTime(turns[i].endTime);
-			const xEnd = this.getPixelValueFromTime(turns[i + 1].startTime);
+		const spans = turns.map((t) => ({ start: t.startTime, end: t.endTime }));
+		const from = this.ctx.timeline.leftMarker;
+		const to = this.ctx.timeline.rightMarker;
+
+		for (const gap of turns.length ? silentGaps(spans, from, to, MIN_GAP_SECONDS) : []) {
+			const gapDuration = gap.end - gap.start;
+			const next = turns.find((t) => t.startTime >= gap.end);
+			const previous = [...turns].reverse().find((t) => t.endTime <= gap.start);
+			const x = this.getPixelValueFromTime(gap.start);
+			const xEnd = this.getPixelValueFromTime(gap.end);
+			const { label, color } = this.gapAttribution(next?.speaker ?? '');
 			markers.push({
 				x,
 				w: Math.max(MIN_MARKER_WIDTH, xEnd - x),
 				y: rowY,
 				h: MARKER_HEIGHT,
-				color: GAP_COLOR,
-				firstDataPoint: turns[i].firstDataPoint,
-				tooltipContent: `<b>Silence · ${formatDuration(gapDuration)}</b>\n<span style="font-size: 0.85em; opacity: 0.7"><span style="color: ${this.userMap.get(turns[i].speaker)?.user.color ?? '#fff'}">${turns[i].speaker}</span> → <span style="color: ${this.userMap.get(turns[i + 1].speaker)?.user.color ?? '#fff'}">${turns[i + 1].speaker}</span>\n${formatTimeCompact(turns[i].endTime)} - ${formatTimeCompact(turns[i + 1].startTime)}</span>`
+				color,
+				firstDataPoint: (previous ?? next ?? turns[0]).firstDataPoint,
+				tooltipContent: `<b>${label} · ${formatDuration(gapDuration)}</b>\n<span style="font-size: 0.85em; opacity: 0.7">nobody active\n${formatTimeCompact(gap.start)} - ${formatTimeCompact(gap.end)}</span>`
 			});
 		}
 		return markers;

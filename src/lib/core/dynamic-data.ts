@@ -241,8 +241,36 @@ let fullTranscriptFingerprintMaxCache: {
 	avgTurnLength: number;
 	participation: number;
 } | null = null;
+const wordArrayTokens = new WeakMap<object, number>();
+let nextWordArrayToken = 0;
+function wordArrayToken(arr: DataPoint[]): number {
+	let token = wordArrayTokens.get(arr);
+	if (token === undefined) {
+		token = ++nextWordArrayToken;
+		wordArrayTokens.set(arr, token);
+	}
+	return token;
+}
+
+const derivedCaches = new WeakMap<object, Map<string, unknown>>();
+
+function derive<T>(source: object, key: string, compute: () => T): T {
+	let bucket = derivedCaches.get(source);
+	if (!bucket) {
+		bucket = new Map();
+		derivedCaches.set(source, bucket);
+	}
+	if (bucket.has(key)) return bucket.get(key) as T;
+	const value = compute();
+	bucket.set(key, value);
+	return value;
+}
+
+let processedWordsCache: { key: string; result: DataPoint[] } | null = null;
+
 registerVizCacheReset(() => {
 	fullTranscriptFingerprintMaxCache = null;
+	processedWordsCache = null;
 });
 
 interface TurnData {
@@ -273,6 +301,10 @@ export class DynamicData {
 
 	/** Builds per-turn aggregated data from a words array. */
 	private buildTurnData(words: DataPoint[]): Map<number, TurnData> {
+		return derive(words, 'turnData', () => this.computeTurnData(words));
+	}
+
+	private computeTurnData(words: DataPoint[]): Map<number, TurnData> {
 		const turnData = new Map<number, TurnData>();
 		for (const word of words) {
 			const existing = turnData.get(word.turnNumber);
@@ -294,10 +326,16 @@ export class DynamicData {
 		return turnData;
 	}
 
-	/** Checks if a turn's content is a question (has '?' or starts with interrogative word). */
+	private toolSpeakers(): Set<string> {
+		const users = get(UserStore);
+		return derive(users, 'toolSpeakers', () => new Set(users.filter((u) => u.role === 'tool').map((u) => u.name)));
+	}
+
 	private isQuestionTurn(turn: TurnData): boolean {
-		if (turn.content.includes('?')) return true;
-		const firstWord = turn.content.split(' ')[0];
+		if (this.toolSpeakers().has(turn.speaker)) return false;
+		const tokens = turn.content.split(/\s+/);
+		if (tokens.some((token) => /\?["')\]]*$/.test(token))) return true;
+		const firstWord = tokens[0] ?? '';
 		return QUESTION_STARTERS.has(normalizeWord(firstWord));
 	}
 
@@ -322,6 +360,23 @@ export class DynamicData {
 	 */
 	getProcessedWords(filterByTimeRange = false): DataPoint[] {
 		const wordArray = get(TranscriptStore).wordArray || [];
+		const timeline = get(TimelineStore);
+
+		const key = [
+			wordArrayToken(wordArray),
+			this.endIndex,
+			filterByTimeRange ? `${timeline.leftMarker}:${timeline.rightMarker}` : 'all',
+			config.stopWordsEnabled ? activeStopWords.size : -1,
+			config.showUncoded,
+			config.lastWordToggle,
+			config.echoWordsToggle,
+			codeEntries.length > 0 ? codeEntries.map((c) => `${c.code}:${c.enabled}`).join(',') : ''
+		].join('|');
+
+		if (processedWordsCache && processedWordsCache.key === key) {
+			return processedWordsCache.result;
+		}
+
 		let slice = wordArray.slice(0, this.endIndex);
 
 		if (filterByTimeRange) {
@@ -366,6 +421,7 @@ export class DynamicData {
 			result.push(copy);
 		}
 
+		processedWordsCache = { key, result };
 		return result;
 	}
 
@@ -401,7 +457,12 @@ export class DynamicData {
 	}
 
 	getDynamicArrayForSpeakerGarden(): Record<string, DataPoint[]> {
-		const categorized = this.groupBy(this.getProcessedWords(true), (w) => w.speaker);
+		const words = this.getProcessedWords(true);
+		return derive(words, `speakerGarden:${config.speakerSortOrder}`, () => this.computeSpeakerGarden(words));
+	}
+
+	private computeSpeakerGarden(words: DataPoint[]): Record<string, DataPoint[]> {
+		const categorized = this.groupBy(words, (w) => w.speaker);
 
 		const entries = Object.entries(categorized);
 		this.sortSpeakerEntries(entries, (words) => ({
@@ -413,7 +474,8 @@ export class DynamicData {
 	}
 
 	getDynamicArrayForTurnChart(): Record<number, DataPoint[]> {
-		return this.groupBy(this.getProcessedWords(true), (w) => w.turnNumber);
+		const words = this.getProcessedWords(true);
+		return derive(words, 'turnChart', () => this.groupBy(words, (w) => w.turnNumber));
 	}
 
 	getDynamicArraySortedForContributionCloud(): DataPoint[] {
@@ -521,7 +583,10 @@ export class DynamicData {
 
 	getDynamicArrayForTurnNetwork(): NetworkData {
 		const words = this.getProcessedWords(true);
+		return derive(words, `turnNetwork:${config.speakerSortOrder}:${config.wordToSearch ?? ''}`, () => this.computeTurnNetwork(words));
+	}
 
+	private computeTurnNetwork(words: DataPoint[]): NetworkData {
 		// Compute which turns match the search term (null if no search active)
 		let searchMatchingTurns: Set<number> | null = null;
 		if (config.wordToSearch) {

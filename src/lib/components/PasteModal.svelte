@@ -8,13 +8,16 @@
 		type ParseResult,
 		type DetectedFormat
 	} from '$lib/core/text-parser';
+	import { parsePastedCsv } from '$lib/core/ai-prompt';
+	import { parseCSVRows } from '$lib/core/csv-txt-parser';
+	import AppSettingsStore from '../../stores/appSettingsStore';
 	import { toTitleCase } from '$lib/core/string-utils';
 	import { formatTimeAuto } from '$lib/core/time-utils';
 	import { trapFocus } from '$lib/a11y/focus-trap';
 
 	interface Props {
 		isOpen: boolean;
-		onimport?: (result: ParseResult) => void;
+		onimport?: (result: ParseResult, rows: Record<string, unknown>[] | null) => void;
 	}
 
 	let { isOpen = $bindable(false), onimport }: Props = $props();
@@ -22,7 +25,8 @@
 	let inputText = $state('');
 	let selectedFormat: DetectedFormat | 'auto' = $state('auto');
 	let mergeSameSpeaker = $state(false);
-	let parseResult: ParseResult | null = $state(null);
+	let parseResult: ParseResult | null = $state.raw(null);
+	let csvRows: Record<string, unknown>[] | null = $state.raw(null);
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 	let textareaRef: HTMLTextAreaElement | undefined = $state();
 	let dialogEl: HTMLDivElement | null = $state(null);
@@ -56,9 +60,14 @@
 	function doParse() {
 		if (!inputText.trim()) {
 			parseResult = null;
+			csvRows = null;
 		} else {
 			const forceFormat = selectedFormat === 'auto' ? undefined : selectedFormat;
-			let result = parseTranscriptText(inputText, forceFormat);
+			csvRows = forceFormat ? null : parsePastedCsv(inputText);
+			const { speechRateWordsPerSecond, timingLens, aiTurnGrouping } = $AppSettingsStore;
+			let result = csvRows
+				? parseCSVRows(csvRows, speechRateWordsPerSecond, timingLens, aiTurnGrouping)
+				: parseTranscriptText(inputText, forceFormat);
 			if (mergeSameSpeaker) result = mergeSameSpeakerTurns(result);
 			parseResult = result;
 		}
@@ -99,7 +108,7 @@
 
 	function handleImport() {
 		if (parseResult?.turns.length) {
-			onimport?.(parseResult);
+			onimport?.(parseResult, mergeSameSpeaker ? null : csvRows);
 			close();
 		}
 	}
@@ -141,7 +150,7 @@
 					class="textarea textarea-bordered w-full h-52 font-mono text-sm"
 					placeholder="Paste your transcript here...
 
-Supported formats (: or TAB as separator):
+CSV with speaker and content columns, or (: or TAB as separator):
   Alice: Hello
   Alice[TAB]Hello
 
@@ -176,7 +185,7 @@ With timestamps:
 					<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
 						<span>
 							<span class="font-medium">Detected:</span>
-							{getFormatDescription(parseResult.detectedFormat)}
+							{csvRows ? 'CSV' : getFormatDescription(parseResult.detectedFormat)}
 						</span>
 						<span>
 							<span class="font-medium">Speakers:</span>

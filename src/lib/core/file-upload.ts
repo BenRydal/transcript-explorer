@@ -16,7 +16,9 @@ const FILE_TYPE_LABELS: Record<string, string> = {
 	txt: 'Transcript (TXT)',
 	mp4: 'Video (MP4)',
 	srt: 'Subtitle (SRT)',
-	vtt: 'Subtitle (VTT)'
+	vtt: 'Subtitle (VTT)',
+	jsonl: 'AI session log',
+	json: 'AI session details'
 };
 
 function getExtension(fileName: string): string {
@@ -36,6 +38,37 @@ function isValidFileType(fileName: string): boolean {
  */
 export function filterValidFiles(files: File[]): File[] {
 	return files.filter((f) => isValidFileType(f.name));
+}
+
+export function isSessionFile(file: File): boolean {
+	return ['jsonl', 'json'].includes(getExtension(file.name));
+}
+
+const droppedPaths = new WeakMap<File, string>();
+
+export function sessionPath(file: File): string {
+	return droppedPaths.get(file) ?? (file.webkitRelativePath || file.name);
+}
+
+async function filesUnder(entry: FileSystemEntry): Promise<File[]> {
+	if (entry.isFile) {
+		const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+		droppedPaths.set(file, entry.fullPath);
+		return [file];
+	}
+	const reader = (entry as FileSystemDirectoryEntry).createReader();
+	const files: File[] = [];
+	for (;;) {
+		const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+		if (batch.length === 0) return files;
+		for (const child of batch) files.push(...(await filesUnder(child)));
+	}
+}
+
+export async function collectDroppedFiles(data: DataTransfer): Promise<File[]> {
+	const loose = Array.from(data.files);
+	const entries = Array.from(data.items, (item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
+	return entries.length > 0 ? (await Promise.all(entries.map(filesUnder))).flat() : loose;
 }
 
 /**

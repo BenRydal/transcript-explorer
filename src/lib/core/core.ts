@@ -33,7 +33,11 @@ const examples: Record<string, { files: string[]; videoId: string }> = {
 		// Biden/Trump Debate 2020
 		files: ['conversation.csv'],
 		videoId: 'yW8nIA33-zY'
-	}
+	},
+	'web-design-chat': { files: ['conversation.csv'], videoId: '' },
+	'web-design-tools': { files: ['conversation.csv'], videoId: '' },
+	'web-design-single-agent': { files: ['conversation.csv'], videoId: '' },
+	'web-design-multi-agent': { files: ['conversation.csv'], videoId: '' }
 };
 
 export class Core {
@@ -50,17 +54,15 @@ export class Core {
 		return examples[exampleId] ?? null;
 	}
 
-	/**
-	 * Fetch an example CSV file and return it as a File object.
-	 * Throws if fetch fails.
-	 */
 	async fetchExampleFile(exampleId: string, fileName: string): Promise<File> {
 		const response = await fetch(`/data/${exampleId}/${fileName}`);
 		if (!response.ok) {
 			throw new Error(`Failed to fetch example file: ${response.statusText}`);
 		}
 		const buffer = await response.arrayBuffer();
-		return new File([buffer], fileName, { type: 'text/csv' });
+		const lower = fileName.toLowerCase();
+		const type = lower.endsWith('.txt') ? 'text/plain' : 'text/csv';
+		return new File([buffer], fileName, { type });
 	}
 
 	/**

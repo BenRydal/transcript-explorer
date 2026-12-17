@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { User } from '../models/user';
 	import type p5 from 'p5';
 	import type { IgsSketch } from '$lib/p5/igs-sketch-instance';
 	import type { SketchFn } from 'svelte-p5';
@@ -39,6 +40,7 @@
 		createEmptyTranscript,
 		createTranscriptFromWhisper,
 		createTranscriptFromParsedText,
+		type TranscriptCreationResult,
 		createTranscriptFromSubtitle
 	} from '$lib/core/transcript-factory';
 	import type { ParseResult } from '$lib/core/text-parser';
@@ -57,7 +59,8 @@
 	import CodeStore from '../stores/codeStore';
 	import { mapColumns, allRequiredMapped, buildFinalMapping, remapData } from '$lib/core/column-mapper';
 	import type { CSVPreview, CodePreview } from '../models/csv-preview';
-	import { filterValidFiles, createUploadEntries, type UploadedFile } from '$lib/core/file-upload';
+	import { collectDroppedFiles, createUploadEntries, filterValidFiles, isSessionFile, sessionPath, type UploadedFile } from '$lib/core/file-upload';
+	import { convertClaudeCodeSession } from '$lib/core/ai-session';
 	import { getPersistedTimestamp, restoreState, clearState, saveStateDebounced, saveStateImmediate } from '$lib/core/persistence';
 	import { getMaxTime } from '$lib/core/timing-utils';
 	import { applyTranscriptResult, triggerCanvasResize, openEditor, handleDiscard } from '$lib/core/transcript-lifecycle';
@@ -108,7 +111,8 @@
 		}
 		const mapping = buildFinalMapping(preview.columnMatches, preview.columnOverrides);
 		const remapped = remapData(preview.rawData, mapping);
-		const parseResult = parseCSVRows(remapped, get(AppSettingsStore).speechRateWordsPerSecond);
+		const settings = get(AppSettingsStore);
+		const parseResult = parseCSVRows(remapped, settings.speechRateWordsPerSecond, settings.timingLens, settings.aiTurnGrouping);
 		if (parseResult.turns.length === 0) {
 			return { ...preview, ...emptyStats, error: 'No valid turns found after mapping columns.' };
 		}
@@ -132,10 +136,8 @@
 	function confirmCSVImport() {
 		if (!csvPreview?.parseResult) return;
 		if (!allRequiredMapped(csvPreview.columnMatches, csvPreview.columnOverrides)) return;
-		const fileName = csvPreview.fileName;
-		clearState();
-		core.clearTranscriptData();
-		applyTranscriptResult(createTranscriptFromParsedText(csvPreview.parseResult, csvPreview.parseResult.detectedTimingMode));
+		const { fileName, rawData, columnMatches, columnOverrides } = csvPreview;
+		loadRows(remapData(rawData, buildFinalMapping(columnMatches, columnOverrides)));
 		recordCustomLoad(fileName);
 		csvPreview = null;
 		uploadedFiles = [];
@@ -204,6 +206,58 @@
 	// null on close, which would blank the panel body mid-exit  -  so we retain
 	// the last non-null tab and render the body/title off that during the
 	// closing transition. It updates only when a real tab is active.
+	let lastParsedRows: Record<string, unknown>[] | null = $state.raw(null);
+	let applyingRows = false;
+
+	function applyRows(result: TranscriptCreationResult, timelineEnd?: number, keepView = false) {
+		applyingRows = true;
+		applyTranscriptResult(result, timelineEnd, keepView);
+		applyingRows = false;
+	}
+
+	$effect(() =>
+		TranscriptStore.subscribe(() => {
+			if (!applyingRows) lastParsedRows = null;
+		})
+	);
+	let appliedLens = get(AppSettingsStore).timingLens;
+	let appliedGrouping = get(AppSettingsStore).aiTurnGrouping;
+
+	function loadTranscript(result: TranscriptCreationResult, rows: Record<string, unknown>[] | null = null, timelineEnd?: number) {
+		clearState();
+		core.clearTranscriptData();
+		lastParsedRows = rows;
+		({ timingLens: appliedLens, aiTurnGrouping: appliedGrouping } = get(AppSettingsStore));
+		applyRows(result, timelineEnd);
+	}
+
+	function pick(user: User | undefined) {
+		return user ? { enabled: user.enabled, color: user.color } : {};
+	}
+
+	function loadRows(rows: Record<string, unknown>[]): boolean {
+		const settings = get(AppSettingsStore);
+		const parsed = parseCSVRows(rows, settings.speechRateWordsPerSecond, settings.timingLens, settings.aiTurnGrouping);
+		if (parsed.turns.length === 0) return false;
+		loadTranscript(createTranscriptFromParsedText(parsed, parsed.detectedTimingMode), rows);
+		return true;
+	}
+
+	$effect(() => {
+		const lens = $AppSettingsStore.timingLens;
+		const grouping = $AppSettingsStore.aiTurnGrouping;
+		if (!lastParsedRows || (lens === appliedLens && grouping === appliedGrouping)) return;
+		appliedLens = lens;
+		appliedGrouping = grouping;
+		const settings = get(AppSettingsStore);
+		const parsed = parseCSVRows(lastParsedRows, settings.speechRateWordsPerSecond, lens, grouping);
+		if (parsed.turns.length === 0) return;
+		const result = createTranscriptFromParsedText(parsed, parsed.detectedTimingMode);
+		const shown = new Map(get(UserStore).map((user) => [user.name, user]));
+		const users = result.users.map((user) => ({ ...user, ...pick(shown.get(user.name)) }));
+		applyRows({ ...result, users }, undefined, true);
+	});
+
 	let lastSidebarTab = $state($UIStateStore.activeSidebarTab);
 	$effect(() => {
 		if ($UIStateStore.activeSidebarTab !== null) {
@@ -713,6 +767,7 @@
 	function createTranscript() {
 		clearState(); // Clear auto-save when intentionally creating new transcript
 		core.clearTranscriptData();
+		lastParsedRows = null;
 
 		const { transcript, users } = createEmptyTranscript(USER_COLORS[0]);
 
@@ -754,11 +809,8 @@
 				return;
 			}
 
-			clearState(); // Clear auto-save when creating transcript from transcription
-			core.clearTranscriptData();
-
 			const transcriptionLabel = pendingVideoFile?.name ?? 'Transcription';
-			applyTranscriptResult(createTranscriptFromWhisper(result.segments, pendingVideoDuration, USER_COLORS[0]), pendingVideoDuration);
+			loadTranscript(createTranscriptFromWhisper(result.segments, pendingVideoDuration, USER_COLORS[0]), null, pendingVideoDuration);
 			recordCustomLoad(transcriptionLabel);
 			openEditor();
 		} catch (error) {
@@ -770,17 +822,14 @@
 		}
 	}
 
-	function handlePasteImport(parseResult: ParseResult) {
+	function handlePasteImport(parseResult: ParseResult, rows: Record<string, unknown>[] | null) {
 		try {
 			if (!parseResult.turns || parseResult.turns.length === 0) {
 				toast.error('No valid turns found in pasted text.');
 				return;
 			}
 
-			clearState(); // Clear auto-save when importing from paste
-			core.clearTranscriptData();
-
-			applyTranscriptResult(createTranscriptFromParsedText(parseResult));
+			loadTranscript(createTranscriptFromParsedText(parseResult, parseResult.detectedTimingMode), rows);
 			recordCustomLoad('Pasted transcript');
 			openEditor();
 		} catch (error) {
@@ -799,7 +848,34 @@
 		input.value = '';
 	}
 
-	async function processFiles(fileList: File[]) {
+	async function loadSession(files: File[], allFiles: File[]) {
+		const entries = createUploadEntries(files);
+		uploadedFiles = [...uploadedFiles, ...entries];
+		const settle = (status: UploadedFile['status'], error?: string) => {
+			uploadedFiles = uploadedFiles.map((entry) => (files.some((file) => file.name === entry.name) ? { ...entry, status, error } : entry));
+		};
+		settle('processing');
+		try {
+			const sessionFiles = await Promise.all(files.map(async (file) => ({ path: sessionPath(file), text: await file.text() })));
+			const session = convertClaudeCodeSession(sessionFiles);
+			loadRows(session.rows);
+			recordCustomLoad(session.name);
+			settle('done');
+			if (files.length === allFiles.length) {
+				uploadedFiles = [];
+				showUploadModal = false;
+			}
+		} catch (err) {
+			const message = err instanceof Error ? err.message : 'Could not read this session log.';
+			settle('error', message);
+			toast.error(message);
+		}
+	}
+
+	async function processFiles(allFiles: File[]) {
+		const sessionFiles = allFiles.filter(isSessionFile);
+		if (sessionFiles.length > 0) await loadSession(sessionFiles, allFiles);
+		const fileList = allFiles.filter((file) => !isSessionFile(file));
 		const newEntries = createUploadEntries(fileList);
 		uploadedFiles = [...uploadedFiles, ...newEntries];
 
@@ -910,21 +986,9 @@
 				if (!isValid) {
 					throw new Error('Invalid CSV format. Required columns: "speaker" and "content".');
 				}
-				const speechRate = get(AppSettingsStore).speechRateWordsPerSecond;
-				const parseResult = parseCSVRows(results.data, speechRate);
-				if (parseResult.turns.length === 0) {
+				if (!loadRows(rawData)) {
 					throw new Error('No valid turns found in CSV. Check that rows have speaker and content values.');
 				}
-				clearState();
-				core.clearTranscriptData();
-				applyTranscriptResult(createTranscriptFromParsedText(parseResult, parseResult.detectedTimingMode));
-				// Examples route through handleLoadExample, which records its
-				// own recent + toast; single-file uploads that skip preview
-				// (rare  -  mostly examples) are the other caller. Avoid
-				// double-toasting for examples by only recording when no
-				// example is actively loading. We detect by checking the
-				// current selectedExampleId before this call returns via
-				// handleLoadExample's own post-processing.
 			} else {
 				// Build preview with column mapping
 				const preview: CSVPreview = {
@@ -949,9 +1013,7 @@
 			if (parseResult.turns.length === 0) {
 				throw new Error('No valid turns found in text file. Expected format: "Speaker: content"');
 			}
-			clearState();
-			core.clearTranscriptData();
-			applyTranscriptResult(createTranscriptFromParsedText(parseResult));
+			loadTranscript(createTranscriptFromParsedText(parseResult));
 			recordCustomLoad(file.name);
 		} else if (fileName.endsWith('.mp4') || file.type === 'video/mp4') {
 			pendingVideoFile = file;
@@ -971,20 +1033,18 @@
 			if (parseResult.turns.length === 0) {
 				throw new Error('No valid subtitles found in file. Check the file format.');
 			}
-			clearState();
-			core.clearTranscriptData();
-			applyTranscriptResult(createTranscriptFromSubtitle(parseResult, USER_COLORS[0]));
+			loadTranscript(createTranscriptFromSubtitle(parseResult, USER_COLORS[0]));
 			recordCustomLoad(file.name);
 		} else {
 			throw new Error('Unsupported file format');
 		}
 	}
 
-	function handleDrop(event: DragEvent) {
+	async function handleDrop(event: DragEvent) {
 		event.preventDefault();
 		isDraggingOver = false;
 		if (event.dataTransfer?.files) {
-			const validFiles = filterValidFiles(Array.from(event.dataTransfer.files));
+			const validFiles = filterValidFiles(await collectDroppedFiles(event.dataTransfer));
 			if (validFiles.length > 0) {
 				processFiles(validFiles);
 			}
@@ -1259,7 +1319,7 @@
 							{#key lastSidebarTab}
 								<div in:fade={{ duration: 140, delay: 60 }} out:fade={{ duration: 80 }}>
 									{#if lastSidebarTab === 'viz'}
-										<VizPanel />
+										<VizPanel canRetime={lastParsedRows !== null} />
 									{:else if lastSidebarTab === 'filters'}
 										<FiltersPanel />
 									{:else if lastSidebarTab === 'data'}
@@ -1295,8 +1355,8 @@
 						onresize={handlePanelResize}
 					>
 						{#snippet first()}
-							<main class="h-full relative" id="main-content" tabindex="-1" aria-label="Transcript visualization workspace">
-								<div class="h-full relative" id="p5-container" data-tour="visualization">
+							<main class="te-canvas-main" id="main-content" tabindex="-1" aria-label="Transcript visualization workspace">
+								<div class="relative te-canvas-stage" id="p5-container" data-tour="visualization">
 									<!-- SR-only description so a screen-reader user knows
 							     a canvas-rendered visualization lives here. Using
 							     a hidden caption avoids role="img" on the outer
@@ -1409,7 +1469,7 @@
 	</div>
 {/if}
 
-<input class="hidden" id="file-input" multiple accept=".csv, .txt, .mp4, .srt, .vtt" type="file" onchange={updateUserLoadedFiles} />
+<input class="hidden" id="file-input" multiple accept=".csv, .txt, .mp4, .srt, .vtt, .jsonl, .json" type="file" onchange={updateUserLoadedFiles} />
 
 <TranscriptionModal
 	bind:isOpen={showTranscriptionModal}
@@ -1486,6 +1546,19 @@
 		.te-sidepanel-shell {
 			transition: none;
 		}
+	}
+
+	.te-canvas-main {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 0;
+		position: relative;
+	}
+
+	.te-canvas-stage {
+		flex: 1 1 auto;
+		min-height: 0;
 	}
 
 	/* Timeline region (bottom bar): inset the TimelineScrubber from the

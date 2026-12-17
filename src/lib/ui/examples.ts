@@ -1,4 +1,4 @@
-import { GraduationCap, Landmark, Mic } from '@lucide/svelte';
+import { GraduationCap, Landmark, Mic, Bot, MessageSquare, Wrench, Network } from '@lucide/svelte';
 import type { Component } from 'svelte';
 
 /**
@@ -23,7 +23,11 @@ export const EXAMPLES: readonly ExampleOption[] = [
 	{ value: 'example-3', label: '3rd Grade Discussion Odd/Even Numbers', icon: GraduationCap },
 	{ value: 'example-4', label: '8th Grade Science Lesson', icon: GraduationCap },
 	{ value: 'example-2', label: 'Family Gallery Visit', icon: Landmark },
-	{ value: 'example-5', label: 'Biden-Trump 2020 Debate', icon: Mic }
+	{ value: 'example-5', label: 'Biden-Trump 2020 Debate', icon: Mic },
+	{ value: 'web-design-chat', label: 'AI Session: Chat Only', icon: MessageSquare },
+	{ value: 'web-design-tools', label: 'AI Session: With Tools', icon: Wrench },
+	{ value: 'web-design-single-agent', label: 'AI Session: Single Agent', icon: Bot },
+	{ value: 'web-design-multi-agent', label: 'AI Session: Multiple Agents', icon: Network }
 ] as const;
 
 /**

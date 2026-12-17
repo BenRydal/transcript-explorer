@@ -56,6 +56,8 @@
 					{ icon: Clock, label: `Horizontal position \u2192 ${isUntimed ? 'word count' : 'time'}` },
 					{ icon: ArrowLeftRight, label: `Bubble width \u2192 ${isUntimed ? 'turn length' : 'turn duration'}` },
 					{ icon: ArrowUpDown, label: 'Bubble height \u2192 words in turn' },
+					{ icon: Minus, iconColor: '#dc2626', label: 'Top strip \u2192 several speakers at once' },
+					{ icon: Minus, label: 'Bottom strip \u2192 nobody active' },
 					{ speakerColors: true, label: 'Color \u2192 speaker' },
 					...v('Click bubble \u2192 play from turn')
 				]
