@@ -27,6 +27,7 @@
 	let mergeSameSpeaker = $state(false);
 	let parseResult: ParseResult | null = $state.raw(null);
 	let csvRows: Record<string, unknown>[] | null = $state.raw(null);
+	let cutOff = $state(false);
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 	let textareaRef: HTMLTextAreaElement | undefined = $state();
 	let dialogEl: HTMLDivElement | null = $state(null);
@@ -61,9 +62,12 @@
 		if (!inputText.trim()) {
 			parseResult = null;
 			csvRows = null;
+			cutOff = false;
 		} else {
 			const forceFormat = selectedFormat === 'auto' ? undefined : selectedFormat;
-			csvRows = forceFormat ? null : parsePastedCsv(inputText);
+			const csv = forceFormat ? null : parsePastedCsv(inputText);
+			csvRows = csv?.rows ?? null;
+			cutOff = csv?.cutOff ?? false;
 			const { speechRateWordsPerSecond, timingLens, aiTurnGrouping } = $AppSettingsStore;
 			let result = csvRows
 				? parseCSVRows(csvRows, speechRateWordsPerSecond, timingLens, aiTurnGrouping)
@@ -199,6 +203,14 @@ With timestamps:
 							<span class="badge badge-sm badge-success">Has timestamps</span>
 						{/if}
 					</div>
+				</div>
+			{/if}
+
+			{#if parseResult && cutOff}
+				<div class="mt-3 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg flex-shrink-0" role="alert">
+					<p class="text-sm">
+						The last turn looks cut off. Copy the whole reply with the copy button under it, not the one on the code block, and paste it again.
+					</p>
 				</div>
 			{/if}
 
