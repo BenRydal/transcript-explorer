@@ -53,6 +53,19 @@ describe('a reply to the any-provider prompt', () => {
 		expect(parsePastedCsv('speaker,content\nAda,"one, two"')?.rows).toEqual([{ speaker: 'Ada', content: 'one, two' }]);
 	});
 
+	it('drops the note Claude adds after the table, even when the note has quotes in it', () => {
+		const reply = [
+			'````',
+			header,
+			'ai,User,user,message,,"Hi"',
+			'ai,Claude,assistant,message,,"Hello"',
+			'````',
+			'',
+			'I left out the "start" column.'
+		];
+		expect(parsePastedCsv(reply.join('\n'))).toMatchObject({ cutOff: false, rows: [{ content: 'Hi' }, { content: 'Hello' }] });
+	});
+
 	it('reads a reply that quotes every field, as Claude does', () => {
 		const parsed = parsePastedCsv(
 			[header, '"ai","User","user","message","","Say ""hi"""', '"ai","Tool:Read","tool","tool_result","Read","1,2"'].join('\n')

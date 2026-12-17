@@ -52,7 +52,7 @@ function parsePromptReply(body: string, timed: boolean): PastedRows {
 		const times = timed ? TIMES.exec(cell) : null;
 		if (times) cell = cell.slice(0, times.index);
 		const quoted = cell.startsWith('"');
-		cell = cell.replace(quoted ? /(")\s*\n`{3,}[^"]*$/ : /()\n`{3,}[^]*$/, '$1');
+		cell = cell.replace(quoted ? /(")\s*\n(?:`{4,}[^]*|`{3,}[^"]*)$/ : /()\n`{3,}[^]*$/, '$1');
 		const closed = cell.length > 1 && cell.endsWith('"');
 		cutOff = quoted && !closed;
 		if (quoted) cell = cell.slice(1, closed ? -1 : undefined).replaceAll('""', '"');
