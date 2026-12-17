@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { trapFocus } from '$lib/a11y/focus-trap';
 	import {
+		Bot,
 		ShieldCheck,
 		CloudUpload,
 		ClipboardPaste,
@@ -337,6 +338,14 @@
 								<Video size={15} />
 								<span>Upload Video</span>
 							</button>
+						</div>
+
+						<div class="welcome-screen__hint-box">
+							<Bot size={16} />
+							<div>
+								<strong>AI conversations:</strong> Load a chat from ChatGPT, Claude, Gemini or a coding agent.
+								<a class="link" href="/guide" target="_blank">How to export one</a>
+							</div>
 						</div>
 
 						<p class="welcome-screen__section-label">Accepted formats</p>
