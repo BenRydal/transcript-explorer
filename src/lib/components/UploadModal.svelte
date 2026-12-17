@@ -6,7 +6,6 @@
 	import type { TimingMode } from '../../models/transcript';
 	import { trapFocus } from '$lib/a11y/focus-trap';
 	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
-	import CopyButton from './CopyButton.svelte';
 
 	interface Props {
 		isOpen?: boolean;
@@ -61,6 +60,14 @@
 	function canImport(): boolean {
 		if (!csvPreview) return false;
 		return allRequiredMapped(csvPreview.columnMatches, csvPreview.columnOverrides);
+	}
+
+	let promptCopied = $state(false);
+
+	async function copyPrompt() {
+		await navigator.clipboard.writeText(AI_TRANSCRIPT_PROMPT);
+		promptCopied = true;
+		setTimeout(() => (promptCopied = false), 2000);
 	}
 
 	let youtubeUrl = $state('');
@@ -382,14 +389,16 @@
 						the button under it and paste it here.
 					</p>
 					<div class="flex gap-2 mt-2">
-						<CopyButton text={AI_TRANSCRIPT_PROMPT} label="Copy prompt" class="btn btn-sm btn-primary flex-1" />
+						<button class="btn btn-sm btn-primary flex-1" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
 						<button class="btn btn-sm btn-outline flex-1" onclick={() => onopenPasteModal?.()}>Paste reply</button>
 					</div>
 					<p class="text-sm mt-3">
 						<strong>Claude Code:</strong> drop the session's .jsonl file above, with the folder of the same name beside it if the session used agents.
 						Logs are in <code>~/.claude/projects</code> and are converted in your browser.
 					</p>
-					<p class="text-sm mt-3"><a class="link" href="/guide" target="_blank">Step-by-step guide for every app and coding agent</a></p>
+					<p class="text-sm mt-3">
+						<a class="link" href="/guide" target="_blank" rel="noopener">Step-by-step guide for every app and coding agent</a>
+					</p>
 				</div>
 
 				<!-- YouTube URL input -->

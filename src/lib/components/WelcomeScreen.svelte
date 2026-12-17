@@ -344,7 +344,7 @@
 							<Bot size={16} />
 							<div>
 								<strong>AI conversations:</strong> Load a chat from ChatGPT, Claude, Gemini or a coding agent.
-								<a class="link" href="/guide" target="_blank">How to export one</a>
+								<a class="link" href="/guide" target="_blank" rel="noopener">How to export one</a>
 							</div>
 						</div>
 
