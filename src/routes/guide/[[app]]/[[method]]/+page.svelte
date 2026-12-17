@@ -6,36 +6,21 @@
 	import { GUIDE_APPS } from '$lib/ui/export-guide';
 	import { initThemeSystem } from '$lib/ui/theme';
 
-	let appId = $state(GUIDE_APPS[0].id);
-	let methodId = $state('one');
-	let copied = $state(false);
-
-	const app = $derived(GUIDE_APPS.find((candidate) => candidate.id === appId) ?? GUIDE_APPS[0]);
-	const method = $derived(app.methods.find((candidate) => candidate.id === methodId) ?? app.methods[0]);
-
-	function readHash() {
-		const [nextApp, nextMethod] = location.hash.slice(1).split('/');
-		if (!GUIDE_APPS.some((candidate) => candidate.id === nextApp)) return;
-		appId = nextApp;
-		methodId = nextMethod ?? 'one';
-		copied = false;
-	}
+	let { data } = $props();
+	const { app, method } = $derived(data);
+	let copiedOn = $state('');
+	const page = $derived(`${app.id}/${method.id}`);
 
 	async function copyText(text: string) {
 		await navigator.clipboard.writeText(text);
-		copied = true;
+		copiedOn = page;
 	}
 
-	onMount(() => {
-		readHash();
-		return initThemeSystem();
-	});
+	onMount(initThemeSystem);
 </script>
 
-<svelte:window onhashchange={readHash} />
-
 <svelte:head>
-	<title>Export an AI conversation | Transcript Explorer</title>
+	<title>Export from {app.name} | Transcript Explorer</title>
 	<meta name="description" content="How to get a ChatGPT, Claude, Gemini or coding agent conversation into Transcript Explorer." />
 </svelte:head>
 
@@ -48,7 +33,7 @@
 	<nav aria-label="Export from">
 		<p>Export from</p>
 		{#each GUIDE_APPS as option (option.id)}
-			<a href="#{option.id}" aria-current={option.id === app.id ? 'page' : undefined}>
+			<a href="/guide/{option.id}" aria-current={option.id === app.id ? 'page' : undefined}>
 				{#if option.logo}
 					<svg viewBox="0 0 24 24" width="18" height="18" fill={option.logo.color} aria-hidden="true"><path d={option.logo.path} /></svg>
 				{:else}
@@ -60,14 +45,17 @@
 	</nav>
 
 	<main>
-		{#key `${app.id}/${method.id}`}
+		{#key page}
 			<article in:fade={{ duration: 160 }}>
 				<h1>{app.name}</h1>
 
 				{#if app.methods.length > 1}
 					<div class="methods">
 						{#each app.methods as option (option.id)}
-							<a href="#{app.id}/{option.id}" aria-current={option.id === method.id ? 'true' : undefined}>{option.label}</a>
+							<a
+								href={option === app.methods[0] ? `/guide/${app.id}` : `/guide/${app.id}/${option.id}`}
+								aria-current={option.id === method.id ? 'true' : undefined}>{option.label}</a
+							>
 						{/each}
 					</div>
 				{/if}
@@ -82,7 +70,7 @@
 							{#if step.copy}
 								{@const { label, text } = step.copy}
 								<button type="button" onclick={() => copyText(text)}>
-									{#if copied}<Check size={16} aria-hidden="true" /> Copied{:else}<Copy size={16} aria-hidden="true" /> {label}{/if}
+									{#if copiedOn === page}<Check size={16} aria-hidden="true" /> Copied{:else}<Copy size={16} aria-hidden="true" /> {label}{/if}
 								</button>
 							{/if}
 							{#if step.link}
