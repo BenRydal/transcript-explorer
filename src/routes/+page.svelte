@@ -61,6 +61,7 @@
 	import type { CSVPreview, CodePreview } from '../models/csv-preview';
 	import { collectDroppedFiles, createUploadEntries, filterValidFiles, isSessionFile, sessionPath, type UploadedFile } from '$lib/core/file-upload';
 	import { convertClaudeCodeSession } from '$lib/core/ai-session';
+	import TranscriptTitleStore from '../stores/transcriptTitleStore';
 	import { getPersistedTimestamp, restoreState, clearState, saveStateDebounced, saveStateImmediate } from '$lib/core/persistence';
 	import { getMaxTime } from '$lib/core/timing-utils';
 	import { applyTranscriptResult, triggerCanvasResize, openEditor, handleDiscard } from '$lib/core/transcript-lifecycle';
@@ -451,12 +452,6 @@
 	// matching entry from the shared EXAMPLES catalog.
 	let selectedExampleId = $state('');
 
-	// Display label for non-example transcripts (uploads, pastes, whisper,
-	// restores). Example loads set selectedExampleId which takes precedence
-	// in chrome; this holds the free-form label for everything else. Null
-	// falls back to "Custom transcript" downstream.
-	let customTranscriptLabel = $state<string | null>(null);
-
 	// Motion state for workspace-switch fade (B3) and transcript-load fade
 	// (B4). Both flags flip briefly and reset themselves via rAF / setTimeout
 	// to drive the opacity transition on the main region.
@@ -715,14 +710,11 @@
 			// selection indicator (DataPanel, AppNavbar examples menu) can
 			// light up the matching entry.
 			selectedExampleId = exampleId;
-			// Clear any custom-transcript label so the nav resolves to the
-			// example label rather than a stale upload filename.
-			customTranscriptLabel = null;
-
 			// Record in Recents for the Transcript dropdown, and surface
 			// a low-key confirmation so the user knows the load completed
 			// (the canvas itself fades in via B4 but that's ambient).
 			const label = EXAMPLE_LABELS[exampleId] ?? exampleId;
+			TranscriptTitleStore.set(label);
 			recents.push({ id: exampleId, label, kind: 'example' });
 			toast.success(`Loaded ${label}`);
 		} catch (error) {
@@ -741,7 +733,7 @@
 	 */
 	function recordCustomLoad(label: string, kind: 'upload' = 'upload') {
 		if (!label) return;
-		customTranscriptLabel = label;
+		TranscriptTitleStore.set(label);
 		selectedExampleId = '';
 		// Use the label as the recent's stable id  -  uploads don't have
 		// a catalog id, and dedupe by (kind, id) in the store keeps
@@ -1266,7 +1258,7 @@
 					{isVideoLoaded}
 					activeWorkspace={$UIStateStore.activeWorkspace}
 					{selectedExampleId}
-					transcriptLabel={customTranscriptLabel ?? ''}
+					transcriptLabel={$TranscriptTitleStore}
 					onselectWorkspace={switchWorkspace}
 					onopenDataPanel={openDataPanelForLoading}
 					onloadExample={handleLoadExample}

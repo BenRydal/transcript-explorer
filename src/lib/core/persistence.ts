@@ -1,17 +1,16 @@
 import { browser } from '$app/environment';
 import { get } from 'svelte/store';
-import { DataPoint } from '../../models/dataPoint';
+import { DataPoint, type TimingProvenance } from '../../models/dataPoint';
 import { Transcript, type TimingMode, type SourceKind } from '../../models/transcript';
 import type { User, SpeakerRole } from '../../models/user';
 import TranscriptStore from '../../stores/transcriptStore';
 import UserStore from '../../stores/userStore';
+import TranscriptTitleStore from '../../stores/transcriptTitleStore';
 import CodeStore, { type CodeEntry } from '../../stores/codeStore';
 import FiltersStore from '../../stores/filtersStore';
 import { autosaveStatus } from '../../stores/autosaveStore';
 
 const STORAGE_KEY = 'transcript-explorer-autosave';
-
-const MAX_AUTOSAVE_WORDS = 40_000;
 
 interface PersistedDataPoint {
 	speaker: string;
@@ -19,8 +18,38 @@ interface PersistedDataPoint {
 	startTime: number;
 	endTime: number;
 	word: string;
-	count: number;
 	codes?: string[];
+	provenance?: TimingProvenance;
+}
+
+function sameSpan(a: DataPoint, b: DataPoint): boolean {
+	return (
+		a.speaker === b.speaker &&
+		a.turnNumber === b.turnNumber &&
+		a.startTime === b.startTime &&
+		a.endTime === b.endTime &&
+		a.provenance === b.provenance &&
+		a.codes.length === b.codes.length &&
+		a.codes.every((code, index) => code === b.codes[index])
+	);
+}
+
+function joinWords(words: DataPoint[]): PersistedDataPoint[] {
+	const spans: { first: DataPoint; words: string[] }[] = [];
+	for (const word of words) {
+		const last = spans.at(-1);
+		if (last && sameSpan(last.first, word)) last.words.push(word.word);
+		else spans.push({ first: word, words: [word.word] });
+	}
+	return spans.map(({ first, words }) => ({
+		speaker: first.speaker,
+		turnNumber: first.turnNumber,
+		startTime: first.startTime,
+		endTime: first.endTime,
+		word: words.join(' '),
+		codes: first.codes.length > 0 ? first.codes : undefined,
+		provenance: first.provenance
+	}));
 }
 
 interface PersistedTranscript {
@@ -45,6 +74,7 @@ interface PersistedUser {
 }
 
 interface PersistedState {
+	title?: string;
 	transcript: PersistedTranscript;
 	users: PersistedUser[];
 	codes?: CodeEntry[];
@@ -59,11 +89,6 @@ export function saveState(): void {
 	if (!browser) return;
 
 	const transcript = get(TranscriptStore);
-	if (transcript.wordArray.length > MAX_AUTOSAVE_WORDS) {
-		clearState();
-		autosaveStatus.tooLarge();
-		return;
-	}
 	const users = get(UserStore);
 	const codes = get(CodeStore);
 	const config = get(FiltersStore);
@@ -78,16 +103,9 @@ export function saveState(): void {
 	autosaveStatus.saving();
 
 	const state: PersistedState = {
+		title: get(TranscriptTitleStore),
 		transcript: {
-			wordArray: transcript.wordArray.map((dp) => ({
-				speaker: dp.speaker,
-				turnNumber: dp.turnNumber,
-				startTime: dp.startTime,
-				endTime: dp.endTime,
-				word: dp.word,
-				count: dp.count,
-				codes: dp.codes.length > 0 ? dp.codes : undefined
-			})),
+			wordArray: joinWords(transcript.wordArray),
 			totalTimeInSeconds: transcript.totalTimeInSeconds,
 			totalConversationTurns: transcript.totalConversationTurns,
 			totalNumOfWords: transcript.totalNumOfWords,
@@ -117,7 +135,8 @@ export function saveState(): void {
 	} catch (e) {
 		console.error('Failed to save state to localStorage:', e);
 		clearState();
-		autosaveStatus.error();
+		if (e instanceof DOMException && e.name === 'QuotaExceededError') autosaveStatus.tooLarge();
+		else autosaveStatus.error();
 	}
 }
 
@@ -157,12 +176,13 @@ export function restoreState(): boolean {
 	if (!state) return false;
 
 	const transcript = new Transcript();
-	transcript.wordArray = state.transcript.wordArray.map((dp) => {
-		const dataPoint = new DataPoint(dp.speaker, dp.turnNumber, dp.word, dp.startTime, dp.endTime);
-		dataPoint.count = dp.count;
-		dataPoint.codes = Array.isArray(dp.codes) ? dp.codes : [];
-		return dataPoint;
-	});
+	transcript.wordArray = state.transcript.wordArray.flatMap((dp) =>
+		dp.word.split(' ').map((word) => {
+			const dataPoint = new DataPoint(dp.speaker, dp.turnNumber, word, dp.startTime, dp.endTime, dp.provenance);
+			dataPoint.codes = Array.isArray(dp.codes) ? [...dp.codes] : [];
+			return dataPoint;
+		})
+	);
 	transcript.totalTimeInSeconds = state.transcript.totalTimeInSeconds;
 	transcript.totalConversationTurns = state.transcript.totalConversationTurns;
 	transcript.totalNumOfWords = state.transcript.totalNumOfWords;
@@ -181,6 +201,7 @@ export function restoreState(): boolean {
 		role: u.role
 	}));
 
+	TranscriptTitleStore.set(state.title ?? '');
 	TranscriptStore.set(transcript);
 	UserStore.set(users);
 
