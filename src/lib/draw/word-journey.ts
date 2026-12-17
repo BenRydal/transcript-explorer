@@ -4,6 +4,7 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import type { WordOccurrence } from '../core/dynamic-data';
 import { withDimming, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
+import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import {
 	orderLanes,
@@ -57,7 +58,7 @@ export class WordJourney {
 		this.bounds = bounds;
 		this.speakers = this.ctx.users.filter((u) => u.enabled).map((u) => u.name);
 		this.timeline = { leftMarker: this.ctx.timeline.leftMarker, rightMarker: this.ctx.timeline.rightMarker };
-		this.frame = laneFrame(ctx.sk, bounds, this.speakers, null);
+		this.frame = laneFrame(ctx.sk, bounds, this.labels(this.speakers), null);
 	}
 
 	draw(data: { word: string; occurrences: WordOccurrence[] }): { hoveredDataPoint: DataPoint | null; hoveredSpeaker: string | null } {
@@ -81,7 +82,7 @@ export class WordJourney {
 		const hiddenCount = hideAbsent ? absent.length : 0;
 
 		const absentLabel = hiddenCount > 0 ? absentRowLabel(hiddenCount, data.word) : null;
-		this.frame = laneFrame(this.ctx.sk, this.bounds, lanes, absentLabel);
+		this.frame = laneFrame(this.ctx.sk, this.bounds, this.labels(lanes), absentLabel);
 		this.drawTitle(data.word, data.occurrences.length, present.length, ordered.length);
 		this.drawSpeakerLanes(lanes, counts);
 		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme, this.ctx.transcript.timingMode === 'untimed');
@@ -100,6 +101,10 @@ export class WordJourney {
 		}
 
 		return { hoveredDataPoint: null, hoveredSpeaker: null };
+	}
+
+	private labels(speakers: string[]): string[] {
+		return speakers.map((speaker) => speakerLabel(this.ctx.users, speaker).text);
 	}
 
 	private drawCenteredMessage(message: string): void {
@@ -136,7 +141,7 @@ export class WordJourney {
 			const carries = (counts.get(speaker) ?? 0) > 0;
 
 			this.ctx.sk.fill(carries ? this.ctx.theme.fg : this.ctx.theme.fgMuted);
-			drawLaneLabel(this.ctx.sk, this.bounds, this.frame, speaker, y);
+			drawLaneLabel(this.ctx.sk, this.bounds, this.frame, speakerLabel(this.ctx.users, speaker).text, y);
 
 			const c = this.ctx.sk.color(user?.color || '#cccccc');
 			c.setAlpha(carries ? 60 : 22);
@@ -271,7 +276,7 @@ export class WordJourney {
 		const user = this.ctx.userMap.get(lead.speaker);
 		const merged = cluster.members.length > 1;
 
-		let content = `<b>${lead.speaker}</b>`;
+		let content = speakerHeading(this.ctx.users, lead.speaker);
 		if (merged) {
 			content += `<span style="opacity: 0.7"> · ${cluster.members.length} occurrences</span>`;
 		}

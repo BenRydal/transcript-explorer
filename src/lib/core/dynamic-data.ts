@@ -672,7 +672,9 @@ export class DynamicData {
 		//                    sqrt(expected * (1 - rowSum/grandTotal) * (1 - colSum/grandTotal))
 		const adjustedResiduals = computeAdjustedResiduals(transitions);
 
-		return { transitions, speakerStats: sortedStats, searchMatchingTurns, turnWordCounts, adjustedResiduals };
+		const turnText = (turnNumber: number) => this.buildTurnData(words).get(turnNumber)?.content ?? '';
+
+		return { transitions, speakerStats: sortedStats, searchMatchingTurns, turnWordCounts, turnText, adjustedResiduals };
 	}
 
 	/**

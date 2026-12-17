@@ -3,6 +3,8 @@ import { formatTimeCompact } from '../core/time-utils';
 import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
+import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
+import { truncateMiddle } from './lane-layout';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
 import { DrawContext } from './draw-context';
@@ -109,7 +111,7 @@ export class SpeakerHeatmap {
 		// carry the speaker-identity channel.
 		this.ctx.sk.fill(this.ctx.theme.fg);
 		for (let row = 0; row < speakers.length; row++) {
-			const label = this.truncateLabel(speakers[row], labelWidth);
+			const label = truncateMiddle(speakerLabel(this.ctx.users, speakers[row]).text, labelWidth, (text) => this.ctx.sk.textWidth(text));
 			this.ctx.sk.text(label, grid.x - 8, grid.y + row * cellHeight + cellHeight / 2);
 		}
 	}
@@ -244,7 +246,7 @@ export class SpeakerHeatmap {
 		}));
 		const multiTurn = turns.length > 1;
 
-		const content = `<b>${hovered.speaker}</b> · ${turns.length} turn${multiTurn ? 's' : ''} · ${timeRange}\n${formatTurnPreviewLines(turns)}`;
+		const content = `${speakerHeading(this.ctx.users, hovered.speaker)} · ${turns.length} turn${multiTurn ? 's' : ''} · ${timeRange}\n${formatTurnPreviewLines(turns)}`;
 		const tooltipColor = getDominantCodeColor(
 			hovered.words,
 			user?.color || DEFAULT_SPEAKER_COLOR,
@@ -256,15 +258,6 @@ export class SpeakerHeatmap {
 
 	private cellMatchesSearch(words: DataPoint[], searchTerm: string): boolean {
 		return words.some((dp) => normalizeWord(dp.word).includes(searchTerm));
-	}
-
-	private truncateLabel(text: string, maxWidth: number): string {
-		if (this.ctx.sk.textWidth(text) <= maxWidth) return text;
-		let truncated = text;
-		while (truncated.length > 0 && this.ctx.sk.textWidth(truncated + '...') > maxWidth) {
-			truncated = truncated.slice(0, -1);
-		}
-		return truncated + '...';
 	}
 
 	private binWords(words: DataPoint[], numBins: number, speakers: string[]): BinnedData {

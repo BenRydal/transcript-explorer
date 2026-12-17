@@ -11,6 +11,7 @@ import { drawPlayhead, getWordColor } from './draw-utils';
 import { DrawContext } from './draw-context';
 import { MIN_BUBBLE_SIZE, turnBubbleHeight, bubbleScaleTicks } from './turn-chart-scaling';
 import { silentGaps, concurrentSpans, type ActorSpan } from './strip-intervals';
+import { speakerHeading } from '../speakers/speaker-labels';
 import { actorGroupOf, groupSizes, ACTOR_GROUPS, type ActorGroup } from './actor-groups';
 
 function formatDuration(seconds: number): string {
@@ -22,7 +23,7 @@ function formatDuration(seconds: number): string {
 	return r === 0 ? `${m}m` : `${m}m ${r}s`;
 }
 
-const TOOLTIP_WORD_LIMIT = 100;
+const TOOLTIP_WORD_LIMIT = 400;
 
 // Vertical padding so bubbles don't touch the top/bottom edges
 const VERTICAL_PADDING = 12;
@@ -337,7 +338,9 @@ export class TurnChart {
 		this.setStrokes(this.ctx.sk.color(color));
 		this.ctx.sk.ellipse(xCenter, yCenter, width, height);
 
-		if (this.ctx.sk.overRect(xCenter - width / 2, yCenter - height / 2, width, height)) {
+		const selected = this.userSelectedTurn;
+		const smallest = !selected.turn || width * height <= selected.width * selected.height;
+		if (smallest && this.ctx.sk.overRect(xCenter - width / 2, yCenter - height / 2, width, height)) {
 			this.userSelectedTurn = { turn: turnArray, color, xCenter, yCenter, width, height };
 		}
 	}
@@ -369,9 +372,8 @@ export class TurnChart {
 		const combined =
 			shown.map((e) => e.word).join(' ') +
 			(truncated ? ` <span style="opacity: 0.6">... ${turnArray.length - TOOLTIP_WORD_LIMIT} more words</span>` : '');
-		const heading = this.useAreaScaling
-			? `<b>${speaker}</b> <span style="font-size: 0.85em; opacity: 0.7">· ${turnArray.length} words</span>`
-			: `<b>${speaker}</b>`;
+		const name = speakerHeading(this.ctx.users, speaker);
+		const heading = this.useAreaScaling ? `${name} <span style="font-size: 0.85em; opacity: 0.7">· ${turnArray.length} words</span>` : name;
 		const note =
 			provenance !== undefined && provenance !== 'measured'
 				? `\n<span style="font-size: 0.85em; opacity: 0.7">Duration ${provenance === 'marker' ? 'not recorded' : 'estimated'}</span>`

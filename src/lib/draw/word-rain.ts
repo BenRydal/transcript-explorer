@@ -6,6 +6,7 @@ import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { withDimming, getCrossHighlight, getDominantCodeColor, type CrossHighlight } from './draw-utils';
 import { normalizeWord, toTitleCase, stripForDisplay } from '../core/string-utils';
+import { speakerLabel } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 
 const MAX_SAMPLE_TURNS = 4;
@@ -635,7 +636,7 @@ export class WordRain {
 			.map(([speaker, count]) => {
 				const user = this.ctx.userMap.get(speaker);
 				const color = user?.color || DEFAULT_SPEAKER_COLOR;
-				return `<span style="color:${color}">${toTitleCase(speaker)}: ${count}</span>`;
+				return `<span style="color:${color}">${toTitleCase(speakerLabel(this.ctx.users, speaker).text)}: ${count}</span>`;
 			})
 			.join('  ·  ');
 		content += `\n${breakdown}`;

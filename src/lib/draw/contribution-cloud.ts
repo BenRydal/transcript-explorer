@@ -21,6 +21,7 @@ import type { Bounds } from './types/bounds';
 import { AI_MIN_SCALE, calculateScaling, getWordWidth, type Scaling } from './contribution-cloud-scaling';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { getWordColor } from './draw-utils';
+import { speakerHeading } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { CANVAS_FONT_FAMILY } from '../constants/ui';
 import { registerVizCacheReset } from './viz-cache-registry';
@@ -325,7 +326,7 @@ export class ContributionCloud {
 			}
 		}
 
-		let content = `<b>${word.speaker}</b>\n${turnContext || word.word}`;
+		let content = `${speakerHeading(this.ctx.users, word.speaker)}\n${turnContext || word.word}`;
 
 		const details = [`×${totalCount}`, `Turn ${word.turnNumber}`];
 		if (this.ctx.transcript.timingMode !== 'untimed' && word.startTime != null) {

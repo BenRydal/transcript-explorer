@@ -16,6 +16,7 @@ import type { SpeakerFingerprintData } from '../core/dynamic-data';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { toTitleCase } from '../core/string-utils';
 import { getDominantCodeColor } from './draw-utils';
+import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 
 // --- Constants ---
@@ -161,7 +162,7 @@ export class SpeakerFingerprint {
 			this.ctx.sk.noStroke();
 			this.ctx.sk.textAlign(this.ctx.sk.CENTER, this.ctx.sk.TOP);
 			this.ctx.sk.textSize(11);
-			this.ctx.sk.text(toTitleCase(fp.speaker), cellX, cellY + cellRadius + 5);
+			this.ctx.sk.text(toTitleCase(speakerLabel(this.ctx.users, fp.speaker).text), cellX, cellY + cellRadius + 5);
 		}
 
 		const hoveredSpeaker = hoveredVertex?.speaker ?? null;
@@ -623,7 +624,7 @@ export class SpeakerFingerprint {
 		const totalConversationTurns =
 			fp.rawParticipationRate > 0 && isFinite(fp.rawParticipationRate) ? Math.round(fp.totalTurns / fp.rawParticipationRate) : fp.totalTurns;
 
-		let content = `<b>${toTitleCase(fp.speaker)}</b>\n`;
+		let content = `${speakerHeading(this.ctx.users, fp.speaker)}\n`;
 		content += `<span style="font-size: 0.85em; opacity: 0.8">`;
 		content += `<b>Turn Length:</b> ${avgTurnWords} words per turn avg\n`;
 		content += `<b>Participation:</b> ${fp.totalTurns} of ${totalConversationTurns} turns taken (${pct(fp.rawParticipationRate)})\n`;

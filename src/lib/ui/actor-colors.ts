@@ -1,7 +1,6 @@
 import type { SpeakerRole } from '../../models/user';
 import { ACTOR_GROUPS, actorGroupOf } from '../draw/actor-groups';
 
-const SYSTEM_HUE = '#999999';
 const UNKNOWN_HUE = '#56B4E9';
 
 const MIN_LIGHTNESS = 24;
@@ -58,8 +57,7 @@ function shadeFor(base: string, position: number, size: number): string {
 }
 
 function baseHue(role: SpeakerRole | undefined): string {
-	if (!role) return UNKNOWN_HUE;
-	return role === 'system' ? SYSTEM_HUE : ACTOR_GROUPS[actorGroupOf(role)].color;
+	return role ? ACTOR_GROUPS[actorGroupOf(role)].color : UNKNOWN_HUE;
 }
 
 export function assignActorColors(speakers: readonly string[], roles: ReadonlyMap<string, SpeakerRole>): Map<string, string> {

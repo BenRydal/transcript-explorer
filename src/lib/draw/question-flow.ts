@@ -4,6 +4,7 @@ import type { Bounds } from './types/bounds';
 import type { QuestionAnswerPair } from '../core/dynamic-data';
 import { withDimming, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
+import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { pickTextColor } from './draw-theme';
 import { partitionLanes, laneFrame, laneY, drawLaneLabel, drawAbsentRow, type LaneFrame } from './lane-layout';
@@ -48,7 +49,7 @@ export class QuestionFlow {
 		this.timeline = { leftMarker: this.ctx.timeline.leftMarker, rightMarker: this.ctx.timeline.rightMarker };
 		// Use largest turn length as proxy for max words in Q/A pairs
 		this.fullTranscriptMaxWords = this.ctx.transcript.largestTurnLength;
-		this.frame = laneFrame(ctx.sk, bounds, this.speakers, null);
+		this.frame = laneFrame(ctx.sk, bounds, this.labels(this.speakers), null);
 	}
 
 	draw(pairs: QuestionAnswerPair[]): { hoveredDataPoint: DataPoint | null; hoveredSpeaker: string | null } {
@@ -100,7 +101,7 @@ export class QuestionFlow {
 		const showLegend = this.typeMarks && kinds.length > 1;
 
 		const absentLabel = hiddenCount > 0 ? absentRowLabel(hiddenCount) : null;
-		this.frame = laneFrame(this.ctx.sk, this.bounds, this.lanes, absentLabel, showLegend ? LEGEND_HEIGHT : 0);
+		this.frame = laneFrame(this.ctx.sk, this.bounds, this.labels(this.lanes), absentLabel, showLegend ? LEGEND_HEIGHT : 0);
 		this.drawSpeakerLabels();
 		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme, this.ctx.transcript.timingMode === 'untimed');
 
@@ -128,6 +129,10 @@ export class QuestionFlow {
 		return { hoveredDataPoint: null, hoveredSpeaker: null };
 	}
 
+	private labels(speakers: string[]): string[] {
+		return speakers.map((speaker) => speakerLabel(this.ctx.users, speaker).text);
+	}
+
 	private drawEmptyState(): void {
 		this.ctx.sk.fill(this.ctx.theme.fgMuted);
 		this.ctx.sk.noStroke();
@@ -142,7 +147,7 @@ export class QuestionFlow {
 		this.lanes.forEach((lane, i) => {
 			const y = laneY(this.frame, i);
 			this.ctx.sk.fill(this.ctx.theme.fg);
-			drawLaneLabel(this.ctx.sk, this.bounds, this.frame, lane, y);
+			drawLaneLabel(this.ctx.sk, this.bounds, this.frame, speakerLabel(this.ctx.users, lane).text, y);
 			this.ctx.sk.stroke(this.ctx.theme.borderMuted);
 			this.ctx.sk.strokeWeight(1);
 			this.ctx.sk.line(gx, y, gx + gw, y);
@@ -368,7 +373,7 @@ export class QuestionFlow {
 		this.ctx.sk.pop();
 	}
 
-	private static readonly TOOLTIP_MAX_WORDS = 50;
+	private static readonly TOOLTIP_MAX_WORDS = 200;
 
 	private truncateText(text: string): string {
 		const words = text.split(/\s+/);
@@ -381,14 +386,14 @@ export class QuestionFlow {
 		const qUser = this.ctx.userMap.get(pair.questionSpeaker);
 		const qColor = getWordColor(pair.questionFirstWord.codes, qUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode);
 
-		let content = `<span style="color: ${qColor}"><b>${pair.questionSpeaker}</b> asks:\n"${this.truncateText(pair.questionContent)}"</span>`;
+		let content = `<span style="color: ${qColor}">${speakerHeading(this.ctx.users, pair.questionSpeaker)} asks:\n"${this.truncateText(pair.questionContent)}"</span>`;
 
 		if (pair.answerSpeaker && pair.answerContent) {
 			const aUser = this.ctx.userMap.get(pair.answerSpeaker);
 			const aColor = pair.answerFirstWord
 				? getWordColor(pair.answerFirstWord.codes, aUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode)
 				: aUser?.color || '#999999';
-			content += `\n\n<span style="color: ${aColor}"><b>${pair.answerSpeaker}</b> responds:\n"${this.truncateText(pair.answerContent)}"</span>`;
+			content += `\n\n<span style="color: ${aColor}">${speakerHeading(this.ctx.users, pair.answerSpeaker)} responds:\n"${this.truncateText(pair.answerContent)}"</span>`;
 		} else {
 			content += '\n\n<span style="opacity: 0.6">(No immediate answer)</span>';
 		}

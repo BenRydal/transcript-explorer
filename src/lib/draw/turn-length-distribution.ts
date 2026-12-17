@@ -3,6 +3,7 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
+import { speakerHeading } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { isAutoBinCount } from './heatmap-scaling';
 import { registerVizCacheReset } from './viz-cache-registry';
@@ -244,7 +245,7 @@ export class TurnLengthDistribution {
 		const turns = bin.speakers.get(hovered.speaker)!;
 		const user = this.ctx.userMap.get(hovered.speaker);
 		const multiTurn = turns.length > 1;
-		const content = `<b>${hovered.speaker}</b> · ${turns.length} turn${multiTurn ? 's' : ''}\n${formatTurnPreviewLines(turns)}`;
+		const content = `${speakerHeading(this.ctx.users, hovered.speaker)} · ${turns.length} turn${multiTurn ? 's' : ''}\n${formatTurnPreviewLines(turns)}`;
 		const tooltipColor =
 			turns.length > 0
 				? getDominantCodeColor(

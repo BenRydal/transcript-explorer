@@ -26,6 +26,7 @@
 	import UIStateStore from '../../stores/uiStateStore';
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
+	import { ACTOR_GROUPS, actorGroupOf, groupSizes } from '$lib/draw/actor-groups';
 
 	type LegendItem = { label: string } & ({ icon: Component; iconColor?: string } | { speakerColors: true });
 
@@ -169,11 +170,20 @@
 
 	let isVisible = $derived($UIStateStore.legendVisible);
 
-	let speakerGradient = $derived.by(() => {
-		const colors = $UserStore.filter((u) => u.enabled).map((u) => u.color);
-		if (colors.length <= 1) return colors[0] ?? '';
-		return `linear-gradient(to right, ${colors.join(', ')})`;
-	});
+	function gradient(colors: string[]): string {
+		return colors.length <= 1 ? (colors[0] ?? '') : `linear-gradient(to right, ${colors.join(', ')})`;
+	}
+
+	let shownUsers = $derived($UserStore.filter((u) => u.enabled));
+	let speakerGradient = $derived(gradient(shownUsers.map((u) => u.color)));
+	let kinds = $derived(
+		$TranscriptStore.sourceKind === 'ai'
+			? groupSizes(shownUsers).map(([group, size]) => ({
+					label: size > 1 ? `${ACTOR_GROUPS[group].label} (${size})` : ACTOR_GROUPS[group].label,
+					colors: gradient(shownUsers.filter((u) => actorGroupOf(u.role) === group).map((u) => u.color))
+				}))
+			: []
+	);
 
 	function setLegendVisible(visible: boolean) {
 		UIStateStore.update((u) => ({ ...u, legendVisible: visible }));
@@ -192,17 +202,26 @@
 				</div>
 				<div class="legend-items">
 					{#each legend.items as item}
-						<div class="legend-item">
-							{#if 'speakerColors' in item && speakerGradient}
-								<span class="legend-gradient" style="background: {speakerGradient}"></span>
-							{:else if 'icon' in item}
-								{@const Icon = item.icon}
-								<span class="legend-icon" style={item.iconColor ? `color: ${item.iconColor}` : ''}>
-									<Icon size={14} fill={item.iconColor ? 'currentColor' : 'none'} />
-								</span>
-							{/if}
-							<span class="legend-label">{item.label}</span>
-						</div>
+						{#if 'speakerColors' in item && kinds.length > 0}
+							{#each kinds as kind}
+								<div class="legend-item">
+									<span class="legend-gradient" style="background: {kind.colors}"></span>
+									<span class="legend-label">{kind.label}</span>
+								</div>
+							{/each}
+						{:else}
+							<div class="legend-item">
+								{#if 'speakerColors' in item && speakerGradient}
+									<span class="legend-gradient" style="background: {speakerGradient}"></span>
+								{:else if 'icon' in item}
+									{@const Icon = item.icon}
+									<span class="legend-icon" style={item.iconColor ? `color: ${item.iconColor}` : ''}>
+										<Icon size={14} fill={item.iconColor ? 'currentColor' : 'none'} />
+									</span>
+								{/if}
+								<span class="legend-label">{item.label}</span>
+							</div>
+						{/if}
 					{/each}
 				</div>
 			</div>

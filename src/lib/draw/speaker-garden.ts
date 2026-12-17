@@ -19,6 +19,7 @@ import { CANVAS_SPACING } from '../constants/ui';
 import { drawFlower } from './flower-drawing';
 import { DrawContext } from './draw-context';
 import { flowerRadius, stemFraction, MIN_FLOWER_RADIUS } from './garden-scaling';
+import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { truncateMiddle } from './lane-layout';
 
 const LABEL_STRIP_HEIGHT = 58;
@@ -168,7 +169,7 @@ export class SpeakerGarden {
 		sk.textAlign(sk.CENTER, sk.TOP);
 		const budget = this.maxCircleRadius * 1.6;
 		sk.text(
-			truncateMiddle(speaker, budget, (t) => sk.textWidth(t)),
+			truncateMiddle(speakerLabel(this.ctx.users, speaker).text, budget, (t) => sk.textWidth(t)),
 			this.xPosCurCircle,
 			y
 		);
@@ -224,7 +225,7 @@ export class SpeakerGarden {
 		}
 
 		const statsLine = `${numOfWords} total words (${wordPercent}%)\n${numOfTurns} turns (${turnPercent}%)`;
-		const tooltipContent = `<b>First word of each turn:</b>\n${firstWordsLine}\n\n${statsLine}`;
+		const tooltipContent = `${speakerHeading(this.ctx.users, speaker)}\n<b>First word of each turn:</b>\n${firstWordsLine}\n\n${statsLine}`;
 
 		showTooltip(this.ctx.sk.mouseX, this.ctx.sk.mouseY, tooltipContent, speakerColor.toString(), this.bounds.y + this.bounds.height);
 	}

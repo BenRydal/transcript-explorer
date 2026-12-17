@@ -12,13 +12,15 @@ const BOUNDS = { x: 0, y: 0, width: 1000, height: 400 };
 const ROLES: Record<string, SpeakerRole> = { Ben: 'user', Claude: 'assistant', 'Tool:Ask': 'tool', 'Tool:Read': 'tool', 'Agent:Plan': 'agent' };
 const PEOPLE = Object.keys(ROLES);
 
-function canvas(config: Record<string, unknown>, sourceKind = 'ai') {
+function canvas(config: Record<string, unknown>, sourceKind = 'ai', mouseOver = false) {
 	const calls: [name: string, ...args: unknown[]][] = [];
 	const answers: Record<string, (...args: never[]) => unknown> = {
 		textWidth: (text: string) => text.length * 6,
 		color: () => ({ setAlpha: () => {} }),
+		map: (value: number, fromLow: number, fromHigh: number, low: number, high: number) =>
+			low + ((value - fromLow) / (fromHigh - fromLow)) * (high - low),
 		dist: () => 9999,
-		overRect: () => false,
+		overRect: () => mouseOver,
 		overCircle: () => false
 	};
 	const sk = new Proxy({ drawingContext: {}, TWO_PI: Math.PI * 2, mouseX: -1, mouseY: -1 } as Record<string, unknown>, {
@@ -68,9 +70,9 @@ describe('Question Flow', () => {
 	it('collapses speakers who took no part into a count, unless asked to show them', () => {
 		const hidden = draw([pair('Ben', 'Claude')], { questionFlowHideAbsent: true }).texts();
 		expect(hidden).toEqual(expect.arrayContaining(['Ben', 'Claude', '2 NEITHER ASKED NOR ANSWERED']));
-		expect(hidden).not.toContain('Agent:Plan');
+		expect(hidden).not.toContain('Plan');
 		const shown = draw([pair('Ben', 'Claude')], { questionFlowHideAbsent: false }).texts();
-		expect(shown).toContain('Agent:Plan');
+		expect(shown).toContain('Plan');
 		expect(shown.join()).not.toContain('NEITHER');
 	});
 
@@ -107,7 +109,7 @@ describe('Word Journey', () => {
 		expect([view.at('Ben'), view.at('Claude')]).toEqual([30 + 296 / 4, 30 + (296 * 3) / 4]);
 		expect(texts.filter((text) => PEOPLE.includes(text))).toEqual(['Ben', 'Claude']);
 		expect(texts).toEqual(expect.arrayContaining(['· carried by 2 of 4 actors', '2 NEVER USED "TIDE"']));
-		expect(draw([said('Ben', 10)], { wordJourneyHideAbsent: false }).texts()).toContain('Agent:Plan');
+		expect(draw([said('Ben', 10)], { wordJourneyHideAbsent: false }).texts()).toContain('Plan');
 	});
 
 	it('marks the first use with a star, a first use by speaker with a diamond, and merges marks that touch', () => {
@@ -134,6 +136,12 @@ describe('Turn Chart', () => {
 		const view = canvas({ silenceOverlapToggle: true }, 'human');
 		expect(() => new TurnChart(view.ctx, BOUNDS).draw({})).not.toThrow();
 	});
+
+	it('hovers the smallest turn under the mouse, so a long one cannot cover it', () => {
+		const turn = (speaker: string, startTime: number, endTime: number) => [{ speaker, word: 'tide', turnNumber: 1, codes: [], startTime, endTime }];
+		const turns = { 1: turn('Ben', 40, 45), 2: turn('Claude', 0, 100) } as unknown as Record<number, DataPoint[]>;
+		expect(new TurnChart(canvas({}, 'ai', true).ctx, BOUNDS).draw(turns).hoveredSpeaker).toBe('Ben');
+	});
 });
 
 describe('Speaker Garden', () => {
@@ -148,7 +156,7 @@ describe('Speaker Garden', () => {
 	it('names enabled speakers under their flowers when labels are on and there is room', () => {
 		const full = draw(400);
 		expect(full.texts).toEqual(expect.arrayContaining(['Ben', 'Claude']));
-		expect(full.texts).not.toContain('Tool:Read');
+		expect(full.texts).not.toContain('Read');
 		expect(full.strip).toBe(58);
 		for (const bare of [draw(400, { speakerGardenLabels: false }), draw(130)]) {
 			expect(bare.texts).not.toContain('Ben');
