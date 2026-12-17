@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DynamicData } from '../src/lib/core/dynamic-data';
 import { parseCSVRows } from '../src/lib/core/csv-txt-parser';
 import { createTranscriptFromParsedText } from '../src/lib/core/transcript-factory';
+import { handleSpeakerRename } from '../src/lib/speakers/speaker-handlers';
 import TranscriptStore from '../src/stores/transcriptStore';
 import TimelineStore from '../src/stores/timelineStore';
 import UserStore from '../src/stores/userStore';
@@ -25,10 +26,14 @@ describe('which turns count as questions', () => {
 			['Ben', 'noted', 'user']
 		]).getQuestionAnswerPairs().length;
 
-	it.each(['that holds, right?', 'she asked "are you sure?"', 'I read https://example.com/?q=1 but does that hold? I think so', 'where is it'])(
-		'counts "%s"',
-		(content) => expect(questions(content)).toBe(1)
-	);
+	it.each([
+		'that holds, right?',
+		'she asked "are you sure?"',
+		'I read https://example.com/?q=1 but does that hold? I think so',
+		'where is it',
+		'so **does it hold?** Yes',
+		'they ask “why?” a lot'
+	])('counts "%s"', (content) => expect(questions(content)).toBe(1));
 
 	it.each(['see https://eric.ed.gov/?id=EJ11 for details', 'eric.ed.gov/?id=EJ11', 'const x = a?.b', 'the effect was small'])(
 		'ignores "%s"',
@@ -37,6 +42,48 @@ describe('which turns count as questions', () => {
 
 	it('ignores question marks in tool output', () => {
 		expect(questions('are you sure?', 'tool')).toBe(0);
+	});
+});
+
+describe('who answers a question', () => {
+	const answers = (...turns: [string, string, string][]) =>
+		load(turns)
+			.getQuestionAnswerPairs()
+			.map((pair) => [pair.questionSpeaker, pair.answerSpeaker]);
+
+	it('credits Claude, not the tool it used first', () => {
+		expect(answers(['Ada', 'does it work?', 'user'], ['Tool:Bash', 'ls', 'tool'], ['Claude', 'yes it does', 'assistant'])).toEqual([
+			['ADA', 'CLAUDE']
+		]);
+	});
+
+	it('leaves a question Claude asked and then moved past unanswered', () => {
+		expect(
+			answers(
+				['Claude', 'shall we start?', 'assistant'],
+				['Tool:Bash', 'ls', 'tool'],
+				['Claude', 'starting now', 'assistant'],
+				['Ada', 'thanks', 'user']
+			)
+		).toEqual([['CLAUDE', null]]);
+	});
+
+	it('counts a choice made in a question prompt as the answer', () => {
+		expect(answers(['Claude', 'which one?', 'assistant'], ['Tool:AskUserQuestion', 'the first', 'tool'])).toEqual([
+			['CLAUDE', 'TOOL:ASKUSERQUESTION']
+		]);
+	});
+});
+
+describe('renaming a speaker', () => {
+	it('keeps the speaker in views that were already drawn', () => {
+		const data = load([
+			['Ada', 'one two', 'user'],
+			['Ben', 'three', 'user']
+		]);
+		data.getDynamicArrayForTurnNetwork();
+		handleSpeakerRename('ADA', 'Teacher');
+		expect([...data.getDynamicArrayForTurnNetwork().speakerStats.keys()]).toEqual(['Teacher', 'BEN']);
 	});
 });
 

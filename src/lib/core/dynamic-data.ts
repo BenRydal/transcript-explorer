@@ -1,4 +1,5 @@
 import type { DataPoint } from '../../models/dataPoint';
+import type { SpeakerRole } from '../../models/user';
 import TranscriptStore from '../../stores/transcriptStore';
 import TimelineStore from '../../stores/timelineStore';
 import UserStore from '../../stores/userStore';
@@ -128,6 +129,7 @@ function computeAdjustedResiduals(
 }
 
 // Interrogative words for question detection
+const QUESTION_PROMPT = /^tool:askuserquestion$/i;
 const QUESTION_STARTERS = new Set(
 	'what who where when why how is are was were am do does did can could will would should shall may might have has had'.split(' ')
 );
@@ -326,15 +328,33 @@ export class DynamicData {
 		return turnData;
 	}
 
-	private toolSpeakers(): Set<string> {
+	private roleOf(speaker: string): SpeakerRole | undefined {
 		const users = get(UserStore);
-		return derive(users, 'toolSpeakers', () => new Set(users.filter((u) => u.role === 'tool').map((u) => u.name)));
+		return derive(users, 'roles', () => new Map(users.map((u) => [u.name, u.role]))).get(speaker);
+	}
+
+	private findAnswer(question: TurnData, later: TurnData[]): TurnData | null {
+		const others = this.getEnabledSpeakers();
+		if (get(TranscriptStore).sourceKind !== 'ai') {
+			return later.find((turn) => turn.speaker !== question.speaker && others.has(turn.speaker)) ?? null;
+		}
+		const asker = this.roleOf(question.speaker);
+		const answerer: SpeakerRole = asker === 'assistant' ? 'user' : 'assistant';
+		for (const turn of later) {
+			if (turn.speaker === question.speaker) {
+				if (asker === 'user') continue;
+				return null;
+			}
+			const chosen = asker === 'assistant' && QUESTION_PROMPT.test(turn.speaker);
+			if (chosen || this.roleOf(turn.speaker) === answerer) return others.has(turn.speaker) ? turn : null;
+		}
+		return null;
 	}
 
 	private isQuestionTurn(turn: TurnData): boolean {
-		if (this.toolSpeakers().has(turn.speaker)) return false;
+		if (this.roleOf(turn.speaker) === 'tool') return false;
 		const tokens = turn.content.split(/\s+/);
-		if (tokens.some((token) => /\?["')\]]*$/.test(token))) return true;
+		if (tokens.some((token) => /\?["'”’)\]*_]*$/.test(token))) return true;
 		const firstWord = tokens[0] ?? '';
 		return QUESTION_STARTERS.has(normalizeWord(firstWord));
 	}
@@ -869,36 +889,23 @@ export class DynamicData {
 		const enabledSpeakers = this.getEnabledSpeakers();
 		const turnData = this.buildTurnData(words);
 		const turnNumbers = Array.from(turnData.keys()).sort((a, b) => a - b);
+		const turns = turnNumbers.flatMap((turnNumber) => turnData.get(turnNumber) ?? []);
 		const pairs: QuestionAnswerPair[] = [];
 
-		for (let i = 0; i < turnNumbers.length; i++) {
-			const turnNum = turnNumbers[i];
-			const turn = turnData.get(turnNum);
-			if (!turn) continue;
+		for (let i = 0; i < turns.length; i++) {
+			const turn = turns[i];
 
 			if (!enabledSpeakers.has(turn.speaker)) continue;
 			if (!this.isQuestionTurn(turn)) continue;
 
-			// Look for next turn by a different speaker as the "answer"
-			let answerTurn: TurnData | null = null;
-			let answerTurnNum: number | null = null;
-
-			for (let j = i + 1; j < turnNumbers.length; j++) {
-				const nextTurn = turnData.get(turnNumbers[j]);
-				if (!nextTurn) continue;
-				if (nextTurn.speaker !== turn.speaker && enabledSpeakers.has(nextTurn.speaker)) {
-					answerTurn = nextTurn;
-					answerTurnNum = turnNumbers[j];
-					break;
-				}
-			}
+			const answerTurn = this.findAnswer(turn, turns.slice(i + 1));
 
 			pairs.push({
-				questionTurn: turnNum,
+				questionTurn: turn.firstWord.turnNumber,
 				questionSpeaker: turn.speaker,
 				questionFirstWord: turn.firstWord,
 				questionContent: turn.content,
-				answerTurn: answerTurnNum,
+				answerTurn: answerTurn?.firstWord.turnNumber ?? null,
 				answerSpeaker: answerTurn?.speaker ?? null,
 				answerFirstWord: answerTurn?.firstWord ?? null,
 				answerContent: answerTurn?.content ?? null,
