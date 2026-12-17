@@ -1,26 +1,14 @@
 <script lang="ts">
 	import { trapFocus } from '$lib/a11y/focus-trap';
-	import {
-		Bot,
-		ShieldCheck,
-		CloudUpload,
-		ClipboardPaste,
-		Mic,
-		Lightbulb,
-		CirclePlay,
-		MessageSquare,
-		Github,
-		Video,
-		Tags,
-		ArrowRight,
-		ChevronRight
-	} from '@lucide/svelte';
+	import { EXAMPLES } from '$lib/ui/examples';
+	import type { ImportKind } from '$lib/ui/import-kind';
+	import ImportChoice from './ImportChoice.svelte';
+	import { ShieldCheck, Mic, Lightbulb, CirclePlay, MessageSquare, Github, Video, Tags, ChevronRight } from '@lucide/svelte';
 
 	interface Props {
 		open?: boolean;
 		onLoadExample?: (id: string) => void;
-		onOpenUpload?: () => void;
-		onOpenPaste?: () => void;
+		onImport?: (kind: ImportKind) => void;
 		onStartTour?: () => void;
 		onDismiss?: (dontShowAgain: boolean) => void;
 	}
@@ -30,7 +18,7 @@
 	 * focus trap + Escape + backdrop). Self-contained: examples catalog is
 	 * inlined; all callbacks optional and guarded with `?.`.
 	 */
-	let { open = $bindable(false), onLoadExample, onOpenUpload, onOpenPaste, onStartTour, onDismiss }: Props = $props();
+	let { open = $bindable(false), onLoadExample, onImport, onStartTour, onDismiss }: Props = $props();
 
 	let dialogEl: HTMLDivElement | null = $state(null);
 	let creditsEl: HTMLDetailsElement | null = $state(null);
@@ -55,9 +43,15 @@
 	const descId = `welcome-screen-desc-${uid}`;
 	const checkboxId = `welcome-screen-hide-${uid}`;
 
+	const AI_EXAMPLES = EXAMPLES.filter(({ value }) => value.startsWith('web-design'));
+
+	function chooseImport(kind: ImportKind) {
+		closeAndRun(() => onImport?.(kind));
+	}
+
 	const tabs = [
 		{ id: 'start', label: 'Get started' },
-		{ id: 'import', label: 'Import data' }
+		{ id: 'import', label: 'File formats' }
 	] as const;
 	type TabId = (typeof tabs)[number]['id'];
 	let activeTab = $state<TabId>('start');
@@ -183,16 +177,6 @@
 		open = false;
 	}
 
-	function goToImportTab() {
-		activeTab = 'import';
-		// Move keyboard focus to the new tab button so screen-readers and
-		// keyboard users land in the right place after the panel swap.
-		requestAnimationFrame(() => {
-			const el = dialogEl?.querySelector<HTMLButtonElement>(`#${tabId('import')}`);
-			el?.focus();
-		});
-	}
-
 	function dismiss() {
 		onDismiss?.(dontShowAgain);
 		open = false;
@@ -239,7 +223,7 @@
 						<span>100% private — runs entirely in your browser</span>
 					</div>
 				</div>
-				<p id={descId} class="welcome-screen__pitch">Visualize, explore, and create transcripts linked to video.</p>
+				<p id={descId} class="welcome-screen__pitch">See how a conversation unfolds, in a classroom or with an AI.</p>
 
 				<div class="welcome-screen__tabs" role="tablist" aria-label="Welcome sections">
 					{#each tabs as tab, i}
@@ -288,7 +272,12 @@
 						</div>
 
 						<section class="welcome-screen__section">
-							<h2 class="welcome-screen__examples-heading">Or dive in with an example</h2>
+							<h2 class="welcome-screen__examples-heading">Use your own data</h2>
+							<ImportChoice onchoose={chooseImport} />
+						</section>
+
+						<section class="welcome-screen__section">
+							<h2 class="welcome-screen__examples-heading">Or open an example</h2>
 							<div class="welcome-screen__examples">
 								{#each examples as example}
 									<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
@@ -304,20 +293,15 @@
 									</button>
 								{/each}
 							</div>
+							<div class="welcome-screen__ai-examples">
+								{#each AI_EXAMPLES as { value, label, icon: Icon } (value)}
+									<button type="button" class="te-btn" onclick={() => loadExample(value)}>
+										<Icon size={15} aria-hidden="true" />
+										<span>{label}</span>
+									</button>
+								{/each}
+							</div>
 						</section>
-
-						<button type="button" class="welcome-screen__cta-card welcome-screen__cta-card--cross" onclick={goToImportTab}>
-							<span class="welcome-screen__cta-icon">
-								<CloudUpload size={18} />
-							</span>
-							<span class="welcome-screen__cta-body">
-								<span class="welcome-screen__cta-title">Have your own data?</span>
-								<span class="welcome-screen__cta-sub">See accepted formats and import a CSV, TXT, SRT, or video</span>
-							</span>
-							<span class="welcome-screen__cta-arrow" aria-hidden="true">
-								<ArrowRight size={18} />
-							</span>
-						</button>
 
 						<p class="welcome-screen__workspaces-inline">
 							Switch workspaces with <kbd>1</kbd> Visualize · <kbd>2</kbd> Edit · <kbd>3</kbd> Transcribe
@@ -325,28 +309,7 @@
 					</div>
 				{:else}
 					<div role="tabpanel" id={panelId('import')} aria-labelledby={tabId('import')} tabindex="0" class="welcome-screen__panel">
-						<div class="welcome-screen__row">
-							<button type="button" class="te-btn te-btn--primary" onclick={() => closeAndRun(onOpenUpload)}>
-								<CloudUpload size={15} />
-								<span>Upload your transcript</span>
-							</button>
-							<button type="button" class="te-btn te-btn--primary" onclick={() => closeAndRun(onOpenPaste)}>
-								<ClipboardPaste size={15} />
-								<span>Paste text</span>
-							</button>
-							<button type="button" class="te-btn te-btn--primary" onclick={() => closeAndRun(onOpenUpload)}>
-								<Video size={15} />
-								<span>Upload Video</span>
-							</button>
-						</div>
-
-						<div class="welcome-screen__hint-box">
-							<Bot size={16} />
-							<div>
-								<strong>AI conversations:</strong> Load a chat from ChatGPT, Claude, Gemini or a coding agent.
-								<a class="link" href="/guide" target="_blank" rel="noopener">How to export one</a>
-							</div>
-						</div>
+						<ImportChoice onchoose={chooseImport} />
 
 						<p class="welcome-screen__section-label">Accepted formats</p>
 
@@ -476,6 +439,13 @@
 {/if}
 
 <style>
+	.welcome-screen__ai-examples {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--te-sp-2);
+		margin-top: var(--te-sp-3);
+	}
+
 	.welcome-screen {
 		width: min(64rem, 94vw);
 		max-width: 64rem;
@@ -759,35 +729,6 @@
 		gap: var(--te-sp-2);
 		color: var(--te-fg-muted) !important;
 		font-size: var(--te-font-label) !important;
-	}
-
-	.welcome-screen__row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--te-sp-2);
-	}
-
-	.welcome-screen__cta-card--cross {
-		border-color: var(--te-accent);
-		background: var(--te-bg-subtle);
-	}
-
-	.welcome-screen__cta-card--cross .welcome-screen__cta-icon {
-		background: var(--te-accent);
-		color: var(--te-bg);
-	}
-
-	.welcome-screen__cta-arrow {
-		margin-left: auto;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--te-accent);
-		transition: transform 0.15s ease;
-	}
-
-	.welcome-screen__cta-card--cross:hover .welcome-screen__cta-arrow {
-		transform: translateX(3px);
 	}
 
 	/* Workspace legend (single line at bottom of Get started tab) */

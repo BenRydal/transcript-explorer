@@ -61,6 +61,8 @@
 	import type { CSVPreview, CodePreview } from '../models/csv-preview';
 	import { collectDroppedFiles, createUploadEntries, filterValidFiles, isSessionFile, sessionPath, type UploadedFile } from '$lib/core/file-upload';
 	import { convertClaudeCodeSession } from '$lib/core/ai-session';
+	import { speakerLabel } from '$lib/speakers/speaker-labels';
+	import type { ImportKind } from '$lib/ui/import-kind';
 	import TranscriptTitleStore from '../stores/transcriptTitleStore';
 	import { getPersistedTimestamp, restoreState, clearState, saveStateDebounced, saveStateImmediate } from '$lib/core/persistence';
 	import { getMaxTime } from '$lib/core/timing-utils';
@@ -187,6 +189,7 @@
 
 	// Modal state
 	let showUploadModal = $state(false);
+	let importKind = $state<ImportKind | null>(null);
 	let showPasteModal = $state(false);
 	let showTranscriptionModal = $state(false);
 	let showNewTranscriptConfirm = $state(false);
@@ -620,6 +623,11 @@
 			teardownTheme();
 		};
 	});
+
+	function openUpload(kind: ImportKind | null = null) {
+		importKind = kind;
+		showUploadModal = true;
+	}
 
 	function handleRestore() {
 		isRestoringState = true;
@@ -1072,8 +1080,9 @@
 
 	function buildContextMenuItems(payload: ContextMenuPayload | null): ContextMenuItem[] {
 		if (!payload) return [];
-		const speakerSuffix = payload.speakerId ? ` (${payload.speakerId})` : '';
-		const speakerLabel = payload.speakerId ? `Filter to ${payload.speakerId}` : 'Filter to speaker';
+		const speakerName = payload.speakerId && speakerLabel(get(UserStore), payload.speakerId).text;
+		const speakerSuffix = speakerName ? ` (${speakerName})` : '';
+		const filterLabel = speakerName ? `Filter to ${speakerName}` : 'Filter to speaker';
 		const filterDisabled = !payload.speakerId;
 		// "Seek video here" only makes sense when a video is actually loaded.
 		const videoLoaded = get(VideoStore).isLoaded;
@@ -1083,7 +1092,7 @@
 		items.push(
 			{ id: 'in-point', label: 'Set in-point here' },
 			{ id: 'out-point', label: 'Set out-point here' },
-			{ id: 'filter-speaker', label: speakerLabel, disabled: filterDisabled }
+			{ id: 'filter-speaker', label: filterLabel, disabled: filterDisabled }
 		);
 		if (payload.kind === 'word') {
 			items.push({ id: 'search-word', label: `Search "${payload.word}"` });
@@ -1317,8 +1326,11 @@
 									{:else if lastSidebarTab === 'data'}
 										<DataPanel
 											selectedExample={selectedExampleId}
-											onOpenUpload={() => (showUploadModal = true)}
-											onOpenPaste={() => (showPasteModal = true)}
+											onOpenUpload={() => openUpload()}
+											onOpenPaste={() => {
+												importKind = null;
+												showPasteModal = true;
+											}}
 											onCreateNew={() => (showNewTranscriptConfirm = true)}
 											onLoadExample={handleLoadExample}
 										/>
@@ -1426,6 +1438,7 @@
 
 		<UploadModal
 			bind:isOpen={showUploadModal}
+			bind:kind={importKind}
 			{isDraggingOver}
 			{pendingVideoFile}
 			{uploadedFiles}
@@ -1449,7 +1462,7 @@
 			oncancelCodePreview={cancelCodePreview}
 		/>
 
-		<PasteModal bind:isOpen={showPasteModal} onimport={handlePasteImport} />
+		<PasteModal bind:isOpen={showPasteModal} kind={importKind} onimport={handlePasteImport} />
 
 		<ConfirmModal
 			bind:isOpen={showNewTranscriptConfirm}
@@ -1484,8 +1497,7 @@
 		handleLoadExample(id);
 		welcomeOpen = false;
 	}}
-	onOpenUpload={() => (showUploadModal = true)}
-	onOpenPaste={() => (showPasteModal = true)}
+	onImport={openUpload}
 	onStartTour={handleWelcomeStartTour}
 	onDismiss={handleWelcomeDismiss}
 />

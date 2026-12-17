@@ -1,0 +1,69 @@
+<script lang="ts">
+	import { Bot, Users, ChevronRight } from '@lucide/svelte';
+	import type { ImportKind } from '$lib/ui/import-kind';
+
+	let { onchoose }: { onchoose: (kind: ImportKind) => void } = $props();
+
+	const CHOICES = [
+		{ kind: 'ai', icon: Bot, title: 'An AI conversation', detail: 'ChatGPT, Claude, Gemini, or a coding agent such as Claude Code' },
+		{ kind: 'talk', icon: Users, title: 'People talking', detail: 'A classroom, interview or meeting, with or without video' }
+	] as const;
+</script>
+
+<div class="import-choice">
+	{#each CHOICES as { kind, icon: Icon, title, detail } (kind)}
+		<button type="button" class="import-choice__card" onclick={() => onchoose(kind)}>
+			<Icon size={20} aria-hidden="true" />
+			<span class="import-choice__text">
+				<span class="import-choice__title">{title}</span>
+				<span class="import-choice__detail">{detail}</span>
+			</span>
+			<ChevronRight size={16} aria-hidden="true" />
+		</button>
+	{/each}
+</div>
+
+<style>
+	.import-choice {
+		display: grid;
+		gap: var(--te-sp-2);
+	}
+
+	.import-choice__card {
+		display: flex;
+		align-items: center;
+		gap: var(--te-sp-3);
+		padding: var(--te-sp-3) var(--te-sp-4);
+		border: 1px solid var(--te-border);
+		border-radius: var(--te-radius-lg);
+		background: var(--te-bg);
+		color: var(--te-fg);
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.import-choice__card:hover {
+		border-color: var(--te-accent);
+		background: var(--te-accent-tint);
+	}
+
+	.import-choice__card:focus-visible {
+		outline: 2px solid var(--te-focus-ring);
+		outline-offset: 2px;
+	}
+
+	.import-choice__text {
+		display: grid;
+		flex: 1;
+		gap: 2px;
+	}
+
+	.import-choice__title {
+		font-weight: 600;
+	}
+
+	.import-choice__detail {
+		font-size: var(--te-font-body);
+		color: var(--te-fg-muted);
+	}
+</style>
