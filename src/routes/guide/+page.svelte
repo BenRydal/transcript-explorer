@@ -1,39 +1,46 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { Copy } from '@lucide/svelte';
 	import CopyButton from '$lib/components/CopyButton.svelte';
 	import { AGENT_TRANSCRIPT_PROMPT, AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
 	import { initThemeSystem } from '$lib/ui/theme';
 
 	onMount(initThemeSystem);
 
-	const archives = [
+	const downloads = [
 		{
 			name: 'ChatGPT',
-			steps: 'Settings → Data controls → Export data. A download link arrives by email or text, which can take up to 7 days.',
-			href: 'https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data'
+			site: 'https://chatgpt.com',
+			steps: [
+				'Click your name or picture, then Settings.',
+				'Click Data controls.',
+				'Next to Export data, click Export, then confirm.',
+				'Open the email or text from ChatGPT and click Download data export. It can take up to 7 days to arrive, and the link works for 24 hours.',
+				'Unzip the file and open index.html to read your chats.'
+			],
+			help: 'https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data'
 		},
 		{
 			name: 'Claude',
-			steps: 'Settings → Privacy → Export data, on the web or desktop app. A download link arrives by email.',
-			href: 'https://support.claude.com/en/articles/9450526-export-your-claude-data'
+			site: 'https://claude.ai',
+			steps: [
+				'Open Settings. Use a computer, because the phone app cannot do this.',
+				'Click Privacy, then Export data.',
+				'Open the email from Claude and download the file. The link works for 24 hours.'
+			],
+			help: 'https://support.claude.com/en/articles/9450526-export-your-claude-data'
 		},
 		{
 			name: 'Gemini',
-			steps: 'Google Takeout → Deselect all → My Activity → All activity data included → Gemini Apps.',
-			href: 'https://support.google.com/gemini/answer/16920332'
-		}
-	];
-
-	const agents = [
-		{
-			name: 'VS Code with Copilot',
-			steps: 'Run “Chat: Export Chat…” from the Command Palette to save the session as JSON.',
-			href: 'https://code.visualstudio.com/docs/agents/run/sessions/session-history'
-		},
-		{
-			name: 'Gemini CLI',
-			steps: 'Type /chat share chat.md to save the conversation as Markdown, or chat.json for JSON.',
-			href: 'https://geminicli.com/docs/reference/commands'
+			site: 'https://takeout.google.com',
+			steps: [
+				'Click Deselect all.',
+				'Scroll down and tick My Activity.',
+				'Click All activity data included, then Deselect all. Tick only Gemini Apps and click OK.',
+				'Click Next step, then Create export.',
+				'Open the email from Google and download the file.'
+			],
+			help: 'https://support.google.com/gemini/answer/16920332'
 		}
 	];
 </script>
@@ -46,125 +53,102 @@
 	/>
 </svelte:head>
 
-{#snippet links(items: { name: string; steps: string; href: string }[])}
-	<ul>
-		{#each items as item}
-			<li>
-				<strong>{item.name}:</strong>
-				{item.steps}
-				<a href={item.href} target="_blank" rel="noopener noreferrer">Official steps</a>
-			</li>
-		{/each}
-	</ul>
-{/snippet}
-
 <main class="guide">
-	<a class="guide__back" href="/">← Back to Transcript Explorer</a>
+	<a href="/">← Back to Transcript Explorer</a>
 
 	<h1>Export an AI conversation</h1>
-	<p>Ask the AI to write out its own conversation, then load the result. The same prompt is meant for any chat app or coding agent.</p>
 
 	<nav aria-label="On this page">
-		<a href="#chat">Chat apps</a>
+		<a href="#one">One conversation</a>
+		<a href="#all">Full history</a>
 		<a href="#claude-code">Claude Code</a>
 		<a href="#agents">Other coding agents</a>
-		<a href="#check">Check the transcript</a>
+		<a href="#check">Check it</a>
 		<a href="#privacy">Privacy</a>
 	</nav>
 
-	<section id="chat">
-		<h2>ChatGPT, Claude, Gemini and other chat apps</h2>
+	<section id="one">
+		<h2>One conversation</h2>
+		<p>For ChatGPT, Claude, Gemini and other chat apps.</p>
 		<ol>
 			<li>
-				Copy this prompt.
-				<div class="guide__copy">
-					<CopyButton text={AI_TRANSCRIPT_PROMPT} label="Copy prompt" />
-				</div>
+				<CopyButton text={AI_TRANSCRIPT_PROMPT} label="Copy prompt" />
 				<details>
 					<summary>Read the prompt</summary>
 					<pre>{AI_TRANSCRIPT_PROMPT}</pre>
 				</details>
 			</li>
-			<li>Paste it as the last message in the conversation you want, and send it.</li>
-			<li>If the AI stops partway, send the word “continue” until it finishes.</li>
+			<li>Open the conversation you want in your chat app.</li>
+			<li>Paste the prompt as your next message and send it.</li>
 			<li>
-				Copy the <strong>whole reply</strong> with the copy button under it. The button on the code block can miss the end when the conversation contains
-				code.
+				When the AI finishes, click the copy icon <Copy size={16} class="guide__icon" aria-hidden="true" /> <strong>under the reply</strong>, not the
+				one inside the box.
 			</li>
-			<li>
-				In <a href="/">Transcript Explorer</a>, choose Data → Paste text, paste the reply and import it. Paste a continued reply right after the first
-				one.
-			</li>
+			<li>In <a href="/">Transcript Explorer</a>, click Data, then Paste text. Paste and click Import.</li>
 		</ol>
+		<p>If the AI stops early, send “continue”, then paste that reply below the first one.</p>
+	</section>
+
+	<section id="all">
+		<h2>Your full history</h2>
+		<p>This downloads every chat in your account. Use it as an exact record. Transcript Explorer cannot open these files yet.</p>
+		{#each downloads as { name, site, steps, help }}
+			<h3>{name}</h3>
+			<ol>
+				<li>Go to <a href={site} target="_blank" rel="noopener noreferrer">{site.replace('https://', '')}</a> and sign in.</li>
+				{#each steps as step}
+					<li>{step}</li>
+				{/each}
+			</ol>
+			<p><a href={help} target="_blank" rel="noopener noreferrer">{name} help page</a></p>
+		{/each}
+		<p>Using a work or school account? Your organization may have turned this off.</p>
 	</section>
 
 	<section id="claude-code">
 		<h2>Claude Code</h2>
-		<p>Claude Code keeps a log of every session, and Transcript Explorer reads it directly. This is the most exact option and includes real times.</p>
+		<p>Claude Code saves every session on your computer. Transcript Explorer opens those files directly, with real times.</p>
 		<ol>
 			<li>
-				Open <code>~/.claude/projects</code>. On a Mac, choose Go → Go to Folder in Finder and paste that path. Each project has its own folder.
+				Open the folder <code>~/.claude/projects</code>. On a Mac, open Finder, click Go, then Go to Folder, and paste that path.
 			</li>
-			<li>Find the session’s <code>.jsonl</code> file. Sorting by date puts the latest first.</li>
-			<li>
-				In Transcript Explorer, choose Data → Upload file and drop the file in. If there is a folder with the same name beside it, drop that in too.
-				It holds the work of any sub-agents.
-			</li>
+			<li>Open your project’s folder and find the newest file ending in <code>.jsonl</code>.</li>
+			<li>In Transcript Explorer, click Data, then Upload file, and drop it in. If a folder has the same name, drop that in too.</li>
 		</ol>
 		<p>
-			Claude Code deletes logs after 30 days unless you change the setting.
-			<a href="https://code.claude.com/docs/en/sessions" target="_blank" rel="noopener noreferrer">How Claude Code stores sessions</a>
+			Files are deleted after 30 days unless you change that setting.
+			<a href="https://code.claude.com/docs/en/sessions" target="_blank" rel="noopener noreferrer">Claude Code help page</a>
 		</p>
 	</section>
 
 	<section id="agents">
-		<h2>Codex, Cursor, Copilot, Gemini CLI and other coding agents</h2>
+		<h2>Codex, Cursor, Copilot and other coding agents</h2>
 		<ol>
-			<li>
-				Copy this version of the prompt. It asks the agent to save a file.
-				<div class="guide__copy">
-					<CopyButton text={AGENT_TRANSCRIPT_PROMPT} label="Copy prompt for coding agents" />
-				</div>
-			</li>
-			<li>Send it at the end of the session.</li>
-			<li>In Transcript Explorer, choose Data → Upload file and pick the <code>transcript.csv</code> it saved.</li>
+			<li><CopyButton text={AGENT_TRANSCRIPT_PROMPT} label="Copy prompt for coding agents" /></li>
+			<li>Send it as your last message. The agent saves a file called <code>transcript.csv</code>.</li>
+			<li>In Transcript Explorer, click Data, then Upload file, and choose that file.</li>
 		</ol>
 	</section>
 
 	<section id="check">
-		<h2>Check the transcript before you use it</h2>
-		<p>
-			The AI is rewriting the conversation, not exporting a saved record, so compare the result with the original conversation. For research, do this
-			every time.
-		</p>
+		<h2>Check it before you use it</h2>
+		<p>The AI rewrites the conversation, so it can miss things. Compare it with the original.</p>
 		<ul>
-			<li>Count the turns, and read the first and last one.</li>
+			<li>Is every message there? Check the first and last.</li>
+			<li>Are long answers complete?</li>
 			<li>
-				Look for <code>[not available]</code>. The AI writes this when it can no longer see something, often the results of a web search.
+				Are web searches and other tools listed? If not, send: “Add the tool_call and tool_result rows you left out, and send the whole CSV again.”
 			</li>
-			<li>
-				Check for web searches and other tool use. Some apps leave it out. Ask for it: “Add the tool_call and tool_result rows you left out, and send
-				the whole CSV again.”
-			</li>
-			<li>If the AI declines, use its official export below as your record. For Claude Code, use the session log instead.</li>
-			<li>Watch for shortened answers in long conversations. If you find one, ask the AI to redo that turn word for word.</li>
-			<li>Chat apps rarely give the AI message times, so most of these transcripts are placed by word count instead of time.</li>
+			<li><code>[not available]</code> means the AI could no longer see that part.</li>
 		</ul>
-
-		<h3>Official exports</h3>
-		<p>
-			These give you an exact record to check against. Transcript Explorer cannot open them yet, and the chat app exports cover your whole account,
-			not one conversation.
-		</p>
-		{@render links([...archives, ...agents])}
+		<p>If the AI says no, use your full history, or the saved file for Claude Code.</p>
 	</section>
 
 	<section id="privacy">
 		<h2>Privacy</h2>
 		<ul>
-			<li>Transcript Explorer works in your browser. The transcripts you load are not uploaded.</li>
-			<li>The prompt runs in your AI provider’s app, under the same terms as the rest of that conversation.</li>
-			<li>Remove names and other identifying details before you share a transcript. AI replies can include your approximate location.</li>
+			<li>Transcripts stay in your browser. Transcript Explorer does not upload them.</li>
+			<li>Remove names and personal details before you share one. AI replies can mention where you are.</li>
 		</ul>
 	</section>
 </main>
@@ -252,6 +236,10 @@
 		border-radius: var(--te-radius-sm);
 	}
 
+	details {
+		margin-top: 12px;
+	}
+
 	summary {
 		cursor: pointer;
 		color: var(--te-fg-muted);
@@ -268,7 +256,8 @@
 		border-radius: var(--te-radius);
 	}
 
-	.guide__copy {
-		margin: 12px 0;
+	.guide :global(.guide__icon) {
+		display: inline;
+		vertical-align: -2px;
 	}
 </style>
