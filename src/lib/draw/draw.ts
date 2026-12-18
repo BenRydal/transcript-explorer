@@ -37,6 +37,14 @@ function result(overrides: Partial<DrawResult>): DrawResult {
 	return { ...emptyResult, ...overrides };
 }
 
+function sameItems<T>(a: readonly T[], b: readonly T[], same: (x: T, y: T) => boolean = Object.is): boolean {
+	return a === b || (a.length === b.length && a.every((item, i) => same(item, b[i])));
+}
+
+function sameBounds(a: Bounds, b: Bounds): boolean {
+	return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
 /** Panels that produce turn-level (not just speaker-level) cross-highlighting */
 const TURN_LEVEL_SOURCES = new Set(['turnChart', 'contributionCloud', 'speakerHeatmap']);
 
@@ -112,11 +120,11 @@ export class Draw {
 		const unchanged =
 			prev.hoveredDataPoint === next.hoveredDataPoint &&
 			prev.hoveredSpeaker === next.hoveredSpeaker &&
-			prev.arrayOfFirstWords === next.arrayOfFirstWords &&
-			prev.overflowBounds === next.overflowBounds &&
+			sameItems(prev.arrayOfFirstWords, next.arrayOfFirstWords) &&
+			sameItems(prev.overflowBounds, next.overflowBounds, sameBounds) &&
 			prev.dashboardHighlightSpeaker === next.dashboardHighlightSpeaker &&
 			prev.dashboardHighlightTurn === next.dashboardHighlightTurn &&
-			prev.dashboardHighlightAllTurns === next.dashboardHighlightAllTurns;
+			sameItems(prev.dashboardHighlightAllTurns ?? [], next.dashboardHighlightAllTurns ?? []);
 		if (!unchanged) HoverStore.set(next);
 	}
 
