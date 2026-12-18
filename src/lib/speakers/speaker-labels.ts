@@ -5,7 +5,7 @@ const TOOL_PREFIX = /^tool:/i;
 const TOOL_SERVER = /^mcp__.+?__(?=.)/i;
 const AGENT_NAME = /^agent:(.+?)(?::([^:]+))?$/i;
 
-export interface SpeakerLabel {
+interface SpeakerLabel {
 	text: string;
 	kind: string;
 	id: string;
@@ -45,6 +45,10 @@ export function speakerLabel(users: readonly User[], speaker: string): SpeakerLa
 	let labels = cache.get(users);
 	if (!labels) cache.set(users, (labels = buildLabels(users)));
 	return labels.get(speaker) ?? { text: speaker, kind: '', id: '' };
+}
+
+export function speakerLabels(users: readonly User[], speakers: readonly string[]): string[] {
+	return speakers.map((speaker) => speakerLabel(users, speaker).text);
 }
 
 export function speakerHeading(users: readonly User[], speaker: string): string {

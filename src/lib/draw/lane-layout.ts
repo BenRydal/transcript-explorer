@@ -1,5 +1,7 @@
 import type { IgsSketch } from '../p5/igs-sketch-instance';
+import type p5 from 'p5';
 import type { Bounds } from './types/bounds';
+import { registerVizCacheReset } from './viz-cache-registry';
 
 export type LaneOrder = 'uptake' | 'default' | 'alpha';
 
@@ -56,6 +58,16 @@ export function truncateMiddle(label: string, maxWidth: number, measure: (text: 
 
 	if (head === 0 && tail === 0) return ellipsis;
 	return label.slice(0, head) + ellipsis + label.slice(label.length - tail);
+}
+
+const fitted = new Map<string, string>();
+registerVizCacheReset(() => fitted.clear());
+
+export function fitLabel(sk: p5, label: string, maxWidth: number): string {
+	const key = `${sk.textSize()}|${maxWidth}|${globalThis.document?.fonts?.status}|${label}`;
+	let text = fitted.get(key);
+	if (text === undefined) fitted.set(key, (text = truncateMiddle(label, maxWidth, (part) => sk.textWidth(part))));
+	return text;
 }
 
 export interface Clusterable {
@@ -144,11 +156,7 @@ export function laneY(frame: LaneFrame, index: number): number {
 export function drawLaneLabel(sk: IgsSketch, bounds: Bounds, frame: LaneFrame, label: string, y: number): void {
 	sk.textAlign(sk.RIGHT, sk.CENTER);
 	sk.noStroke();
-	sk.text(
-		truncateMiddle(label, frame.gx - bounds.x - 10, (text) => sk.textWidth(text)),
-		frame.gx - 10,
-		y
-	);
+	sk.text(fitLabel(sk, label, frame.gx - bounds.x - 10), frame.gx - 10, y);
 }
 
 export function drawAbsentRow(sk: IgsSketch, bounds: Bounds, frame: LaneFrame, label: string, color: string): void {

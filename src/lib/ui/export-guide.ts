@@ -27,12 +27,20 @@ export interface GuideApp {
 }
 
 const openExplorer = { label: 'Open Transcript Explorer', href: '/' };
-const explorer = { src: '/images/guide/explorer-data.webp', width: 656, height: 400 };
-const uploadImage: GuideImage = { ...explorer, alt: 'The Data panel with An AI conversation circled', ring: [2.4, 36.5, 80.2, 23] };
+const uploadImage: GuideImage = {
+	src: '/images/guide/explorer-data.webp',
+	width: 656,
+	height: 400,
+	alt: 'The Data panel with An AI conversation circled',
+	ring: [2.4, 36.5, 80.2, 23]
+};
+const copyPrompt: GuideStep = { title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } };
+const SEARCHES_LEFT_OUT =
+	'often leaves its web searches out. If you need them, reply: “Add the tool_call and tool_result rows you left out, and send the whole CSV again.”';
 
 function chatSteps(name: string, site: string, copyImage: GuideImage): GuideStep[] {
 	return [
-		{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } },
+		copyPrompt,
 		{
 			title: `Paste it into your ${name} chat`,
 			note: 'Send it as the next message in the chat you want to export.',
@@ -67,9 +75,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 			height: 410,
 			ring: [0.6, 83, 4, 16]
 		}),
-		tips: [
-			'ChatGPT often leaves its web searches out. If you need them, reply: “Add the tool_call and tool_result rows you left out, and send the whole CSV again.”'
-		]
+		tips: [`ChatGPT ${SEARCHES_LEFT_OUT}`]
 	},
 	{
 		id: 'claude',
@@ -101,9 +107,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 			height: 450,
 			ring: [6.7, 81.5, 4.2, 15]
 		}),
-		tips: [
-			'Gemini often leaves its web searches out. If you need them, reply: “Add the tool_call and tool_result rows you left out, and send the whole CSV again.”'
-		]
+		tips: [`Gemini ${SEARCHES_LEFT_OUT}`]
 	},
 	{
 		id: 'claude-code',
@@ -135,7 +139,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 		id: 'agents',
 		name: 'Codex, Cursor, others',
 		steps: [
-			{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } },
+			copyPrompt,
 			{ title: 'Send it to your agent', note: 'It saves a file called transcript.csv.' },
 			{ title: 'Upload that file here', clicks: ['Data', 'An AI conversation'], link: openExplorer, image: uploadImage }
 		],

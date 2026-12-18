@@ -4,7 +4,7 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
-import { truncateMiddle } from './lane-layout';
+import { fitLabel } from './lane-layout';
 import { memo } from './viz-cache-registry';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
@@ -114,7 +114,7 @@ export class SpeakerHeatmap {
 		// carry the speaker-identity channel.
 		this.ctx.sk.fill(this.ctx.theme.fg);
 		for (let row = 0; row < speakers.length; row++) {
-			const label = truncateMiddle(speakerLabel(this.ctx.users, speakers[row]).text, labelWidth, (text) => this.ctx.sk.textWidth(text));
+			const label = fitLabel(this.ctx.sk, speakerLabel(this.ctx.users, speakers[row]).text, labelWidth);
 			this.ctx.sk.text(label, grid.x - 8, grid.y + row * cellHeight + cellHeight / 2);
 		}
 	}

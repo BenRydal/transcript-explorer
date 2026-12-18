@@ -2,15 +2,16 @@ import { showTooltip } from '../../stores/tooltipStore';
 import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import type { QuestionAnswerPair } from '../core/dynamic-data';
-import { withDimming, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
+import { withDimming, previewWords, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
-import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
+import { speakerHeading, speakerLabel, speakerLabels } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { pickTextColor } from './draw-theme';
 import { partitionLanes, laneFrame, laneY, drawLaneLabel, drawAbsentRow, type LaneFrame } from './lane-layout';
 import { classifyQuestion, kindsPresent, KIND_LABELS, type QuestionKind } from './question-type';
 
 const LEGEND_HEIGHT = 20;
+const TOOLTIP_MAX_WORDS = 200;
 const MIN_NODE_RADIUS = 4;
 const MAX_NODE_RADIUS = 24;
 const ARC_CONTROL_OFFSET = 40;
@@ -49,7 +50,7 @@ export class QuestionFlow {
 		this.timeline = { leftMarker: this.ctx.timeline.leftMarker, rightMarker: this.ctx.timeline.rightMarker };
 		// Use largest turn length as proxy for max words in Q/A pairs
 		this.fullTranscriptMaxWords = this.ctx.transcript.largestTurnLength;
-		this.frame = laneFrame(ctx.sk, bounds, this.labels(this.speakers), null);
+		this.frame = laneFrame(ctx.sk, bounds, speakerLabels(ctx.users, this.speakers), null);
 	}
 
 	draw(pairs: QuestionAnswerPair[]): { hoveredDataPoint: DataPoint | null; hoveredSpeaker: string | null } {
@@ -101,7 +102,7 @@ export class QuestionFlow {
 		const showLegend = this.typeMarks && kinds.length > 1;
 
 		const absentLabel = hiddenCount > 0 ? absentRowLabel(hiddenCount) : null;
-		this.frame = laneFrame(this.ctx.sk, this.bounds, this.labels(this.lanes), absentLabel, showLegend ? LEGEND_HEIGHT : 0);
+		this.frame = laneFrame(this.ctx.sk, this.bounds, speakerLabels(this.ctx.users, this.lanes), absentLabel, showLegend ? LEGEND_HEIGHT : 0);
 		this.drawSpeakerLabels();
 		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme, this.ctx.transcript.timingMode === 'untimed');
 
@@ -127,10 +128,6 @@ export class QuestionFlow {
 		}
 
 		return { hoveredDataPoint: null, hoveredSpeaker: null };
-	}
-
-	private labels(speakers: string[]): string[] {
-		return speakers.map((speaker) => speakerLabel(this.ctx.users, speaker).text);
 	}
 
 	private drawEmptyState(): void {
@@ -373,27 +370,18 @@ export class QuestionFlow {
 		this.ctx.sk.pop();
 	}
 
-	private static readonly TOOLTIP_MAX_WORDS = 200;
-
-	private truncateText(text: string): string {
-		const words = text.split(/\s+/);
-		if (words.length <= QuestionFlow.TOOLTIP_MAX_WORDS) return text;
-		const remaining = words.length - QuestionFlow.TOOLTIP_MAX_WORDS;
-		return words.slice(0, QuestionFlow.TOOLTIP_MAX_WORDS).join(' ') + `... (${remaining} more words)`;
-	}
-
 	private showPairTooltip(pair: QuestionAnswerPair): void {
 		const qUser = this.ctx.userMap.get(pair.questionSpeaker);
 		const qColor = getWordColor(pair.questionFirstWord.codes, qUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode);
 
-		let content = `<span style="color: ${qColor}">${speakerHeading(this.ctx.users, pair.questionSpeaker)} asks:\n"${this.truncateText(pair.questionContent)}"</span>`;
+		let content = `<span style="color: ${qColor}">${speakerHeading(this.ctx.users, pair.questionSpeaker)} asks:\n"${previewWords(pair.questionContent, TOOLTIP_MAX_WORDS)}"</span>`;
 
 		if (pair.answerSpeaker && pair.answerContent) {
 			const aUser = this.ctx.userMap.get(pair.answerSpeaker);
 			const aColor = pair.answerFirstWord
 				? getWordColor(pair.answerFirstWord.codes, aUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode)
 				: aUser?.color || '#999999';
-			content += `\n\n<span style="color: ${aColor}">${speakerHeading(this.ctx.users, pair.answerSpeaker)} responds:\n"${this.truncateText(pair.answerContent)}"</span>`;
+			content += `\n\n<span style="color: ${aColor}">${speakerHeading(this.ctx.users, pair.answerSpeaker)} responds:\n"${previewWords(pair.answerContent, TOOLTIP_MAX_WORDS)}"</span>`;
 		} else {
 			content += '\n\n<span style="opacity: 0.6">(No immediate answer)</span>';
 		}

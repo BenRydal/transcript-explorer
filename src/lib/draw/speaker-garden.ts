@@ -14,14 +14,14 @@ import { showTooltip } from '../../stores/tooltipStore';
 import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import { normalizeWord } from '../core/string-utils';
-import { withDimming, getCrossHighlight, getDominantCodeColor, type CrossHighlight } from './draw-utils';
-import { memo } from './viz-cache-registry';
+import { withDimming, disposeGraphics, getCrossHighlight, getDominantCodeColor, type CrossHighlight } from './draw-utils';
+import { memo, registerVizCacheReset } from './viz-cache-registry';
 import { CANVAS_FONT_FAMILY, CANVAS_SPACING } from '../constants/ui';
 import { drawFlower } from './flower-drawing';
 import { DrawContext } from './draw-context';
 import { flowerRadius, stemFraction, MIN_FLOWER_RADIUS } from './garden-scaling';
 import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
-import { truncateMiddle } from './lane-layout';
+import { fitLabel } from './lane-layout';
 
 const LABEL_STRIP_HEIGHT = 58;
 const LABEL_STRIP_MAX_SHARE = 0.18;
@@ -48,9 +48,14 @@ const turnCounts = new WeakMap<DataPoint[], number>();
 
 let picture: { layer: p5.Graphics; owner: p5; width: number; height: number } | null = null;
 
+registerVizCacheReset(() => {
+	disposeGraphics(picture?.layer);
+	picture = null;
+});
+
 function pictureFor(sk: p5): p5.Graphics {
 	if (picture?.owner === sk && picture.width === sk.width && picture.height === sk.height) return picture.layer;
-	if (picture?.owner === sk) picture.layer.remove();
+	disposeGraphics(picture?.layer);
 	picture = { layer: sk.createGraphics(sk.width, sk.height), owner: sk, width: sk.width, height: sk.height };
 	picture.layer.textFont(CANVAS_FONT_FAMILY);
 	return picture.layer;
@@ -73,7 +78,6 @@ export class SpeakerGarden {
 	private showLabels: boolean;
 	private labelStrip: number;
 	private labelSize: number;
-	private spots: FlowerSpot[] = [];
 
 	constructor(ctx: DrawContext, pos: Bounds) {
 		this.ctx = ctx;
@@ -111,44 +115,46 @@ export class SpeakerGarden {
 		}
 
 		const crossHighlight = getCrossHighlight(this.ctx.sk, this.bounds, this.ctx.config.dashboardToggle, this.ctx.hover);
-		const screen = this.ctx;
-		const layer = pictureFor(screen.sk);
-		const { scaleToVisibleData, speakerGardenLabels, codeColorMode } = screen.config;
+		const sk = this.ctx.sk;
+		const layer = pictureFor(sk);
+		const { scaleToVisibleData, speakerGardenLabels, codeColorMode } = this.ctx.config;
 		const inputs = [
 			layer,
 			sortedAnimationWordArray,
-			screen.users,
-			screen.transcript,
+			this.ctx.users,
+			this.ctx.transcript,
 			searchTerm,
 			...Object.values(this.bounds),
 			scaleToVisibleData,
 			speakerGardenLabels,
-			codeColorMode && [...screen.codeColorMap].join(),
-			screen.theme.fg,
+			codeColorMode && [...this.ctx.codeColorMap].join(),
+			this.ctx.theme.fg,
 			crossHighlight.speaker,
-			crossHighlight.turns?.join(),
+			crossHighlight.turns,
 			globalThis.document?.fonts?.status
 		];
 		const spots = memo('garden', inputs, () => {
 			layer.clear();
-			this.ctx = { ...screen, sk: layer as unknown as DrawContext['sk'] };
-			this.paintFlowers(sortedAnimationWordArray, searchTerm, crossHighlight);
-			this.ctx = screen;
-			return this.spots;
+			return this.paintFlowers(layer, sortedAnimationWordArray, searchTerm, crossHighlight);
 		});
 
-		screen.sk.image(layer, 0, 0);
+		sk.image(layer, 0, 0);
 		for (const spot of spots) {
-			if (!screen.sk.overCircle(spot.x, spot.y, spot.area)) continue;
+			if (!sk.overCircle(spot.x, spot.y, spot.area)) continue;
 			this.hoveredSpeaker = spot.speaker;
 			this.drawSpeakerTooltip(spot.speaker, spot.metrics.numOfTurns, spot.metrics.numOfWords, spot.words, spot.color);
 		}
 		return { hoveredSpeaker: this.hoveredSpeaker };
 	}
 
-	private paintFlowers(sortedAnimationWordArray: Record<string, DataPoint[]>, searchTerm: string | undefined, crossHighlight: CrossHighlight): void {
-		this.spots = [];
-		this.drawFlowerGuideLines();
+	private paintFlowers(
+		paper: p5.Graphics,
+		sortedAnimationWordArray: Record<string, DataPoint[]>,
+		searchTerm: string | undefined,
+		crossHighlight: CrossHighlight
+	): FlowerSpot[] {
+		const spots: FlowerSpot[] = [];
+		this.drawFlowerGuideLines(paper);
 
 		for (const key in sortedAnimationWordArray) {
 			if (sortedAnimationWordArray[key].length) {
@@ -164,23 +170,24 @@ export class SpeakerGarden {
 							crossHighlight.active &&
 							((crossHighlight.speaker != null && wordsToVisualize[0].speaker !== crossHighlight.speaker) ||
 								(crossHighlight.turns != null && !wordsToVisualize.some((w) => crossHighlight.turns!.includes(w.turnNumber))));
-						withDimming(this.ctx.sk.drawingContext, shouldDim, () => {
-							this.drawViz(wordsToVisualize);
+						withDimming(paper.drawingContext, shouldDim, () => {
+							const spot = this.drawViz(paper, wordsToVisualize);
+							if (spot) spots.push(spot);
 						});
 					}
 				}
 			}
 			this.xPosCurCircle += this.maxCircleRadius;
 		}
+		return spots;
 	}
 
-	drawViz(tempTurnArray: DataPoint[]): void {
+	drawViz(paper: p5.Graphics, tempTurnArray: DataPoint[]): FlowerSpot | null {
 		const metrics = this.calculateMetrics(tempTurnArray);
 		const user = this.ctx.userMap.get(tempTurnArray[0].speaker);
-		if (!user) return;
+		if (!user) return null;
 		const resolvedColor = getDominantCodeColor(tempTurnArray, user.color, this.ctx.codeColorMap, this.ctx.config.codeColorMode);
-		const color = this.ctx.sk.color(resolvedColor);
-		this.drawFlowerVisualization(color, metrics, tempTurnArray);
+		return this.drawFlowerVisualization(paper, paper.color(resolvedColor), metrics, tempTurnArray);
 	}
 
 	calculateMetrics(tempTurnArray: DataPoint[]): SpeakerMetrics {
@@ -193,14 +200,14 @@ export class SpeakerGarden {
 		};
 	}
 
-	drawFlowerVisualization(color: p5.Color, metrics: SpeakerMetrics, tempTurnArray: DataPoint[]): void {
+	drawFlowerVisualization(paper: p5.Graphics, color: p5.Color, metrics: SpeakerMetrics, tempTurnArray: DataPoint[]): FlowerSpot {
 		const { scaledWordArea, numOfTurns } = metrics;
 		const speaker = tempTurnArray[0]?.speaker || '';
 		const top = this.yPosTop + this.maxFlowerRadius;
 		const fraction = stemFraction(numOfTurns, this.largestNumOfTurnsByASpeaker, this.isAi);
 		const yPos = this.yPosBottom - fraction * (this.yPosBottom - top);
 
-		drawFlower(this.ctx.sk, {
+		drawFlower(paper, {
 			xPos: this.xPosCurCircle,
 			yPos,
 			bottomY: this.yPosBottom,
@@ -208,13 +215,12 @@ export class SpeakerGarden {
 			color
 		});
 
-		if (this.showLabels) this.drawSpeakerLabel(speaker);
+		if (this.showLabels) this.drawSpeakerLabel(paper, speaker);
 
-		this.spots.push({ x: this.xPosCurCircle, y: yPos, area: scaledWordArea, speaker, metrics, words: tempTurnArray, color });
+		return { x: this.xPosCurCircle, y: yPos, area: scaledWordArea, speaker, metrics, words: tempTurnArray, color };
 	}
 
-	drawSpeakerLabel(speaker: string): void {
-		const sk = this.ctx.sk;
+	drawSpeakerLabel(sk: p5.Graphics, speaker: string): void {
 		const y = this.yPosBottom + LABEL_GAP;
 
 		sk.push();
@@ -223,29 +229,25 @@ export class SpeakerGarden {
 		sk.textSize(this.labelSize);
 		sk.textAlign(sk.CENTER, sk.TOP);
 		const budget = this.maxCircleRadius * 1.6;
-		sk.text(
-			truncateMiddle(speakerLabel(this.ctx.users, speaker).text, budget, (t) => sk.textWidth(t)),
-			this.xPosCurCircle,
-			y
-		);
+		sk.text(fitLabel(sk, speakerLabel(this.ctx.users, speaker).text, budget), this.xPosCurCircle, y);
 		sk.pop();
 	}
 
-	drawFlowerGuideLines(): void {
+	drawFlowerGuideLines(paper: p5.Graphics): void {
 		const top = this.yPosTop + this.maxFlowerRadius;
 		const halfSpacing = CANVAS_SPACING / 2;
 		const theme = this.ctx.theme;
 
-		this.ctx.sk.stroke(theme.fg);
-		this.ctx.sk.strokeWeight(2);
-		this.ctx.sk.line(this.bounds.x, top, this.bounds.x, this.yPosBottom);
-		this.ctx.sk.line(this.bounds.x - halfSpacing, top, this.bounds.x + halfSpacing, top);
+		paper.stroke(theme.fg);
+		paper.strokeWeight(2);
+		paper.line(this.bounds.x, top, this.bounds.x, this.yPosBottom);
+		paper.line(this.bounds.x - halfSpacing, top, this.bounds.x + halfSpacing, top);
 
-		this.ctx.sk.fill(theme.fg);
-		this.ctx.sk.noStroke();
-		this.ctx.sk.textAlign(this.ctx.sk.LEFT, this.ctx.sk.BASELINE);
-		this.ctx.sk.textSize(Math.max(10, Math.min(16, this.bounds.height * 0.04)));
-		this.ctx.sk.text(`${this.largestNumOfTurnsByASpeaker} Turns`, this.bounds.x - halfSpacing, top - halfSpacing);
+		paper.fill(theme.fg);
+		paper.noStroke();
+		paper.textAlign(paper.LEFT, paper.BASELINE);
+		paper.textSize(Math.max(10, Math.min(16, this.bounds.height * 0.04)));
+		paper.text(`${this.largestNumOfTurnsByASpeaker} Turns`, this.bounds.x - halfSpacing, top - halfSpacing);
 	}
 
 	calculateNumOfTurns(objects: DataPoint[]): number {

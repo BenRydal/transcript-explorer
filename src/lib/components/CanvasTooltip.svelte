@@ -20,6 +20,7 @@
 	// Gap in px between the mouse pointer and the nearest edge of the tooltip.
 	const POINTER_GAP = 20;
 
+	let visible = $derived($TooltipStore.visible);
 	let content = $derived($TooltipStore.content);
 	let displayContent = $derived(parseTooltipMarkup(formatContent(content)));
 
@@ -28,7 +29,7 @@
 	let tooltipEl: HTMLDivElement | undefined = $state();
 
 	$effect(() => {
-		if ($TooltipStore.visible) {
+		if (visible) {
 			containerRect = getP5ContainerRect();
 		}
 	});
@@ -72,34 +73,34 @@
 	});
 
 	function scrollTooltip(event: WheelEvent) {
-		const overCanvas = event.target instanceof Element && event.target.closest('#p5-container');
-		if (!overCanvas || !contentEl || contentEl.scrollHeight <= contentEl.clientHeight) return;
+		if (!contentEl || contentEl.scrollHeight <= contentEl.clientHeight) return;
 		event.preventDefault();
 		contentEl.scrollTop += event.deltaY;
 		updateHiddenBelow();
 	}
 
 	$effect(() => {
-		if (!$TooltipStore.visible) return;
-		window.addEventListener('wheel', scrollTooltip, { passive: false });
-		return () => window.removeEventListener('wheel', scrollTooltip);
+		if (!visible) return;
+		const canvasArea = tooltipEl?.parentElement;
+		canvasArea?.addEventListener('wheel', scrollTooltip, { passive: false });
+		return () => canvasArea?.removeEventListener('wheel', scrollTooltip);
 	});
 
 	// Re-hide (and re-measure) whenever the tooltip is dismissed.
 	$effect(() => {
-		if (!$TooltipStore.visible) measured = false;
+		if (!visible) measured = false;
 	});
 
 	// Measure the actual rendered tooltip, then clamp it fully on-screen on both
 	// axes. Depends on x/y/content + containerRect so it recomputes as the pointer
 	// moves or the content changes.
 	$effect(() => {
-		if (!$TooltipStore.visible || !containerRect) return;
+		if (!visible || !containerRect) return;
 		const { x, y, position } = $TooltipStore;
 		const rect = containerRect;
 
 		tick().then(() => {
-			if (!tooltipEl || !$TooltipStore.visible) return;
+			if (!tooltipEl || !visible) return;
 
 			const cw = rect.width;
 			const ch = rect.height;
@@ -142,7 +143,7 @@
 	{/each}
 {/snippet}
 
-{#if $TooltipStore.visible}
+{#if visible}
 	<div class="canvas-tooltip" style={containerStyle} bind:this={tooltipEl}>
 		<div
 			class="tooltip-content"

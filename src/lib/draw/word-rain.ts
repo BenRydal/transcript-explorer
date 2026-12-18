@@ -72,12 +72,17 @@ export class WordRain {
 	private bounds: Bounds;
 	private searchTerm: string;
 	private fullTranscriptMaxCount: number;
+	private countKey: unknown[];
+	private placeKey: unknown[];
 
 	constructor(ctx: DrawContext, bounds: Bounds) {
 		this.ctx = ctx;
 		this.bounds = bounds;
 		this.searchTerm = this.ctx.config.wordToSearch ? normalizeWord(this.ctx.config.wordToSearch) : '';
 		this.fullTranscriptMaxCount = this.ctx.transcript.maxCountOfMostRepeatedWord;
+		const { wordRainTemporalBinning, wordRainBinCount, scaleToVisibleData, codeColorMode } = ctx.config;
+		this.countKey = [ctx.users, wordRainTemporalBinning, wordRainBinCount, ctx.timeline.leftMarker, ctx.timeline.rightMarker];
+		this.placeKey = [...this.countKey, scaleToVisibleData, codeColorMode && [...ctx.codeColorMap].join(), globalThis.document?.fonts?.status];
 	}
 
 	draw(words: DataPoint[]): WordRainResult {
@@ -88,7 +93,7 @@ export class WordRain {
 	}
 
 	private drawCombined(words: DataPoint[]): WordRainResult {
-		const aggregated = memo('all', [words, ...this.countInputs()], () => {
+		const aggregated = memo('all', [words, ...this.countKey], () => {
 			const visibleWords = words.filter((w) => this.ctx.userMap.get(w.speaker)?.enabled !== false);
 			return this.ctx.config.wordRainTemporalBinning ? this.aggregateWordsInBins(visibleWords) : this.aggregateWords(visibleWords);
 		});
@@ -107,7 +112,7 @@ export class WordRain {
 		if (enabledUsers.length === 0) return EMPTY_RAIN_RESULT;
 
 		const useBinning = this.ctx.config.wordRainTemporalBinning;
-		const bySpeaker = memo('speakers', [words, ...this.countInputs()], () =>
+		const bySpeaker = memo('speakers', [words, ...this.countKey], () =>
 			useBinning ? this.aggregateWordsBySpeakerInBins(words, enabledUsers) : this.aggregateWordsBySpeaker(words, enabledUsers)
 		);
 		const bandHeight = this.bounds.height / enabledUsers.length;
@@ -121,11 +126,11 @@ export class WordRain {
 
 			this.drawBandChrome(i, bandY, bandHeight, user);
 
-			const filtered = this.filterAndSort(user.name, bySpeaker.get(user.name) ?? []);
+			const filtered = this.filterAndSort(`band${i}`, bySpeaker.get(user.name) ?? []);
 			if (filtered.length === 0) continue;
 
 			const bandBounds: Bounds = { x: this.bounds.x, y: bandY, width: this.bounds.width, height: bandHeight };
-			const placed = this.placeWords(user.name, filtered, bandBounds, user.color);
+			const placed = this.placeWords(`band${i}`, filtered, bandBounds, user.color);
 			if (placed.length < filtered.length) hasOverflow = true;
 			allPlaced.push(...placed);
 
@@ -143,11 +148,6 @@ export class WordRain {
 		return this.handleHover(allPlaced, hasOverflow);
 	}
 
-	private countInputs(): unknown[] {
-		const { wordRainTemporalBinning, wordRainBinCount } = this.ctx.config;
-		return [this.ctx.users, wordRainTemporalBinning, wordRainBinCount, this.ctx.timeline.leftMarker, this.ctx.timeline.rightMarker];
-	}
-
 	private filterAndSort(slot: string, aggregated: AggregatedWord[]): AggregatedWord[] {
 		const minFreq = this.ctx.config.wordRainMinFrequency;
 		const search = this.searchTerm;
@@ -157,21 +157,7 @@ export class WordRain {
 	}
 
 	private placeWords(slot: string, filtered: AggregatedWord[], region: Bounds, speakerColor: string | null): PlacedWord[] {
-		const { scaleToVisibleData, codeColorMode } = this.ctx.config;
-		const colors = codeColorMode ? [...this.ctx.codeColorMap].join() : '';
-		const fonts = globalThis.document?.fonts?.status;
-		const inputs = [
-			filtered,
-			region.x,
-			region.y,
-			region.width,
-			region.height,
-			speakerColor,
-			scaleToVisibleData,
-			colors,
-			fonts,
-			...this.countInputs()
-		];
+		const inputs = [filtered, region.x, region.y, region.width, region.height, speakerColor, ...this.placeKey];
 		return memo(`placed:${slot}`, inputs, () => this.placeWordsInRegion(filtered, region, speakerColor));
 	}
 
@@ -218,7 +204,7 @@ export class WordRain {
 		this.ctx.sk.fill(this.ctx.theme.fg);
 		this.ctx.sk.textSize(SPEAKER_LABEL_SIZE);
 		this.ctx.sk.textAlign(this.ctx.sk.LEFT, this.ctx.sk.TOP);
-		this.ctx.sk.text(toTitleCase(user.name), this.bounds.x + 4, bandY + 2);
+		this.ctx.sk.text(toTitleCase(speakerLabel(this.ctx.users, user.name).text), this.bounds.x + 4, bandY + 2);
 	}
 
 	private aggregateWordsBySpeaker(words: DataPoint[], enabledUsers: User[]): Map<string, AggregatedWord[]> {

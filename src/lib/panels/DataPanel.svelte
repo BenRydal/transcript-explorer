@@ -5,6 +5,7 @@
 	import { BookOpen, FilePlus, ChevronRight } from '@lucide/svelte';
 	import ImportChoice from '$lib/components/ImportChoice.svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
+	import { speakerLabel } from '$lib/speakers/speaker-labels';
 	import { EXAMPLES } from '$lib/ui/examples';
 
 	interface Props {
@@ -110,10 +111,11 @@
 					<p class="data-panel__empty">No speakers loaded.</p>
 				{:else}
 					{#each $UserStore as user}
+						{@const name = toTitleCase(speakerLabel($UserStore, user.name).text)}
 						<details class="data-panel__speaker">
 							<summary class="data-panel__speaker-summary">
 								<span class="data-panel__swatch" style="background-color: {user.color};" aria-hidden="true"></span>
-								<span class="data-panel__speaker-name" title={toTitleCase(user.name)}>{toTitleCase(user.name)}</span>
+								<span class="data-panel__speaker-name" title={name}>{name}</span>
 							</summary>
 							<div class="data-panel__speaker-body">
 								<p>

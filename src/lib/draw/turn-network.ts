@@ -14,11 +14,11 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
-import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
+import { withDimming, formatTurnPreviewLines, TOOLTIP_MAX_TURNS, getCrossHighlight, getDominantCodeColor } from './draw-utils';
+import { speakerHeading, speakerLabel, speakerLabels } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { pickTextColor } from './draw-theme';
-import { truncateMiddle } from './lane-layout';
+import { fitLabel } from './lane-layout';
 
 const MIN_NODE_RADIUS_RATIO = 0.04;
 const MAX_NODE_RADIUS_RATIO = 0.12;
@@ -491,16 +491,15 @@ export class TurnNetwork {
 		const room = dx >= 0 ? this.bounds.x + this.bounds.width - x : x - this.bounds.x;
 		sk.textAlign(align, sk.CENTER);
 		sk.fill(this.ctx.theme.fg);
-		sk.text(
-			truncateMiddle(label, room, (text) => sk.textWidth(text)),
-			x,
-			node.y + Math.sin(node.angle) * distance
-		);
+		sk.text(fitLabel(sk, label, room), x, node.y + Math.sin(node.angle) * distance);
 	}
 
 	private turnPreviews(node: NodeLayout, data: NetworkData): string {
 		return formatTurnPreviewLines(
-			node.turnStartPoints.map(({ turnNumber }) => ({ wordCount: data.turnWordCounts.get(turnNumber) ?? 0, content: data.turnText(turnNumber) }))
+			node.turnStartPoints
+				.slice(0, TOOLTIP_MAX_TURNS)
+				.map(({ turnNumber }) => ({ wordCount: data.turnWordCounts.get(turnNumber) ?? 0, content: data.turnText(turnNumber) })),
+			node.turnStartPoints.length
 		);
 	}
 
@@ -587,7 +586,7 @@ export class TurnNetwork {
 			// Edge tooltip. In statistical mode, lead with the z-score and a
 			// plain-language label of what "significant" means here.
 			const edge = hovered.edge;
-			const route = [edge.from, edge.to].map((speaker) => speakerLabel(this.ctx.users, speaker).text).join(' → ');
+			const route = speakerLabels(this.ctx.users, [edge.from, edge.to]).join(' → ');
 			if (statsMode) {
 				const dir = edge.adjRes >= 0 ? 'above chance' : 'below chance';
 				content =

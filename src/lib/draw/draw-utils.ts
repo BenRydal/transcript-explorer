@@ -141,9 +141,22 @@ export function textHeights(sk: p5, textSize: number): { ascent: number; descent
 	return { ascent: unit.ascent * textSize, descent: unit.descent * textSize };
 }
 
-const TOOLTIP_MAX_TURNS = 10;
+export const TOOLTIP_MAX_TURNS = 10;
 const TOOLTIP_PREVIEW_WORDS = 25;
 const TURN_SEPARATOR = '<span style="opacity: 0.2">---</span>';
+
+export function previewWords(text: string, limit: number): string {
+	const words = text.split(/\s+/);
+	return words.length <= limit ? text : `${words.slice(0, limit).join(' ')}... (${words.length - limit} more words)`;
+}
+
+export function disposeGraphics(graphics: p5.Graphics | null | undefined): void {
+	try {
+		graphics?.remove();
+	} catch {
+		return;
+	}
+}
 
 export interface TurnPreview {
 	wordCount: number;
@@ -154,19 +167,13 @@ export interface TurnPreview {
  * Formats an array of turns into tooltip HTML with truncation and separators.
  * Returns the turn lines section only (no header).
  */
-export function formatTurnPreviewLines(turns: TurnPreview[]): string {
-	const multiTurn = turns.length > 1;
+export function formatTurnPreviewLines(turns: TurnPreview[], total = turns.length): string {
+	const multiTurn = total > 1;
 	const turnLines = turns.slice(0, TOOLTIP_MAX_TURNS).map((t) => {
-		let text = t.content;
-		if (multiTurn) {
-			const words = t.content.split(' ');
-			if (words.length > TOOLTIP_PREVIEW_WORDS) {
-				text = words.slice(0, TOOLTIP_PREVIEW_WORDS).join(' ') + `... (${words.length - TOOLTIP_PREVIEW_WORDS} more words)`;
-			}
-		}
+		const text = multiTurn ? previewWords(t.content, TOOLTIP_PREVIEW_WORDS) : t.content;
 		return `<span style="font-size: 0.85em; opacity: 0.6">${t.wordCount} words</span>\n${text}`;
 	});
-	const remaining = turns.length - TOOLTIP_MAX_TURNS;
+	const remaining = total - TOOLTIP_MAX_TURNS;
 	if (remaining > 0) {
 		turnLines.push(`<span style="font-size: 0.85em; opacity: 0.5">...and ${remaining} more turn${remaining !== 1 ? 's' : ''}</span>`);
 	}

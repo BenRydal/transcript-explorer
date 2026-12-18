@@ -20,7 +20,7 @@ import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { AI_MIN_SCALE, calculateScaling, getWordWidth, type Scaling } from './contribution-cloud-scaling';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { getWordColor, textHeights } from './draw-utils';
+import { disposeGraphics, getWordColor, textHeights } from './draw-utils';
 import { speakerHeading } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { CANVAS_FONT_FAMILY } from '../constants/ui';
@@ -62,20 +62,8 @@ let bufferCache: {
 	hasOverflow: false
 };
 
-// Guarded: p5's remove() throws if the owning instance is gone, and an
-// uncaught throw here would abort the draw loop and blank the canvas. Dropping
-// the reference frees the backing canvas either way.
-function disposeBuffer(buffer: p5.Graphics | null): void {
-	if (!buffer) return;
-	try {
-		buffer.remove();
-	} catch {
-		// ignore - see comment above
-	}
-}
-
 export function clearCloudBuffer(): void {
-	disposeBuffer(bufferCache.buffer);
+	disposeGraphics(bufferCache.buffer);
 	bufferCache = { buffer: null, owner: null, positions: [], cacheKey: null, hasOverflow: false };
 }
 
@@ -159,7 +147,7 @@ export class ContributionCloud {
 			buffer = existing;
 			buffer.clear();
 		} else {
-			if (existing) disposeBuffer(existing); // free only a buffer we still own
+			if (existing) disposeGraphics(existing); // free only a buffer we still own
 			buffer = sk.createGraphics(Math.max(1, Math.floor(this.bounds.width)), Math.max(1, Math.floor(this.bounds.height)));
 			bufferCache.owner = sk;
 		}

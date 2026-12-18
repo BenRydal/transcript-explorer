@@ -8,7 +8,7 @@ import FiltersStore, { type FiltersStoreType } from '../../stores/filtersStore';
 import CodeStore, { type CodeEntry } from '../../stores/codeStore';
 import { get } from 'svelte/store';
 import { clearScalingCache, clearCloudBuffer } from '../draw/contribution-cloud';
-import { registerVizCacheReset } from '../draw/viz-cache-registry';
+import { memo, registerVizCacheReset } from '../draw/viz-cache-registry';
 import { normalizeWord } from './string-utils';
 import type { NetworkData } from '../draw/turn-network';
 
@@ -929,7 +929,7 @@ export class DynamicData {
 
 		const enabledSpeakers = this.getEnabledSpeakers();
 		const normalizedSearch = normalizeWord(searchWord);
-		return derive(words, `wordJourney:${normalizedSearch}:${[...enabledSpeakers].join('\0')}`, () =>
+		return memo('wordJourney', [words, normalizedSearch, get(UserStore)], () =>
 			this.computeWordJourney(searchWord, normalizedSearch, words, enabledSpeakers)
 		);
 	}

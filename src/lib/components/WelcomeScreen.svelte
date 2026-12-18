@@ -43,7 +43,7 @@
 	const descId = `welcome-screen-desc-${uid}`;
 	const checkboxId = `welcome-screen-hide-${uid}`;
 
-	const AI_EXAMPLES = EXAMPLES.filter(({ value }) => value.startsWith('web-design'));
+	const AI_EXAMPLES = EXAMPLES.filter(({ kind }) => kind === 'ai');
 
 	function chooseImport(kind: ImportKind) {
 		closeAndRun(() => onImport?.(kind));

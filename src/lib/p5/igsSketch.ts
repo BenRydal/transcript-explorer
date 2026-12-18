@@ -9,8 +9,7 @@ import AppSettingsStore, { initialAppSettings, type AppSettingsStoreType } from 
 import HoverStore, { type HoverState } from '../../stores/hoverStore';
 import EditorStore, { type EditorState } from '../../stores/editorStore';
 import VideoStore from '../../stores/videoStore';
-import FiltersStore from '../../stores/filtersStore';
-import CodeStore from '../../stores/codeStore';
+import { DRAW_STORES } from '../draw/draw-context';
 import { registerVizCacheReset } from '../draw/viz-cache-registry';
 import type { VideoState } from '../../stores/videoStore';
 import UIStateStore, { type ContextMenuPayload } from '../../stores/uiStateStore';
@@ -48,18 +47,16 @@ function requestDraw(): void {
 	framesToDraw = FRAMES_PER_CHANGE;
 }
 
-for (const store of [FiltersStore, UIStateStore, CodeStore]) store.subscribe(requestDraw);
+for (const store of [...DRAW_STORES, VideoStore, EditorStore]) store.subscribe(requestDraw);
 registerVizCacheReset(requestDraw);
 if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', requestDraw);
 
 TimelineStore.subscribe((data) => {
 	timeline = data;
-	requestDraw();
 });
 
 UserStore.subscribe((data) => {
 	users = data;
-	requestDraw();
 });
 
 // Merged snapshot of the viz + app-settings fields this module reads (viz
@@ -67,31 +64,25 @@ UserStore.subscribe((data) => {
 // reads resolve regardless of which underlying store owns the field.
 VizStore.subscribe((data) => {
 	currConfig = { ...currConfig, ...data };
-	requestDraw();
 });
 AppSettingsStore.subscribe((data) => {
 	currConfig = { ...currConfig, ...data };
-	requestDraw();
 });
 
 HoverStore.subscribe((data) => {
 	hoverState = data;
-	requestDraw();
 });
 
 TranscriptStore.subscribe((data) => {
 	transcript = data;
-	requestDraw();
 });
 
 VideoStore.subscribe((data) => {
 	videoState = data;
-	requestDraw();
 });
 
 EditorStore.subscribe((data) => {
 	editorState = data;
-	requestDraw();
 });
 
 disableFES();
