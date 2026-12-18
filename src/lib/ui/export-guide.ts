@@ -28,8 +28,7 @@ export interface GuideApp {
 
 const openExplorer = { label: 'Open Transcript Explorer', href: '/' };
 const explorer = { src: '/images/guide/explorer-data.webp', width: 656, height: 400 };
-const pasteImage: GuideImage = { ...explorer, alt: 'The Data panel with Paste text circled', ring: [17, 59.5, 79.5, 24] };
-const uploadImage: GuideImage = { ...explorer, alt: 'The Data panel with Upload file circled', ring: [17, 36.5, 79.5, 24] };
+const uploadImage: GuideImage = { ...explorer, alt: 'The Data panel with An AI conversation circled', ring: [2.4, 36.5, 80.2, 23] };
 
 function chatSteps(name: string, site: string, copyImage: GuideImage): GuideStep[] {
 	return [
@@ -46,9 +45,9 @@ function chatSteps(name: string, site: string, copyImage: GuideImage): GuideStep
 		},
 		{
 			title: 'Paste it here',
-			clicks: ['Data', 'Paste text', 'Import'],
+			clicks: ['Data', 'An AI conversation', 'Paste reply'],
 			link: openExplorer,
-			image: pasteImage
+			image: uploadImage
 		}
 	];
 }
@@ -124,7 +123,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 			{ title: 'Find your session', note: 'Open your project’s folder. The newest file ending in .jsonl is your latest session.' },
 			{
 				title: 'Drop it in here',
-				clicks: ['Data', 'Upload file'],
+				clicks: ['Data', 'An AI conversation'],
 				note: 'If a folder has the same name, drop that in too.',
 				link: openExplorer,
 				image: uploadImage
@@ -138,7 +137,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 		steps: [
 			{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } },
 			{ title: 'Send it to your agent', note: 'It saves a file called transcript.csv.' },
-			{ title: 'Upload that file here', clicks: ['Data', 'Upload file'], link: openExplorer, image: uploadImage }
+			{ title: 'Upload that file here', clicks: ['Data', 'An AI conversation'], link: openExplorer, image: uploadImage }
 		],
 		tips: ['We have tried this with Claude Code so far. Tell us how it goes with yours.']
 	}

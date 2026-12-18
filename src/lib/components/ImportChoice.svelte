@@ -2,7 +2,7 @@
 	import { Bot, Users, ChevronRight } from '@lucide/svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
 
-	let { onchoose }: { onchoose: (kind: ImportKind) => void } = $props();
+	let { onchoose, compact = false }: { onchoose: (kind: ImportKind) => void; compact?: boolean } = $props();
 
 	const CHOICES = [
 		{ kind: 'ai', icon: Bot, title: 'An AI conversation', detail: 'ChatGPT, Claude, Gemini, or a coding agent such as Claude Code' },
@@ -10,13 +10,13 @@
 	] as const;
 </script>
 
-<div class="import-choice">
+<div class="import-choice" class:is-compact={compact}>
 	{#each CHOICES as { kind, icon: Icon, title, detail } (kind)}
 		<button type="button" class="import-choice__card" onclick={() => onchoose(kind)}>
 			<Icon size={20} aria-hidden="true" />
 			<span class="import-choice__text">
 				<span class="import-choice__title">{title}</span>
-				<span class="import-choice__detail">{detail}</span>
+				{#if !compact}<span class="import-choice__detail">{detail}</span>{/if}
 			</span>
 			<ChevronRight size={16} aria-hidden="true" />
 		</button>
@@ -40,6 +40,11 @@
 		color: var(--te-fg);
 		text-align: left;
 		cursor: pointer;
+	}
+
+	.is-compact .import-choice__card {
+		padding: var(--te-sp-2) var(--te-sp-3);
+		font-size: var(--te-font-body);
 	}
 
 	.import-choice__card:hover {

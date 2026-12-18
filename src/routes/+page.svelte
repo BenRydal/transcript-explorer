@@ -332,7 +332,7 @@
 	function openDataPanelForLoading() {
 		setSidebarTab('data');
 		requestAnimationFrame(() => {
-			const uploadBtn = document.querySelector<HTMLButtonElement>('[data-data-panel-upload]');
+			const uploadBtn = document.querySelector<HTMLButtonElement>('[data-data-panel-upload] button');
 			uploadBtn?.focus();
 		});
 	}
@@ -1326,11 +1326,7 @@
 									{:else if lastSidebarTab === 'data'}
 										<DataPanel
 											selectedExample={selectedExampleId}
-											onOpenUpload={() => openUpload()}
-											onOpenPaste={() => {
-												importKind = null;
-												showPasteModal = true;
-											}}
+											onImport={openUpload}
 											onCreateNew={() => (showNewTranscriptConfirm = true)}
 											onLoadExample={handleLoadExample}
 										/>

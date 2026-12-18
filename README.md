@@ -90,7 +90,7 @@ SPEAKER 2,Hi there!,0:00:08,0:00:09
 
 The in-app guide at [`/guide`](https://www.transcriptexplorer.org/guide) has steps for each chat app and coding agent.
 
-**Any provider (ChatGPT, Claude, Gemini and others).** Open **Data → Upload file → An AI conversation → Copy prompt**, and paste the prompt at the end of your conversation. A chat app replies with text: copy the whole reply with the copy button under it and use **Paste reply**. A coding agent saves `transcript.csv` in its folder: upload that file. The AI is copying its own conversation, so check the result against the original before relying on it.
+**Any provider (ChatGPT, Claude, Gemini and others).** Open **Data → An AI conversation → Copy prompt**, and paste the prompt at the end of your conversation. A chat app replies with text: copy the whole reply with the copy button under it and use **Paste reply**. A coding agent saves `transcript.csv` in its folder: upload that file. The AI is copying its own conversation, so check the result against the original before relying on it.
 
 **Claude Code.** Drop a session's `.jsonl` file onto the upload window. Logs are in `~/.claude/projects`. If the session used sub-agents, drop the folder with the same name along with it. The log is converted in your browser and is not uploaded.
 
