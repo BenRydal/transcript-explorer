@@ -624,7 +624,7 @@
 		};
 	});
 
-	function openUpload(kind: ImportKind | null = null) {
+	function openUpload(kind: ImportKind) {
 		importKind = kind;
 		showUploadModal = true;
 	}
@@ -1400,9 +1400,7 @@
 						{/snippet}
 						{#snippet second()}
 							<div class="h-full">
-								{#if $EditorStore.config.isVisible}
-									<TranscriptEditor oncreateTranscript={createTranscript} />
-								{/if}
+								<TranscriptEditor active={$EditorStore.config.isVisible} oncreateTranscript={createTranscript} />
 							</div>
 						{/snippet}
 					</SplitPane>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { get } from 'svelte/store';
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
@@ -22,16 +22,35 @@
 	import type { TimingMode } from '../../models/transcript';
 
 	interface Props {
+		active?: boolean;
 		oncreateTranscript?: () => void;
 	}
 
-	let { oncreateTranscript }: Props = $props();
+	let { active = true, oncreateTranscript }: Props = $props();
 
 	let showDeleteModal = $state(false);
 	let pendingDeleteTurn: number | null = $state(null);
 
 	// Reactively derive turns from TranscriptStore
-	let turns = $derived($TranscriptStore.wordArray.length > 0 ? getTurnsFromWordArray($TranscriptStore.wordArray) : []);
+	let turns = $derived(active && $TranscriptStore.wordArray.length > 0 ? getTurnsFromWordArray($TranscriptStore.wordArray) : []);
+
+	let scroller: HTMLDivElement | undefined = $state();
+	let topTurnId = '';
+
+	function rememberTopTurn() {
+		if (!scroller) return;
+		const { left, top } = scroller.getBoundingClientRect();
+		topTurnId = document.elementFromPoint(left + 24, top + 12)?.closest('.turn-slot')?.id ?? topTurnId;
+	}
+
+	$effect(() => {
+		if (!active) return;
+		const restore = () => document.getElementById(topTurnId)?.scrollIntoView({ block: 'start' });
+		tick().then(() => {
+			restore();
+			requestAnimationFrame(restore);
+		});
+	});
 	let timingMode = $derived($TranscriptStore.timingMode);
 
 	// Get enabled speakers from UserStore
@@ -479,7 +498,7 @@
 <div class="transcript-editor">
 	<EditorToolbar onundo={undo} onredo={redo} />
 
-	<div class="editor-content">
+	<div class="editor-content" bind:this={scroller} onscroll={rememberTopTurn}>
 		{#if turns.length === 0}
 			<div class="empty-state">
 				{#if isInTranscribeMode}
