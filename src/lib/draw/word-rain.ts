@@ -4,10 +4,11 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { withDimming, getCrossHighlight, getDominantCodeColor, type CrossHighlight } from './draw-utils';
+import { withDimming, getCrossHighlight, getDominantCodeColor, textHeights, type CrossHighlight } from './draw-utils';
 import { normalizeWord, toTitleCase, stripForDisplay } from '../core/string-utils';
 import { speakerLabel } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
+import { registerVizCacheReset } from './viz-cache-registry';
 
 const MAX_SAMPLE_TURNS = 4;
 const CONTEXT_WORDS_BEFORE = 4;
@@ -49,6 +50,17 @@ interface WordRainResult {
 	hasOverflow: boolean;
 }
 
+const memos = new Map<string, { inputs: unknown[]; value: unknown }>();
+registerVizCacheReset(() => memos.clear());
+
+function memo<T>(slot: string, inputs: unknown[], compute: () => T): T {
+	const saved = memos.get(slot);
+	if (saved && saved.inputs.length === inputs.length && saved.inputs.every((input, i) => input === inputs[i])) return saved.value as T;
+	const value = compute();
+	memos.set(slot, { inputs, value });
+	return value;
+}
+
 const EMPTY_RAIN_RESULT: WordRainResult = { hoveredOccurrences: [], hoveredSpeaker: null, hasOverflow: false };
 
 interface PlacedWord {
@@ -87,12 +99,14 @@ export class WordRain {
 	}
 
 	private drawCombined(words: DataPoint[]): WordRainResult {
-		const visibleWords = words.filter((w) => this.ctx.userMap.get(w.speaker)?.enabled !== false);
-		const aggregated = this.ctx.config.wordRainTemporalBinning ? this.aggregateWordsInBins(visibleWords) : this.aggregateWords(visibleWords);
-		const filtered = this.filterAndSort(aggregated);
+		const aggregated = memo('all', [words, ...this.countInputs()], () => {
+			const visibleWords = words.filter((w) => this.ctx.userMap.get(w.speaker)?.enabled !== false);
+			return this.ctx.config.wordRainTemporalBinning ? this.aggregateWordsInBins(visibleWords) : this.aggregateWords(visibleWords);
+		});
+		const filtered = this.filterAndSort('all', aggregated);
 		if (filtered.length === 0) return EMPTY_RAIN_RESULT;
 
-		const placed = this.placeWordsInRegion(filtered, this.bounds, null);
+		const placed = this.placeWords('all', filtered, this.bounds, null);
 		if (this.ctx.config.wordRainTemporalBinning) {
 			this.drawBinDividers(this.bounds);
 		}
@@ -104,7 +118,9 @@ export class WordRain {
 		if (enabledUsers.length === 0) return EMPTY_RAIN_RESULT;
 
 		const useBinning = this.ctx.config.wordRainTemporalBinning;
-		const bySpeaker = useBinning ? this.aggregateWordsBySpeakerInBins(words, enabledUsers) : this.aggregateWordsBySpeaker(words, enabledUsers);
+		const bySpeaker = memo('speakers', [words, ...this.countInputs()], () =>
+			useBinning ? this.aggregateWordsBySpeakerInBins(words, enabledUsers) : this.aggregateWordsBySpeaker(words, enabledUsers)
+		);
 		const bandHeight = this.bounds.height / enabledUsers.length;
 		const xhl = getCrossHighlight(this.ctx.sk, this.bounds, this.ctx.config.dashboardToggle, this.ctx.hover);
 		const allPlaced: PlacedWord[] = [];
@@ -116,11 +132,11 @@ export class WordRain {
 
 			this.drawBandChrome(i, bandY, bandHeight, user);
 
-			const filtered = this.filterAndSort(bySpeaker.get(user.name) ?? []);
+			const filtered = this.filterAndSort(user.name, bySpeaker.get(user.name) ?? []);
 			if (filtered.length === 0) continue;
 
 			const bandBounds: Bounds = { x: this.bounds.x, y: bandY, width: this.bounds.width, height: bandHeight };
-			const placed = this.placeWordsInRegion(filtered, bandBounds, user.color);
+			const placed = this.placeWords(user.name, filtered, bandBounds, user.color);
 			if (placed.length < filtered.length) hasOverflow = true;
 			allPlaced.push(...placed);
 
@@ -138,12 +154,36 @@ export class WordRain {
 		return this.handleHover(allPlaced, hasOverflow);
 	}
 
-	private filterAndSort(aggregated: AggregatedWord[]): AggregatedWord[] {
+	private countInputs(): unknown[] {
+		const { wordRainTemporalBinning, wordRainBinCount } = this.ctx.config;
+		return [this.ctx.users, wordRainTemporalBinning, wordRainBinCount, this.ctx.timeline.leftMarker, this.ctx.timeline.rightMarker];
+	}
+
+	private filterAndSort(slot: string, aggregated: AggregatedWord[]): AggregatedWord[] {
 		const minFreq = this.ctx.config.wordRainMinFrequency;
 		const search = this.searchTerm;
-		const filtered = aggregated.filter((a) => a.count >= minFreq && (!search || a.word.includes(search)));
-		filtered.sort((a, b) => b.count - a.count);
-		return filtered;
+		return memo(`shown:${slot}`, [aggregated, minFreq, search], () =>
+			aggregated.filter((a) => a.count >= minFreq && (!search || a.word.includes(search))).sort((a, b) => b.count - a.count)
+		);
+	}
+
+	private placeWords(slot: string, filtered: AggregatedWord[], region: Bounds, speakerColor: string | null): PlacedWord[] {
+		const { scaleToVisibleData, codeColorMode } = this.ctx.config;
+		const colors = codeColorMode ? [...this.ctx.codeColorMap].join() : '';
+		const fonts = globalThis.document?.fonts?.status;
+		const inputs = [
+			filtered,
+			region.x,
+			region.y,
+			region.width,
+			region.height,
+			speakerColor,
+			scaleToVisibleData,
+			colors,
+			fonts,
+			...this.countInputs()
+		];
+		return memo(`placed:${slot}`, inputs, () => this.placeWordsInRegion(filtered, region, speakerColor));
 	}
 
 	private renderAndHandleHover(placed: PlacedWord[], hasOverflow: boolean): WordRainResult {
@@ -423,8 +463,7 @@ export class WordRain {
 				y: wordY,
 				textSize,
 				width: wordWidth,
-				ascent: this.ctx.sk.textAscent(),
-				descent: this.ctx.sk.textDescent(),
+				...textHeights(this.ctx.sk, textSize),
 				barY,
 				barH,
 				barW,

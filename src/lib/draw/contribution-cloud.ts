@@ -20,7 +20,7 @@ import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { AI_MIN_SCALE, calculateScaling, getWordWidth, type Scaling } from './contribution-cloud-scaling';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { getWordColor } from './draw-utils';
+import { getWordColor, textHeights } from './draw-utils';
 import { speakerHeading } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { CANVAS_FONT_FAMILY } from '../constants/ui';
@@ -226,8 +226,7 @@ export class ContributionCloud {
 					y,
 					textSize,
 					width,
-					ascent: this.ctx.sk.textAscent(),
-					descent: this.ctx.sk.textDescent(),
+					...textHeights(this.ctx.sk, textSize),
 					user: this.ctx.userMap.get(word.speaker),
 					isNewSpeaker
 				});

@@ -8,10 +8,14 @@ import { createTranscriptFromParsedText } from '../src/lib/core/transcript-facto
 import type { DrawContext } from '../src/lib/draw/draw-context';
 import type { DataPoint } from '../src/models/dataPoint';
 
+let heightMeasurements = 0;
 const sk = {
 	textSize: () => {},
+	textFont: () => 'sans-serif',
+	push: () => {},
+	pop: () => {},
 	textWidth: (s: string) => String(s).length * 6,
-	textAscent: () => 5,
+	textAscent: () => ++heightMeasurements && 5,
 	textDescent: () => 2
 } as never;
 
@@ -83,6 +87,12 @@ describe('contribution cloud layout', () => {
 		for (let i = 1; i < positions.length; i++) {
 			expect(positions[i].y).toBeGreaterThanOrEqual(positions[i - 1].y);
 		}
+	});
+
+	it('measures the font height once, not once per word', () => {
+		const { words, maxCount } = loadWords('example-5');
+		expect(layout(words, maxCount, PANEL).positions.length).toBeGreaterThan(100);
+		expect(heightMeasurements).toBeLessThanOrEqual(1);
 	});
 
 	it('does not flag overflow when everything fits', () => {

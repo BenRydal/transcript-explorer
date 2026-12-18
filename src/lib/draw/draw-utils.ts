@@ -125,6 +125,22 @@ export function drawPlayhead(sk: p5, currTime: number, leftMarker: number, right
 	sk.pop();
 }
 
+const METRICS_SIZE = 100;
+const fontHeights = new Map<string, { ascent: number; descent: number }>();
+
+export function textHeights(sk: p5, textSize: number): { ascent: number; descent: number } {
+	const font = String(sk.textFont());
+	let unit = fontHeights.get(font);
+	if (!unit) {
+		sk.push();
+		sk.textSize(METRICS_SIZE);
+		unit = { ascent: sk.textAscent() / METRICS_SIZE, descent: sk.textDescent() / METRICS_SIZE };
+		sk.pop();
+		fontHeights.set(font, unit);
+	}
+	return { ascent: unit.ascent * textSize, descent: unit.descent * textSize };
+}
+
 const TOOLTIP_MAX_TURNS = 10;
 const TOOLTIP_PREVIEW_WORDS = 25;
 const TURN_SEPARATOR = '<span style="opacity: 0.2">---</span>';
