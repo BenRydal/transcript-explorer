@@ -1,4 +1,4 @@
-import { AGENT_TRANSCRIPT_PROMPT, AI_TRANSCRIPT_PROMPT } from '../core/ai-prompt';
+import { AI_TRANSCRIPT_PROMPT } from '../core/ai-prompt';
 
 interface GuideImage {
 	src: string;
@@ -39,8 +39,17 @@ function chatSteps(name: string, site: string, copyImage: GuideImage): GuideStep
 			note: 'Send it as the next message in the chat you want to export.',
 			link: { label: `Open ${name}`, href: site }
 		},
-		{ title: 'Copy the reply', note: 'Use the button under the reply. If the reply stops early, send “continue”.', image: copyImage },
-		{ title: 'Paste it here', clicks: ['Data', 'Paste text', 'Import'], link: openExplorer, image: pasteImage }
+		{
+			title: 'Copy the reply',
+			note: 'Use the button under the reply. If the reply stops early, send “continue” and copy each part.',
+			image: copyImage
+		},
+		{
+			title: 'Paste it here',
+			clicks: ['Data', 'Paste text', 'Import'],
+			link: openExplorer,
+			image: pasteImage
+		}
 	];
 }
 
@@ -127,7 +136,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 		id: 'agents',
 		name: 'Codex, Cursor, others',
 		steps: [
-			{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AGENT_TRANSCRIPT_PROMPT } },
+			{ title: 'Copy our prompt', copy: { label: 'Copy prompt', text: AI_TRANSCRIPT_PROMPT } },
 			{ title: 'Send it to your agent', note: 'It saves a file called transcript.csv.' },
 			{ title: 'Upload that file here', clicks: ['Data', 'Upload file'], link: openExplorer, image: uploadImage }
 		],

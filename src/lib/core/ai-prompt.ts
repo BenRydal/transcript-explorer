@@ -3,9 +3,9 @@ import { hasSpeakerNameAndContent } from './core-utils';
 
 const PROMPT_COLUMNS = ['te_source_kind', 'speaker', 'role', 'event_type', 'tool_name', 'content'];
 
-const transcriptPrompt = (
-	delivery: string
-) => `Turn our whole conversation, from my first message up to just before this one, into a CSV transcript. ${delivery}
+export const AI_TRANSCRIPT_PROMPT = `Turn our whole conversation, from my first message up to just before this one, into a CSV transcript.
+
+If you are a coding agent working in a folder on my computer, save it there as transcript.csv, written with a CSV library if you can, and do not print it. In a chat app, do not create a file or run code: put all of it in one code block that opens and closes with four backticks (\`\`\`\`), because our messages may contain code blocks of their own.
 
 Use exactly this header row:
 ${PROMPT_COLUMNS.join(',')}
@@ -24,16 +24,8 @@ Rules:
 - Copy the text word for word. Do not summarize, shorten, correct or translate it.
 - If you can no longer see a turn or a tool result, write [not available] as its content. Never make one up.
 - Write links and citations as the text I saw, not as internal markup.
-- Only if you can see real message times, add two columns, start and end, in seconds from my first message. Never guess times.`;
-
-export const AI_TRANSCRIPT_PROMPT = `${transcriptPrompt(
-	'Put all of it in one code block that opens and closes with four backticks (````), because our messages may contain code blocks of their own.'
-)}
-- If it does not fit in one reply, stop at the end of a row and continue when I say "continue", repeating the header row.`;
-
-export const AGENT_TRANSCRIPT_PROMPT = transcriptPrompt(
-	'Save it as transcript.csv in the current folder, written with a CSV library if you can, and do not print it.'
-);
+- Only if you can see real message times, add two columns, start and end, in seconds from my first message. Never guess times.
+- If a code block does not fit in one reply, stop at the end of a row and continue when I say "continue", repeating the header row.`;
 
 const PROMPT_ROW = /^"?ai"?,"?([^",\n]*)"?,"?(user|assistant|tool|agent)"?,"?([a-z_]+)"?,"?([^",\n]*)"?,/gm;
 const TIMES = /,(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/;

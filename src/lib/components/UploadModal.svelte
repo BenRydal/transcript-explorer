@@ -378,27 +378,25 @@
 					<ImportChoice onchoose={(chosen) => (kind = chosen)} />
 					<div class="mt-4">{@render dropzone('Already have a file? Drop it here', 'or click to browse. The type is detected for you.')}</div>
 				{:else if kind === 'ai'}
-					<h4 class="font-semibold">From a chat app</h4>
-					<ol class="list-decimal pl-5 mt-2 space-y-3 text-sm">
+					<ol class="list-decimal pl-5 space-y-3 text-sm">
 						<li>
-							Copy this prompt and send it at the end of your chat.
+							Copy this prompt and send it at the end of your conversation. It is the same for ChatGPT, Claude, Gemini and coding agents.
 							<button class="btn btn-sm btn-primary mt-2 block" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
 						</li>
 						<li>
-							Copy the whole reply with the copy button under it. If a long chat stops partway, send <strong>continue</strong> and copy each part.
-						</li>
-						<li>
-							Paste the reply here, one part after another if there are several.
+							<strong>In a chat app,</strong> it replies with text. Copy the whole reply with the copy button under it, then paste it here. If a long
+							chat stops partway, send <strong>continue</strong> and paste each part.
 							<button class="btn btn-sm btn-outline mt-2 block" onclick={() => onopenPasteModal?.()}>Paste reply</button>
 						</li>
+						<li><strong>A coding agent</strong> saves <code>transcript.csv</code> in its folder. Drop that file below.</li>
 					</ol>
 					<p class="text-sm mt-3"><a class="link" href="/guide" target="_blank" rel="noopener">See these steps for your app</a></p>
 
-					<h4 class="font-semibold mt-5">From a file</h4>
-					<p class="text-sm mt-1 mb-2">
-						A <code>.csv</code> from the prompt, or a Claude Code <code>.jsonl</code> log. If that session used agents, add the folder of the same name.
-					</p>
-					{@render dropzone('Drag & drop files here', 'or click to browse')}
+					<div class="mt-4 mb-2 rounded-lg border p-3 text-sm">
+						<strong>Using Claude Code?</strong> Skip the prompt and drop the session's <code>.jsonl</code> log instead, plus the folder of the same
+						name if it used agents. It is exact and has real times. Logs are in <code>~/.claude/projects</code>.
+					</div>
+					{@render dropzone('Drag & drop a file here', 'or click to browse')}
 				{:else}
 					{@render dropzone('Drag & drop a transcript or video', 'or click to browse')}
 					<button class="btn btn-outline btn-block mt-3" onclick={() => onopenPasteModal?.()}>Paste text instead</button>

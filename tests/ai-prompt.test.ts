@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_TRANSCRIPT_PROMPT, AI_TRANSCRIPT_PROMPT, parsePastedCsv } from '../src/lib/core/ai-prompt';
+import { AI_TRANSCRIPT_PROMPT, parsePastedCsv } from '../src/lib/core/ai-prompt';
 import { parseCSVRows } from '../src/lib/core/csv-txt-parser';
 
 const header = AI_TRANSCRIPT_PROMPT.split('\n').find((line) => line.startsWith('te_source_kind,'))!;
@@ -76,10 +76,9 @@ describe('a reply to the any-provider prompt', () => {
 		]);
 	});
 
-	it('asks chat apps for a code block and coding agents for a file, never both', () => {
-		expect(AI_TRANSCRIPT_PROMPT).toContain('four backticks');
-		expect(AGENT_TRANSCRIPT_PROMPT).toContain('transcript.csv');
-		expect(AGENT_TRANSCRIPT_PROMPT).not.toContain('code block');
+	it('is one prompt that sends coding agents to a file and chat apps to a code block', () => {
+		expect(AI_TRANSCRIPT_PROMPT).toMatch(/coding agent[^.]*transcript\.csv/);
+		expect(AI_TRANSCRIPT_PROMPT).toMatch(/In a chat app, do not create a file[^.]*four backticks/);
 	});
 
 	it('leaves ordinary pasted dialogue to the text parser', () => {
