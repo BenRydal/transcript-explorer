@@ -1400,7 +1400,9 @@
 						{/snippet}
 						{#snippet second()}
 							<div class="h-full">
-								<TranscriptEditor oncreateTranscript={createTranscript} />
+								{#if $EditorStore.config.isVisible}
+									<TranscriptEditor oncreateTranscript={createTranscript} />
+								{/if}
 							</div>
 						{/snippet}
 					</SplitPane>

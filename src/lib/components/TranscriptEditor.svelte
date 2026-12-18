@@ -506,7 +506,7 @@
 			{/if}
 			<div class="turns-list">
 				{#each displayedTurns as turn (turn.turnNumber)}
-					<div id="turn-{turn.turnNumber}">
+					<div id="turn-{turn.turnNumber}" class="turn-slot">
 						<TranscriptEditorRow
 							{turn}
 							speakerColor={getSpeakerColor(turn.speaker)}
@@ -552,6 +552,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
+	}
+
+	.turn-slot {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 4.5rem;
 	}
 
 	.empty-state {
