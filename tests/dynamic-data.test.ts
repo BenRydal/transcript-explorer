@@ -87,6 +87,20 @@ describe('renaming a speaker', () => {
 	});
 });
 
+describe('word journey', () => {
+	it('is worked out once per search, and again when a speaker is hidden', () => {
+		const data = load([
+			['Ada', 'the tide rises', 'user'],
+			['Ben', 'the tide falls', 'user']
+		]);
+		const first = data.getWordJourney('tide');
+		expect(first.occurrences.map((found) => found.speaker)).toEqual(['ADA', 'BEN']);
+		expect(data.getWordJourney('tide')).toBe(first);
+		UserStore.update((users) => users.map((user) => (user.name === 'BEN' ? { ...user, enabled: false } : user)));
+		expect(data.getWordJourney('tide').occurrences.map((found) => found.speaker)).toEqual(['ADA']);
+	});
+});
+
 describe('speaker sort order', () => {
 	let data: DynamicData;
 	beforeEach(() => {

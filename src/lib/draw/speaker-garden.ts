@@ -33,6 +33,8 @@ interface SpeakerMetrics {
 	scaledWordArea: number;
 }
 
+const turnCounts = new WeakMap<DataPoint[], number>();
+
 export class SpeakerGarden {
 	ctx: DrawContext;
 	largestNumOfWordsByASpeaker: number;
@@ -194,7 +196,9 @@ export class SpeakerGarden {
 	}
 
 	calculateNumOfTurns(objects: DataPoint[]): number {
-		return new Set(objects.map((obj) => obj.turnNumber)).size;
+		let turns = turnCounts.get(objects);
+		if (turns === undefined) turnCounts.set(objects, (turns = new Set(objects.map((obj) => obj.turnNumber)).size));
+		return turns;
 	}
 
 	drawSpeakerTooltip(speaker: string, numOfTurns: number, numOfWords: number, turnArray: DataPoint[], speakerColor: p5.Color): void {

@@ -928,9 +928,19 @@ export class DynamicData {
 		if (words.length === 0) return { word: searchWord, occurrences: [] };
 
 		const enabledSpeakers = this.getEnabledSpeakers();
-		const turnData = this.buildTurnData(words);
-
 		const normalizedSearch = normalizeWord(searchWord);
+		return derive(words, `wordJourney:${normalizedSearch}:${[...enabledSpeakers].join('\0')}`, () =>
+			this.computeWordJourney(searchWord, normalizedSearch, words, enabledSpeakers)
+		);
+	}
+
+	private computeWordJourney(
+		searchWord: string,
+		normalizedSearch: string,
+		words: DataPoint[],
+		enabledSpeakers: Set<string>
+	): { word: string; occurrences: WordOccurrence[] } {
+		const turnData = this.buildTurnData(words);
 		const occurrences: WordOccurrence[] = [];
 		const speakerFirstOccurrence = new Set<string>();
 		let isFirstOverall = true;

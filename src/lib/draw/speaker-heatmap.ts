@@ -5,6 +5,7 @@ import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { truncateMiddle } from './lane-layout';
+import { memo } from './viz-cache-registry';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
 import { DrawContext } from './draw-context';
@@ -66,7 +67,9 @@ export class SpeakerHeatmap {
 		if (speakers.length === 0) return { hoveredCell: null, hoveredSpeaker: null };
 
 		const searchTerm = this.ctx.config.wordToSearch ? normalizeWord(this.ctx.config.wordToSearch) : '';
-		const binnedData = this.binWords(words, numBins, speakers);
+		const { leftMarker, rightMarker } = this.ctx.timeline;
+		const binned = memo('heatmap', [words, numBins, speakers.join('\0'), leftMarker, rightMarker], () => this.binWords(words, numBins, speakers));
+		const binnedData = { ...binned };
 
 		// scaling to full transcript uses the module-memoized global max
 		if (!this.ctx.config.scaleToVisibleData) {

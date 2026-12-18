@@ -8,7 +8,7 @@ import { withDimming, getCrossHighlight, getDominantCodeColor, textHeights, type
 import { normalizeWord, toTitleCase, stripForDisplay } from '../core/string-utils';
 import { speakerLabel } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
-import { registerVizCacheReset } from './viz-cache-registry';
+import { memo } from './viz-cache-registry';
 
 const MAX_SAMPLE_TURNS = 4;
 const CONTEXT_WORDS_BEFORE = 4;
@@ -48,17 +48,6 @@ interface WordRainResult {
 	hoveredOccurrences: DataPoint[];
 	hoveredSpeaker: string | null;
 	hasOverflow: boolean;
-}
-
-const memos = new Map<string, { inputs: unknown[]; value: unknown }>();
-registerVizCacheReset(() => memos.clear());
-
-function memo<T>(slot: string, inputs: unknown[], compute: () => T): T {
-	const saved = memos.get(slot);
-	if (saved && saved.inputs.length === inputs.length && saved.inputs.every((input, i) => input === inputs[i])) return saved.value as T;
-	const value = compute();
-	memos.set(slot, { inputs, value });
-	return value;
 }
 
 const EMPTY_RAIN_RESULT: WordRainResult = { hoveredOccurrences: [], hoveredSpeaker: null, hasOverflow: false };
