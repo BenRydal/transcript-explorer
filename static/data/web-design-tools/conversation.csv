@@ -1553,7 +1553,7 @@ ai,Tool:AskUserQuestion,"[AskUserQuestion] {""questions"": [{""question"": ""Whi
 ai,Tool:AskUserQuestion,"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.
 
 Note: The user's next message may contain a correction or preference. Pay close attention — if they explain what went wrong or how they'd prefer you to work, consider saving that to memory for future sessions.",900.594,901.094,tool_result,tool,AskUserQuestion,,,,,3fcc3911-3358-407f-94d9-651f73182685,toolu_013vhfZm5gHZJs8rpzA5Kx1m,c69e7b20-f8b7-40f0-80b1-7632a7989267,error,900.994,900.594,894.122,marker,
-ai,Claude,No response requested.,901.094,902.594,message,assistant,,,,<synthetic>,,a6ef9231-606d-4663-b8a5-acb78ad01422,,1c70863e-9bb5-46d6-bc54-f53db9288979,text,902.494,901.094,901.094,estimated,
+ai,System,No response requested.,901.094,902.594,message,system,,,,<synthetic>,,a6ef9231-606d-4663-b8a5-acb78ad01422,,1c70863e-9bb5-46d6-bc54-f53db9288979,text,902.494,901.094,901.094,estimated,
 ai,User,"ok build me a new version of the site so i can compare that blends 1 and 2 and berings in the transparancy charter and focus on ethics to make it distinct. Before you begin, anything we should discuss or consider? Ask me any questions you need",973.922,997.422,message,user,,,,,,fe1e62fa-197e-4cce-b99a-26f4d202bef2,,a6ef9231-606d-4663-b8a5-acb78ad01422,text,997.322,973.922,902.594,estimated,composed
 ai,Claude,"Good instinct to align first. A few things worth flagging before I build, then a handful of questions.
 

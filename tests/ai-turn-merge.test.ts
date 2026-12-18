@@ -23,7 +23,7 @@ function turnsOf(id: string, mode: AiTurnGrouping) {
 }
 
 function countEvents(id: string, types: string[]): number {
-	return rowsOf(id).filter((r) => types.includes(String(r['event_type'] ?? ''))).length;
+	return rowsOf(id).filter((r) => r['content'] && types.includes(String(r['event_type'] ?? ''))).length;
 }
 
 function entry(speaker: string, eventType: string, toolName: string, toolUseId = '', content = 'x'): AiTurnEntry {
