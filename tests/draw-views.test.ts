@@ -24,13 +24,15 @@ function canvas(config: Record<string, unknown>, sourceKind = 'ai', mouseOver = 
 		overCircle: () => false
 	};
 	const sk = new Proxy({ drawingContext: {}, TWO_PI: Math.PI * 2, mouseX: -1, mouseY: -1 } as Record<string, unknown>, {
-		get: (target, name: string) =>
+		get: (target, name: string, self) =>
 			name in target
 				? target[name]
-				: (...args: never[]) => {
-						calls.push([name, ...args]);
-						return answers[name]?.(...args) ?? 0;
-					}
+				: name === 'createGraphics'
+					? () => self
+					: (...args: never[]) => {
+							calls.push([name, ...args]);
+							return answers[name]?.(...args) ?? 0;
+						}
 	});
 	const users = PEOPLE.map((name) => ({ name, role: ROLES[name], enabled: name !== 'Tool:Read', color: '#0072B2' }));
 	const ctx = {

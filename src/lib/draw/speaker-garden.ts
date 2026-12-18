@@ -14,8 +14,9 @@ import { showTooltip } from '../../stores/tooltipStore';
 import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import { normalizeWord } from '../core/string-utils';
-import { withDimming, getCrossHighlight, getDominantCodeColor } from './draw-utils';
-import { CANVAS_SPACING } from '../constants/ui';
+import { withDimming, getCrossHighlight, getDominantCodeColor, type CrossHighlight } from './draw-utils';
+import { memo } from './viz-cache-registry';
+import { CANVAS_FONT_FAMILY, CANVAS_SPACING } from '../constants/ui';
 import { drawFlower } from './flower-drawing';
 import { DrawContext } from './draw-context';
 import { flowerRadius, stemFraction, MIN_FLOWER_RADIUS } from './garden-scaling';
@@ -33,7 +34,27 @@ interface SpeakerMetrics {
 	scaledWordArea: number;
 }
 
+interface FlowerSpot {
+	x: number;
+	y: number;
+	area: number;
+	speaker: string;
+	metrics: SpeakerMetrics;
+	words: DataPoint[];
+	color: p5.Color;
+}
+
 const turnCounts = new WeakMap<DataPoint[], number>();
+
+let picture: { layer: p5.Graphics; owner: p5; width: number; height: number } | null = null;
+
+function pictureFor(sk: p5): p5.Graphics {
+	if (picture?.owner === sk && picture.width === sk.width && picture.height === sk.height) return picture.layer;
+	if (picture?.owner === sk) picture.layer.remove();
+	picture = { layer: sk.createGraphics(sk.width, sk.height), owner: sk, width: sk.width, height: sk.height };
+	picture.layer.textFont(CANVAS_FONT_FAMILY);
+	return picture.layer;
+}
 
 export class SpeakerGarden {
 	ctx: DrawContext;
@@ -52,6 +73,7 @@ export class SpeakerGarden {
 	private showLabels: boolean;
 	private labelStrip: number;
 	private labelSize: number;
+	private spots: FlowerSpot[] = [];
 
 	constructor(ctx: DrawContext, pos: Bounds) {
 		this.ctx = ctx;
@@ -89,7 +111,43 @@ export class SpeakerGarden {
 		}
 
 		const crossHighlight = getCrossHighlight(this.ctx.sk, this.bounds, this.ctx.config.dashboardToggle, this.ctx.hover);
+		const screen = this.ctx;
+		const layer = pictureFor(screen.sk);
+		const { scaleToVisibleData, speakerGardenLabels, codeColorMode } = screen.config;
+		const inputs = [
+			layer,
+			sortedAnimationWordArray,
+			screen.users,
+			screen.transcript,
+			searchTerm,
+			...Object.values(this.bounds),
+			scaleToVisibleData,
+			speakerGardenLabels,
+			codeColorMode && [...screen.codeColorMap].join(),
+			screen.theme.fg,
+			crossHighlight.speaker,
+			crossHighlight.turns?.join(),
+			globalThis.document?.fonts?.status
+		];
+		const spots = memo('garden', inputs, () => {
+			layer.clear();
+			this.ctx = { ...screen, sk: layer as unknown as DrawContext['sk'] };
+			this.paintFlowers(sortedAnimationWordArray, searchTerm, crossHighlight);
+			this.ctx = screen;
+			return this.spots;
+		});
 
+		screen.sk.image(layer, 0, 0);
+		for (const spot of spots) {
+			if (!screen.sk.overCircle(spot.x, spot.y, spot.area)) continue;
+			this.hoveredSpeaker = spot.speaker;
+			this.drawSpeakerTooltip(spot.speaker, spot.metrics.numOfTurns, spot.metrics.numOfWords, spot.words, spot.color);
+		}
+		return { hoveredSpeaker: this.hoveredSpeaker };
+	}
+
+	private paintFlowers(sortedAnimationWordArray: Record<string, DataPoint[]>, searchTerm: string | undefined, crossHighlight: CrossHighlight): void {
+		this.spots = [];
 		this.drawFlowerGuideLines();
 
 		for (const key in sortedAnimationWordArray) {
@@ -114,8 +172,6 @@ export class SpeakerGarden {
 			}
 			this.xPosCurCircle += this.maxCircleRadius;
 		}
-
-		return { hoveredSpeaker: this.hoveredSpeaker };
 	}
 
 	drawViz(tempTurnArray: DataPoint[]): void {
@@ -138,7 +194,7 @@ export class SpeakerGarden {
 	}
 
 	drawFlowerVisualization(color: p5.Color, metrics: SpeakerMetrics, tempTurnArray: DataPoint[]): void {
-		const { scaledWordArea, numOfTurns, numOfWords } = metrics;
+		const { scaledWordArea, numOfTurns } = metrics;
 		const speaker = tempTurnArray[0]?.speaker || '';
 		const top = this.yPosTop + this.maxFlowerRadius;
 		const fraction = stemFraction(numOfTurns, this.largestNumOfTurnsByASpeaker, this.isAi);
@@ -154,10 +210,7 @@ export class SpeakerGarden {
 
 		if (this.showLabels) this.drawSpeakerLabel(speaker);
 
-		if (this.ctx.sk.overCircle(this.xPosCurCircle, yPos, scaledWordArea)) {
-			this.hoveredSpeaker = speaker;
-			this.drawSpeakerTooltip(speaker, numOfTurns, numOfWords, tempTurnArray, color);
-		}
+		this.spots.push({ x: this.xPosCurCircle, y: yPos, area: scaledWordArea, speaker, metrics, words: tempTurnArray, color });
 	}
 
 	drawSpeakerLabel(speaker: string): void {
