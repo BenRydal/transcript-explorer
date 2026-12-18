@@ -7,13 +7,12 @@
 	import { initThemeSystem } from '$lib/ui/theme';
 
 	let { data } = $props();
-	const { app, method } = $derived(data);
+	const { app } = $derived(data);
 	let copiedOn = $state('');
-	const page = $derived(`${app.id}/${method.id}`);
 
 	async function copyText(text: string) {
 		await navigator.clipboard.writeText(text);
-		copiedOn = page;
+		copiedOn = app.id;
 	}
 
 	onMount(initThemeSystem);
@@ -45,24 +44,12 @@
 	</nav>
 
 	<main>
-		{#key page}
+		{#key app.id}
 			<article in:fade={{ duration: 160 }}>
 				<h1>{app.name}</h1>
 
-				{#if app.methods.length > 1}
-					<div class="methods">
-						{#each app.methods as option (option.id)}
-							<a
-								href={option === app.methods[0] ? `/guide/${app.id}` : `/guide/${app.id}/${option.id}`}
-								aria-current={option.id === method.id ? 'true' : undefined}>{option.label}</a
-							>
-						{/each}
-					</div>
-				{/if}
-				{#if method.summary}<p class="summary">{method.summary}</p>{/if}
-
 				<ol>
-					{#each method.steps as step}
+					{#each app.steps as step}
 						<li>
 							<h2>{step.title}</h2>
 							{#if step.clicks}<p class="clicks">{step.clicks.join(' › ')}</p>{/if}
@@ -70,7 +57,7 @@
 							{#if step.copy}
 								{@const { label, text } = step.copy}
 								<button type="button" onclick={() => copyText(text)}>
-									{#if copiedOn === page}<Check size={16} aria-hidden="true" /> Copied{:else}<Copy size={16} aria-hidden="true" /> {label}{/if}
+									{#if copiedOn === app.id}<Check size={16} aria-hidden="true" /> Copied{:else}<Copy size={16} aria-hidden="true" /> {label}{/if}
 								</button>
 							{/if}
 							{#if step.link}
@@ -100,16 +87,12 @@
 
 				<footer>
 					<h2>Good to know</h2>
-					{#if method.id !== 'all'}
-						{#each app.tips as tip}<p>{tip}</p>{/each}
-						{#if app.id !== 'claude-code'}
-							<p>The AI retypes the chat, so compare it with the original before you use it in research.</p>
-						{/if}
-					{:else}
-						<p>Work and school accounts may not allow this.</p>
+					{#each app.tips as tip}<p>{tip}</p>{/each}
+					{#if app.id !== 'claude-code'}
+						<p>The AI retypes the chat, so compare it with the original before you use it in research.</p>
 					{/if}
 					<p>Transcripts stay in your browser. Take out names before you share one.</p>
-					{#if method.help}<p><a href={method.help} target="_blank" rel="noopener noreferrer">Official {app.name} instructions</a></p>{/if}
+					{#if app.help}<p><a href={app.help} target="_blank" rel="noopener noreferrer">Official {app.name} instructions</a></p>{/if}
 				</footer>
 			</article>
 		{/key}
@@ -193,34 +176,6 @@
 		font-size: 18px;
 		font-weight: 600;
 		line-height: 1.4;
-	}
-
-	.methods {
-		display: flex;
-		gap: var(--te-sp-5);
-		margin-top: var(--te-sp-4);
-		border-bottom: 1px solid var(--te-border-muted);
-	}
-
-	.methods a {
-		margin-bottom: -1px;
-		padding-block: var(--te-sp-2);
-		font-size: 15px;
-		color: var(--te-fg-muted);
-		border-bottom: 2px solid transparent;
-	}
-
-	.methods a:hover,
-	.methods a[aria-current] {
-		color: var(--te-fg);
-	}
-
-	.methods a[aria-current] {
-		border-color: var(--te-fg);
-	}
-
-	.summary {
-		margin-top: var(--te-sp-4);
 	}
 
 	ol {

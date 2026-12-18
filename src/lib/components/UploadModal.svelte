@@ -384,9 +384,11 @@
 							Copy this prompt and send it at the end of your chat.
 							<button class="btn btn-sm btn-primary mt-2 block" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
 						</li>
-						<li>Copy the whole reply with the copy button under it.</li>
 						<li>
-							Paste the reply here.
+							Copy the whole reply with the copy button under it. If a long chat stops partway, send <strong>continue</strong> and copy each part.
+						</li>
+						<li>
+							Paste the reply here, one part after another if there are several.
 							<button class="btn btn-sm btn-outline mt-2 block" onclick={() => onopenPasteModal?.()}>Paste reply</button>
 						</li>
 					</ol>
