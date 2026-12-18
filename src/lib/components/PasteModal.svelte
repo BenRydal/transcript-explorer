@@ -8,21 +8,43 @@
 		type ParseResult,
 		type DetectedFormat
 	} from '$lib/core/text-parser';
+	import { parsePastedCsv } from '$lib/core/ai-prompt';
+	import { parseCSVRows } from '$lib/core/csv-txt-parser';
+	import AppSettingsStore from '../../stores/appSettingsStore';
 	import { toTitleCase } from '$lib/core/string-utils';
 	import { formatTimeAuto } from '$lib/core/time-utils';
 	import { trapFocus } from '$lib/a11y/focus-trap';
+	import type { ImportKind } from '$lib/ui/import-kind';
+	import ImportKindFlag from './ImportKindFlag.svelte';
 
 	interface Props {
 		isOpen: boolean;
-		onimport?: (result: ParseResult) => void;
+		kind: ImportKind | null;
+		onimport?: (result: ParseResult, rows: Record<string, unknown>[] | null) => void;
 	}
 
-	let { isOpen = $bindable(false), onimport }: Props = $props();
+	let { isOpen = $bindable(false), kind, onimport }: Props = $props();
+
+	const AI_PLACEHOLDER = 'Paste the whole reply here, including the text around the code block.';
+	const TALK_PLACEHOLDER = `Paste your transcript here...
+
+CSV with speaker and content columns, or (: or TAB as separator):
+  Alice: Hello
+  Alice[TAB]Hello
+
+With timestamps:
+  [0:01:23] Alice: Hello
+  [0:01:23] Hello (no speaker)
+  [12:34 PM] Alice: Hello (chat logs)
+  0:01:23[TAB]Alice[TAB]Hello (Zoom)
+  Alice:[TAB]0:01:23[TAB]Hello`;
 
 	let inputText = $state('');
 	let selectedFormat: DetectedFormat | 'auto' = $state('auto');
 	let mergeSameSpeaker = $state(false);
-	let parseResult: ParseResult | null = $state(null);
+	let parseResult: ParseResult | null = $state.raw(null);
+	let csvRows: Record<string, unknown>[] | null = $state.raw(null);
+	let cutOff = $state(false);
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 	let textareaRef: HTMLTextAreaElement | undefined = $state();
 	let dialogEl: HTMLDivElement | null = $state(null);
@@ -56,9 +78,17 @@
 	function doParse() {
 		if (!inputText.trim()) {
 			parseResult = null;
+			csvRows = null;
+			cutOff = false;
 		} else {
 			const forceFormat = selectedFormat === 'auto' ? undefined : selectedFormat;
-			let result = parseTranscriptText(inputText, forceFormat);
+			const csv = forceFormat ? null : parsePastedCsv(inputText);
+			csvRows = csv?.rows ?? null;
+			cutOff = csv?.cutOff ?? false;
+			const { speechRateWordsPerSecond, timingLens, aiTurnGrouping } = $AppSettingsStore;
+			let result = csvRows
+				? parseCSVRows(csvRows, speechRateWordsPerSecond, timingLens, aiTurnGrouping)
+				: parseTranscriptText(inputText, forceFormat);
 			if (mergeSameSpeaker) result = mergeSameSpeakerTurns(result);
 			parseResult = result;
 		}
@@ -99,7 +129,7 @@
 
 	function handleImport() {
 		if (parseResult?.turns.length) {
-			onimport?.(parseResult);
+			onimport?.(parseResult, mergeSameSpeaker ? null : csvRows);
 			close();
 		}
 	}
@@ -127,7 +157,7 @@
 			aria-labelledby="paste-modal-title"
 		>
 			<div class="flex justify-between mb-4">
-				<h3 id="paste-modal-title" class="font-bold text-lg">Paste Transcript Text</h3>
+				<h3 id="paste-modal-title" class="font-bold text-lg">{kind === 'ai' ? "Paste the AI's reply" : 'Paste transcript text'}</h3>
 				<button class="btn btn-circle btn-sm" onclick={close} aria-label="Close">
 					<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -139,18 +169,7 @@
 				<textarea
 					bind:this={textareaRef}
 					class="textarea textarea-bordered w-full h-52 font-mono text-sm"
-					placeholder="Paste your transcript here...
-
-Supported formats (: or TAB as separator):
-  Alice: Hello
-  Alice[TAB]Hello
-
-With timestamps:
-  [0:01:23] Alice: Hello
-  [0:01:23] Hello (no speaker)
-  [12:34 PM] Alice: Hello (chat logs)
-  0:01:23[TAB]Alice[TAB]Hello (Zoom)
-  Alice:[TAB]0:01:23[TAB]Hello"
+					placeholder={kind === 'ai' ? AI_PLACEHOLDER : TALK_PLACEHOLDER}
 					bind:value={inputText}
 				></textarea>
 			</div>
@@ -176,7 +195,7 @@ With timestamps:
 					<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
 						<span>
 							<span class="font-medium">Detected:</span>
-							{getFormatDescription(parseResult.detectedFormat)}
+							{csvRows ? 'CSV' : getFormatDescription(parseResult.detectedFormat)}
 						</span>
 						<span>
 							<span class="font-medium">Speakers:</span>
@@ -190,6 +209,18 @@ With timestamps:
 							<span class="badge badge-sm badge-success">Has timestamps</span>
 						{/if}
 					</div>
+				</div>
+			{/if}
+
+			{#if parseResult?.turns.length}
+				<ImportKindFlag rows={csvRows ?? []} chosen={kind} />
+			{/if}
+
+			{#if parseResult && cutOff}
+				<div class="mt-3 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg flex-shrink-0" role="alert">
+					<p class="text-sm">
+						The last turn looks cut off. Copy the whole reply with the copy button under it, not the one on the code block, and paste it again.
+					</p>
 				</div>
 			{/if}
 

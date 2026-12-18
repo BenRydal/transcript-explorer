@@ -5,7 +5,8 @@
 	import { parseTooltipMarkup, type TooltipNode } from '../core/tooltip-markup';
 
 	const EDGE_PADDING = 20;
-	const MAX_PREVIEW_WORDS = 100;
+	const MAX_PREVIEW_WORDS = 400;
+	const MAX_HEIGHT = 420;
 
 	// Truncate long plain-text content; HTML-structured content is already
 	// truncated by the visualization so we leave it alone.
@@ -19,14 +20,16 @@
 	// Gap in px between the mouse pointer and the nearest edge of the tooltip.
 	const POINTER_GAP = 20;
 
-	let displayContent = $derived(parseTooltipMarkup(formatContent($TooltipStore.content)));
+	let visible = $derived($TooltipStore.visible);
+	let content = $derived($TooltipStore.content);
+	let displayContent = $derived(parseTooltipMarkup(formatContent(content)));
 
 	// Get the p5 container for positioning relative to it
 	let containerRect: DOMRect | null = $state(null);
 	let tooltipEl: HTMLDivElement | undefined = $state();
 
 	$effect(() => {
-		if ($TooltipStore.visible) {
+		if (visible) {
 			containerRect = getP5ContainerRect();
 		}
 	});
@@ -53,24 +56,51 @@
 	let maxHeight = $derived.by(() => {
 		const rect = containerRect;
 		if (!rect) return 0;
-		return rect.height - 2 * EDGE_PADDING;
+		return Math.min(MAX_HEIGHT, rect.height - 2 * EDGE_PADDING);
+	});
+
+	let contentEl: HTMLDivElement | undefined = $state();
+	let hiddenBelow = $state(false);
+
+	function updateHiddenBelow() {
+		hiddenBelow = !!contentEl && contentEl.scrollHeight - contentEl.clientHeight - contentEl.scrollTop > 2;
+	}
+
+	$effect(() => {
+		void displayContent;
+		if (contentEl) contentEl.scrollTop = 0;
+		tick().then(updateHiddenBelow);
+	});
+
+	function scrollTooltip(event: WheelEvent) {
+		if (!contentEl || contentEl.scrollHeight <= contentEl.clientHeight) return;
+		event.preventDefault();
+		contentEl.scrollTop += event.deltaY;
+		updateHiddenBelow();
+	}
+
+	$effect(() => {
+		if (!visible) return;
+		const canvasArea = tooltipEl?.parentElement;
+		canvasArea?.addEventListener('wheel', scrollTooltip, { passive: false });
+		return () => canvasArea?.removeEventListener('wheel', scrollTooltip);
 	});
 
 	// Re-hide (and re-measure) whenever the tooltip is dismissed.
 	$effect(() => {
-		if (!$TooltipStore.visible) measured = false;
+		if (!visible) measured = false;
 	});
 
 	// Measure the actual rendered tooltip, then clamp it fully on-screen on both
 	// axes. Depends on x/y/content + containerRect so it recomputes as the pointer
 	// moves or the content changes.
 	$effect(() => {
-		if (!$TooltipStore.visible || !containerRect) return;
+		if (!visible || !containerRect) return;
 		const { x, y, position } = $TooltipStore;
 		const rect = containerRect;
 
 		tick().then(() => {
-			if (!tooltipEl || !$TooltipStore.visible) return;
+			if (!tooltipEl || !visible) return;
 
 			const cw = rect.width;
 			const ch = rect.height;
@@ -113,11 +143,16 @@
 	{/each}
 {/snippet}
 
-{#if $TooltipStore.visible}
+{#if visible}
 	<div class="canvas-tooltip" style={containerStyle} bind:this={tooltipEl}>
-		<div class="tooltip-content" style="border-color: {$TooltipStore.speakerColor}; max-height: {maxHeight ? `${maxHeight}px` : 'none'}">
+		<div
+			class="tooltip-content"
+			bind:this={contentEl}
+			style="border-color: {$TooltipStore.speakerColor}; max-height: {maxHeight ? `${maxHeight}px` : 'none'}"
+		>
 			<p style="color: {$TooltipStore.speakerColor}">{@render nodes(displayContent)}</p>
 		</div>
+		{#if hiddenBelow}<span class="tooltip-more">Scroll for more</span>{/if}
 		<div
 			class="tooltip-arrow"
 			class:arrow-up={arrowSide === 'below'}
@@ -156,6 +191,17 @@
 		line-height: 1.4;
 		word-wrap: break-word;
 		white-space: pre-wrap;
+	}
+
+	.tooltip-more {
+		position: absolute;
+		right: 10px;
+		bottom: 8px;
+		padding: 2px 8px;
+		border-radius: var(--te-radius-pill);
+		background: var(--te-fg);
+		color: var(--te-bg);
+		font-size: var(--te-font-small);
 	}
 
 	.tooltip-arrow {

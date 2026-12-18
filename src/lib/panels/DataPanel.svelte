@@ -2,42 +2,39 @@
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
 	import { toTitleCase } from '$lib/core/string-utils';
-	import { CloudUpload, ClipboardPaste, FilePlus, ChevronRight } from '@lucide/svelte';
+	import { BookOpen, FilePlus, ChevronRight } from '@lucide/svelte';
+	import ImportChoice from '$lib/components/ImportChoice.svelte';
+	import type { ImportKind } from '$lib/ui/import-kind';
+	import { speakerLabel } from '$lib/speakers/speaker-labels';
 	import { EXAMPLES } from '$lib/ui/examples';
 
 	interface Props {
-		onOpenUpload?: () => void;
-		onOpenPaste?: () => void;
+		onImport?: (kind: ImportKind) => void;
 		onCreateNew?: () => void;
 		onLoadExample?: (exampleId: string) => void;
 		selectedExample?: string;
 	}
 
-	let { onOpenUpload, onOpenPaste, onCreateNew, onLoadExample, selectedExample = '' }: Props = $props();
+	let { onImport, onCreateNew, onLoadExample, selectedExample = '' }: Props = $props();
 
 	let showStats = $state(false);
 	let hasTranscript = $derived($TranscriptStore.wordArray.length > 0);
 </script>
 
 <div class="data-panel">
-	<!-- Load transcript section  -  promoted from top nav. Upload / Paste /
-	     New are the primary actions. -->
 	<section class="data-panel__section">
-		<p class="data-panel__section-label">Load transcript</p>
-		<div class="data-panel__load-grid">
-			<button type="button" class="te-btn te-btn--primary data-panel__load-btn" data-data-panel-upload onclick={() => onOpenUpload?.()}>
-				<CloudUpload size={18} />
-				<span>Upload file</span>
-			</button>
-			<button type="button" class="te-btn data-panel__load-btn" onclick={() => onOpenPaste?.()}>
-				<ClipboardPaste size={18} />
-				<span>Paste text</span>
-			</button>
-			<button type="button" class="te-btn data-panel__load-btn" onclick={() => onCreateNew?.()}>
-				<FilePlus size={18} />
-				<span>New transcript</span>
-			</button>
+		<p class="data-panel__section-label">Load your transcript</p>
+		<div data-data-panel-upload>
+			<ImportChoice compact onchoose={(kind) => onImport?.(kind)} />
 		</div>
+		<a class="data-panel__guide" href="/guide" target="_blank" rel="noopener">
+			<BookOpen size={15} aria-hidden="true" />
+			<span>How to export an AI chat</span>
+		</a>
+		<button type="button" class="te-btn data-panel__load-btn" onclick={() => onCreateNew?.()}>
+			<FilePlus size={18} />
+			<span>Start a blank transcript</span>
+		</button>
 	</section>
 
 	<!-- Example datasets  -  promoted to a standalone, always-visible section
@@ -114,10 +111,11 @@
 					<p class="data-panel__empty">No speakers loaded.</p>
 				{:else}
 					{#each $UserStore as user}
+						{@const name = toTitleCase(speakerLabel($UserStore, user.name).text)}
 						<details class="data-panel__speaker">
 							<summary class="data-panel__speaker-summary">
 								<span class="data-panel__swatch" style="background-color: {user.color};" aria-hidden="true"></span>
-								<span class="data-panel__speaker-name" title={toTitleCase(user.name)}>{toTitleCase(user.name)}</span>
+								<span class="data-panel__speaker-name" title={name}>{name}</span>
 							</summary>
 							<div class="data-panel__speaker-body">
 								<p>
@@ -194,17 +192,23 @@
 		margin: 0;
 	}
 
-	.data-panel__load-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 6px;
-	}
-
 	.data-panel__load-btn {
 		justify-content: flex-start;
 		width: 100%;
 		min-height: 40px;
 		padding: var(--te-sp-2) var(--te-sp-3);
+	}
+
+	.data-panel__guide {
+		display: flex;
+		align-items: center;
+		gap: var(--te-sp-2);
+		font-size: var(--te-font-body);
+		color: var(--te-accent);
+	}
+
+	.data-panel__guide:hover {
+		text-decoration: underline;
 	}
 
 	.data-panel__hint {

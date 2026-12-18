@@ -14,9 +14,11 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { withDimming, getCrossHighlight, getDominantCodeColor } from './draw-utils';
+import { withDimming, formatTurnPreviewLines, TOOLTIP_MAX_TURNS, getCrossHighlight, getDominantCodeColor } from './draw-utils';
+import { speakerHeading, speakerLabel, speakerLabels } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { pickTextColor } from './draw-theme';
+import { fitLabel } from './lane-layout';
 
 const MIN_NODE_RADIUS_RATIO = 0.04;
 const MAX_NODE_RADIUS_RATIO = 0.12;
@@ -26,6 +28,7 @@ const ARROW_SIZE = 8;
 const SELF_LOOP_RADIUS_RATIO = 0.05;
 const SELF_LOOP_GAP = Math.PI / 3;
 const NODE_LABEL_RATIO = 0.025;
+const LABEL_GAP = 8;
 const EDGE_LABEL_RATIO = 0.02;
 const OVERLAY_OPACITY = 180;
 const EDGE_HIT_TOLERANCE = 8;
@@ -40,6 +43,7 @@ export interface NetworkData {
 	speakerStats: Map<string, { wordCount: number; turnCount: number; turnStartPoints: DataPoint[] }>;
 	/** Turn numbers containing the search word (null when no search is active) */
 	searchMatchingTurns: Set<number> | null;
+	turnText: (turnNumber: number) => string;
 	/** Word count per turn number, used to recompute edge wordCount after search filtering */
 	turnWordCounts: Map<number, number>;
 	/**
@@ -54,6 +58,7 @@ interface NodeLayout {
 	x: number;
 	y: number;
 	radius: number;
+	angle: number;
 	user: User | undefined;
 	turnStartPoints: DataPoint[];
 }
@@ -197,7 +202,7 @@ export class TurnNetwork {
 			this.ctx.sk.fill(overlayColor);
 			this.ctx.sk.rect(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);
 			this.drawHighlighted(hovered, layout);
-			this.showTooltipFor(hovered, layout);
+			this.showTooltipFor(hovered, layout, data);
 		}
 
 		const edgeTurns = hovered?.type === 'edge' ? hovered.edge.turnStartPoints.flatMap((p) => [p.turnNumber - 1, p.turnNumber]) : null;
@@ -215,6 +220,8 @@ export class TurnNetwork {
 			return { nodes: [], nodeMap: new Map(), edges: [], maxWeight: 0, centerX, centerY };
 		}
 
+		const useAreaScaling = this.ctx.transcript.sourceKind === 'ai';
+
 		let maxWordCount = 0;
 		if (!this.ctx.config.scaleToVisibleData && this.fullTranscriptMaxWordCount > 0) {
 			maxWordCount = this.fullTranscriptMaxWordCount;
@@ -223,6 +230,12 @@ export class TurnNetwork {
 				if (stats.wordCount > maxWordCount) maxWordCount = stats.wordCount;
 			}
 		}
+
+		const scaleNodeRadius = (wordCount: number, max: number, min: number, cap: number) => {
+			if (max <= 0) return min;
+			const t = useAreaScaling ? Math.sqrt(wordCount / max) : wordCount / max;
+			return min + Math.min(1, Math.max(0, t)) * (cap - min);
+		};
 
 		const layoutRadius = this.minDim * LAYOUT_RADIUS_FACTOR;
 		const minNodeRadius = Math.max(15, this.minDim * MIN_NODE_RADIUS_RATIO);
@@ -238,7 +251,8 @@ export class TurnNetwork {
 				speaker,
 				x: speakers.length === 1 ? centerX : centerX + Math.cos(angle) * layoutRadius,
 				y: speakers.length === 1 ? centerY : centerY + Math.sin(angle) * layoutRadius,
-				radius: this.ctx.sk.map(stats.wordCount, 0, maxWordCount, minNodeRadius, maxNodeRadius, true),
+				radius: scaleNodeRadius(stats.wordCount, maxWordCount, minNodeRadius, maxNodeRadius),
+				angle,
 				user: this.ctx.userMap.get(speaker),
 				turnStartPoints: stats.turnStartPoints
 			};
@@ -314,6 +328,7 @@ export class TurnNetwork {
 			edges = filteredEdges;
 		}
 
+		nodes.sort((a, b) => b.radius - a.radius);
 		return { nodes, nodeMap, edges, maxWeight, centerX, centerY };
 	}
 
@@ -335,15 +350,15 @@ export class TurnNetwork {
 		this.ctx.sk.ellipse(node.x, node.y, node.radius * 2);
 
 		this.ctx.sk.noStroke();
-		// The label sits on top of a speaker-colored circle (alpha 200 when
-		// not highlighted, 255 when hovered). Pick a text color that has
-		// contrast against the node color so the speaker name is readable
-		// on both light and dark canvases. Using the base `color` (alpha-
-		// agnostic) is fine here  -  the underlying hue controls luminance.
-		this.ctx.sk.fill(pickTextColor(color, this.ctx.theme));
 		this.ctx.sk.textSize(Math.max(8, this.minDim * NODE_LABEL_RATIO));
 		this.ctx.sk.textAlign(this.ctx.sk.CENTER, this.ctx.sk.CENTER);
-		this.ctx.sk.text(this.truncateLabel(node.speaker, node.radius * 1.6), node.x, node.y);
+		const label = speakerLabel(this.ctx.users, node.speaker).text;
+		if (this.ctx.sk.textWidth(label) <= node.radius * 1.6) {
+			this.ctx.sk.fill(pickTextColor(color, this.ctx.theme));
+			this.ctx.sk.text(label, node.x, node.y);
+		} else {
+			this.drawLabelOutside(node, label);
+		}
 	}
 
 	private drawEdge(edge: EdgeLayout, layout: Layout, highlight: boolean): void {
@@ -467,11 +482,25 @@ export class TurnNetwork {
 		return this.ctx.sk.map(weight, 1, Math.max(maxWeight, 1), MIN_EDGE_WIDTH, MAX_EDGE_WIDTH, true);
 	}
 
-	private truncateLabel(text: string, maxWidth: number): string {
-		if (this.ctx.sk.textWidth(text) <= maxWidth) return text;
-		let t = text;
-		while (t.length > 0 && this.ctx.sk.textWidth(t + '..') > maxWidth) t = t.slice(0, -1);
-		return t.length > 0 ? t + '..' : '';
+	private drawLabelOutside(node: NodeLayout, label: string): void {
+		const sk = this.ctx.sk;
+		const dx = Math.cos(node.angle);
+		const distance = node.radius + LABEL_GAP;
+		const x = node.x + dx * distance;
+		const align = Math.abs(dx) < 0.1 ? sk.CENTER : dx > 0 ? sk.LEFT : sk.RIGHT;
+		const room = dx >= 0 ? this.bounds.x + this.bounds.width - x : x - this.bounds.x;
+		sk.textAlign(align, sk.CENTER);
+		sk.fill(this.ctx.theme.fg);
+		sk.text(fitLabel(sk, label, room), x, node.y + Math.sin(node.angle) * distance);
+	}
+
+	private turnPreviews(node: NodeLayout, data: NetworkData): string {
+		return formatTurnPreviewLines(
+			node.turnStartPoints
+				.slice(0, TOOLTIP_MAX_TURNS)
+				.map(({ turnNumber }) => ({ wordCount: data.turnWordCounts.get(turnNumber) ?? 0, content: data.turnText(turnNumber) })),
+			node.turnStartPoints.length
+		);
 	}
 
 	// --- Hover detection ---
@@ -483,7 +512,7 @@ export class TurnNetwork {
 		const mx = this.ctx.sk.mouseX;
 		const my = this.ctx.sk.mouseY;
 
-		for (const node of layout.nodes) {
+		for (const node of layout.nodes.toReversed()) {
 			const dx = mx - node.x;
 			const dy = my - node.y;
 			if (dx * dx + dy * dy <= node.radius * node.radius) {
@@ -526,7 +555,7 @@ export class TurnNetwork {
 
 	// --- Tooltips ---
 
-	private showTooltipFor(hovered: HoveredElement, layout: Layout): void {
+	private showTooltipFor(hovered: HoveredElement, layout: Layout, data: NetworkData): void {
 		const baseTooltipColor = this.ctx.userMap.get(hovered.speaker)?.color || DEFAULT_SPEAKER_COLOR;
 		const color = getDominantCodeColor(hovered.snippetPoints, baseTooltipColor, this.ctx.codeColorMap, this.ctx.config.codeColorMode);
 		let content: string;
@@ -547,21 +576,25 @@ export class TurnNetwork {
 				if (edge.to === hovered.speaker) received += w;
 			}
 			content =
-				`<b>${hovered.speaker}</b>\n` +
+				`${speakerHeading(this.ctx.users, hovered.speaker)}\n` +
 				`<span style="font-size: 0.85em; opacity: 0.7">` +
-				`Initiated ${plural(initiated)}  ·  Received ${plural(received)}</span>`;
+				(this.ctx.transcript.sourceKind === 'ai'
+					? `Called ${plural(initiated)}  ·  Returned ${plural(received)}</span>`
+					: `Initiated ${plural(initiated)}  ·  Received ${plural(received)}</span>`) +
+				`\n${this.turnPreviews(hovered.node, data)}`;
 		} else {
 			// Edge tooltip. In statistical mode, lead with the z-score and a
 			// plain-language label of what "significant" means here.
 			const edge = hovered.edge;
+			const route = speakerLabels(this.ctx.users, [edge.from, edge.to]).join(' → ');
 			if (statsMode) {
 				const dir = edge.adjRes >= 0 ? 'above chance' : 'below chance';
 				content =
-					`<b>${edge.from} → ${edge.to}</b>\n` +
+					`<b>${route}</b>\n` +
 					`<span style="font-size: 0.85em; opacity: 0.7">` +
 					`z = ${edge.adjRes.toFixed(2)} (${dir})  ·  ${plural(edge.count)}</span>`;
 			} else {
-				content = `<b>${edge.from} → ${edge.to}</b>\n` + `<span style="font-size: 0.85em; opacity: 0.7">${plural(edge.count)}</span>`;
+				content = `<b>${route}</b>\n` + `<span style="font-size: 0.85em; opacity: 0.7">${plural(edge.count)}</span>`;
 			}
 		}
 

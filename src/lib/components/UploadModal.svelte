@@ -5,9 +5,14 @@
 	import type { CSVPreview, CodePreview } from '../../models/csv-preview';
 	import type { TimingMode } from '../../models/transcript';
 	import { trapFocus } from '$lib/a11y/focus-trap';
+	import ImportChoice from './ImportChoice.svelte';
+	import ImportKindFlag from './ImportKindFlag.svelte';
+	import type { ImportKind } from '$lib/ui/import-kind';
+	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
 
 	interface Props {
 		isOpen?: boolean;
+		kind?: ImportKind | null;
 		isDraggingOver?: boolean;
 		pendingVideoFile?: File | null;
 		uploadedFiles?: Array<{ name: string; type: string; status: string; error?: string }>;
@@ -30,6 +35,7 @@
 
 	let {
 		isOpen = $bindable(false),
+		kind = $bindable(null),
 		isDraggingOver = false,
 		pendingVideoFile = null,
 		uploadedFiles = [],
@@ -59,6 +65,14 @@
 	function canImport(): boolean {
 		if (!csvPreview) return false;
 		return allRequiredMapped(csvPreview.columnMatches, csvPreview.columnOverrides);
+	}
+
+	let promptCopied = $state(false);
+
+	async function copyPrompt() {
+		await navigator.clipboard.writeText(AI_TRANSCRIPT_PROMPT);
+		promptCopied = true;
+		setTimeout(() => (promptCopied = false), 2000);
 	}
 
 	let youtubeUrl = $state('');
@@ -110,6 +124,33 @@
 	});
 </script>
 
+{#snippet dropzone(title: string, hint: string)}
+	<div
+		class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors {isDraggingOver
+			? 'border-primary bg-primary/10'
+			: 'border-gray-300 hover:border-gray-400'}"
+		ondrop={(e) => {
+			e.preventDefault();
+			ondrop?.(e);
+		}}
+		ondragover={(e) => {
+			e.preventDefault();
+			ondragover?.(e);
+		}}
+		ondragleave={() => ondragleave?.()}
+		onclick={() => onopenFileDialog?.()}
+		onkeydown={handleDropzoneKeydown}
+		role="button"
+		tabindex="0"
+	>
+		<div class="flex flex-col items-center gap-2">
+			<CloudUpload size={32} class="text-gray-400" />
+			<p class="font-medium">{title}</p>
+			<p class="text-sm text-gray-500">{hint}</p>
+		</div>
+	</div>
+{/snippet}
+
 {#if isOpen}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
@@ -146,6 +187,8 @@
 						<X size={20} aria-hidden="true" />
 					</button>
 				</div>
+
+				<ImportKindFlag rows={csvPreview.rawData} chosen={kind} />
 
 				<!-- Error banner (non-column errors only) -->
 				{#if csvPreview.error}
@@ -315,81 +358,76 @@
 					<button class="btn btn-primary" onclick={() => onconfirmCodeImport?.()} disabled={!!codePreview.error}>Import</button>
 				</div>
 			{:else}
-				<!-- Normal upload UI -->
-				<div class="flex justify-between mb-4">
-					<h3 id="upload-modal-title" class="font-bold text-lg">Upload Files</h3>
+				<div class="flex justify-between items-center mb-4">
+					<div class="flex items-center gap-2">
+						{#if kind}
+							<button class="btn btn-ghost btn-sm btn-square" onclick={() => (kind = null)} aria-label="Back">
+								<ArrowLeft size={18} aria-hidden="true" />
+							</button>
+						{/if}
+						<h3 id="upload-modal-title" class="font-bold text-lg">
+							{kind === 'ai' ? 'Import an AI conversation' : kind === 'talk' ? 'Import a transcript' : 'What are you importing?'}
+						</h3>
+					</div>
 					<button class="btn btn-circle btn-sm" onclick={() => (isOpen = false)} aria-label="Close">
 						<X size={20} aria-hidden="true" />
 					</button>
 				</div>
 
-				<!-- Drop zone -->
-				<div
-					class="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors {isDraggingOver
-						? 'border-primary bg-primary/10'
-						: 'border-gray-300 hover:border-gray-400'}"
-					ondrop={(e) => {
-						e.preventDefault();
-						ondrop?.(e);
-					}}
-					ondragover={(e) => {
-						e.preventDefault();
-						ondragover?.(e);
-					}}
-					ondragleave={() => ondragleave?.()}
-					onclick={() => onopenFileDialog?.()}
-					onkeydown={handleDropzoneKeydown}
-					role="button"
-					tabindex="0"
-				>
-					<div class="flex flex-col items-center gap-2">
-						<CloudUpload size={48} class="text-gray-400" />
-						<p class="font-medium">Drag & drop files here</p>
-						<p class="text-sm text-gray-500">or click to browse</p>
+				{#if kind === null}
+					<ImportChoice onchoose={(chosen) => (kind = chosen)} />
+					<div class="mt-4">{@render dropzone('Already have a file? Drop it here', 'or click to browse. The type is detected for you.')}</div>
+				{:else if kind === 'ai'}
+					<ol class="list-decimal pl-5 space-y-3 text-sm">
+						<li>
+							Copy this prompt and send it at the end of your conversation. It is the same for ChatGPT, Claude, Gemini and coding agents.
+							<button class="btn btn-sm btn-primary mt-2 block" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
+						</li>
+						<li>
+							<strong>In a chat app,</strong> it replies with text. Copy the whole reply with the copy button under it, then paste it here. If a long
+							chat stops partway, send <strong>continue</strong> and paste each part.
+							<button class="btn btn-sm btn-outline mt-2 block" onclick={() => onopenPasteModal?.()}>Paste reply</button>
+						</li>
+						<li><strong>A coding agent</strong> saves <code>transcript.csv</code> in its folder. Drop that file below.</li>
+					</ol>
+					<p class="text-sm mt-3"><a class="link" href="/guide" target="_blank" rel="noopener">See these steps for your app</a></p>
+
+					<div class="mt-4 mb-2 rounded-lg border p-3 text-sm">
+						<strong>Using Claude Code?</strong> Skip the prompt and drop the session's <code>.jsonl</code> log instead, plus the folder of the same
+						name if it used agents. It is exact and has real times. Logs are in <code>~/.claude/projects</code>.
 					</div>
-				</div>
+					{@render dropzone('Drag & drop a file here', 'or click to browse')}
+				{:else}
+					{@render dropzone('Drag & drop a transcript or video', 'or click to browse')}
+					<button class="btn btn-outline btn-block mt-3" onclick={() => onopenPasteModal?.()}>Paste text instead</button>
 
-				<!-- Supported formats -->
-				<div class="mt-4">
-					<p class="text-sm font-medium mb-2">Supported formats:</p>
-					<div class="flex flex-wrap gap-2">
-						<span class="badge badge-outline">.csv</span>
-						<span class="badge badge-outline">.txt</span>
-						<span class="badge badge-outline">.srt</span>
-						<span class="badge badge-outline">.vtt</span>
-						<span class="badge badge-outline">.mp4</span>
-					</div>
-					<p class="text-xs text-gray-500 mt-2">
-						CSV/TXT files should contain transcript data with speaker and content columns. SRT/VTT subtitle files are also supported. MP4 files will
-						be used as video overlay.
-					</p>
-				</div>
-
-				<!-- Paste text option -->
-				<div class="mt-4">
-					<div class="divider text-sm text-gray-500">or</div>
-					<button class="btn btn-outline btn-block" onclick={() => onopenPasteModal?.()}> Paste Transcript Text </button>
-					<p class="text-xs text-gray-500 mt-2 text-center">Paste text directly and we'll detect the format automatically</p>
-				</div>
-
-				<!-- YouTube URL input -->
-				<div class="mt-4">
-					<div class="divider text-sm text-gray-500">or</div>
-					<div class="flex gap-2">
+					<h4 class="font-semibold mt-5">Add a video from YouTube</h4>
+					<div class="flex gap-2 mt-2">
 						<input
 							type="text"
 							class="input input-bordered input-sm flex-1"
 							placeholder="Paste YouTube URL"
+							aria-label="YouTube URL"
 							bind:value={youtubeUrl}
 							oninput={() => (youtubeError = '')}
 							onkeydown={(e) => e.key === 'Enter' && handleYouTubeSubmit()}
 						/>
-						<button class="btn btn-sm btn-primary" onclick={handleYouTubeSubmit} disabled={!youtubeUrl.trim()}> Load </button>
+						<button class="btn btn-sm btn-primary" onclick={handleYouTubeSubmit} disabled={!youtubeUrl.trim()}>Load</button>
 					</div>
 					{#if youtubeError}
 						<p class="text-error text-xs mt-1">{youtubeError}</p>
 					{/if}
-				</div>
+
+					<details class="mt-5 text-sm">
+						<summary class="cursor-pointer font-medium">Accepted files</summary>
+						<ul class="list-disc pl-5 mt-2 space-y-1">
+							<li><code>.csv</code> with speaker and content columns, and start and end times if you have them</li>
+							<li><code>.txt</code> with one turn per line, such as <code>Teacher: Good morning</code></li>
+							<li><code>.srt</code> or <code>.vtt</code> subtitles</li>
+							<li><code>.mp4</code> video, to play beside the transcript or to transcribe here</li>
+						</ul>
+					</details>
+				{/if}
 
 				<!-- Auto-transcribe option -->
 				{#if pendingVideoFile}

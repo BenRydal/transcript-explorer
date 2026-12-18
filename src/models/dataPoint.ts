@@ -1,3 +1,5 @@
+export type TimingProvenance = 'measured' | 'estimated' | 'marker';
+
 export class DataPoint {
 	speaker: string;
 	turnNumber: number;
@@ -6,8 +8,9 @@ export class DataPoint {
 	word: string;
 	count: number;
 	codes: string[];
+	provenance?: TimingProvenance;
 
-	constructor(speaker: string, turnNumber: number, word: string, startTime: number, endTime: number) {
+	constructor(speaker: string, turnNumber: number, word: string, startTime: number, endTime: number, provenance?: TimingProvenance) {
 		this.speaker = speaker;
 		this.turnNumber = turnNumber;
 		this.startTime = startTime;
@@ -15,6 +18,7 @@ export class DataPoint {
 		this.word = word;
 		this.count = 1;
 		this.codes = [];
+		this.provenance = provenance;
 	}
 
 	/**
@@ -27,7 +31,8 @@ export class DataPoint {
 			overrides?.turnNumber ?? this.turnNumber,
 			overrides?.word ?? this.word,
 			overrides?.startTime ?? this.startTime,
-			overrides?.endTime ?? this.endTime
+			overrides?.endTime ?? this.endTime,
+			this.provenance
 		);
 		dp.count = this.count;
 		dp.codes = [...this.codes];

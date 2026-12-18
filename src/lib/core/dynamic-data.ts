@@ -1,4 +1,5 @@
 import type { DataPoint } from '../../models/dataPoint';
+import type { SpeakerRole } from '../../models/user';
 import TranscriptStore from '../../stores/transcriptStore';
 import TimelineStore from '../../stores/timelineStore';
 import UserStore from '../../stores/userStore';
@@ -7,7 +8,7 @@ import FiltersStore, { type FiltersStoreType } from '../../stores/filtersStore';
 import CodeStore, { type CodeEntry } from '../../stores/codeStore';
 import { get } from 'svelte/store';
 import { clearScalingCache, clearCloudBuffer } from '../draw/contribution-cloud';
-import { registerVizCacheReset } from '../draw/viz-cache-registry';
+import { memo, registerVizCacheReset } from '../draw/viz-cache-registry';
 import { normalizeWord } from './string-utils';
 import type { NetworkData } from '../draw/turn-network';
 
@@ -128,6 +129,7 @@ function computeAdjustedResiduals(
 }
 
 // Interrogative words for question detection
+const QUESTION_PROMPT = /^tool:askuserquestion$/i;
 const QUESTION_STARTERS = new Set(
 	'what who where when why how is are was were am do does did can could will would should shall may might have has had'.split(' ')
 );
@@ -241,8 +243,36 @@ let fullTranscriptFingerprintMaxCache: {
 	avgTurnLength: number;
 	participation: number;
 } | null = null;
+const wordArrayTokens = new WeakMap<object, number>();
+let nextWordArrayToken = 0;
+function wordArrayToken(arr: DataPoint[]): number {
+	let token = wordArrayTokens.get(arr);
+	if (token === undefined) {
+		token = ++nextWordArrayToken;
+		wordArrayTokens.set(arr, token);
+	}
+	return token;
+}
+
+const derivedCaches = new WeakMap<object, Map<string, unknown>>();
+
+function derive<T>(source: object, key: string, compute: () => T): T {
+	let bucket = derivedCaches.get(source);
+	if (!bucket) {
+		bucket = new Map();
+		derivedCaches.set(source, bucket);
+	}
+	if (bucket.has(key)) return bucket.get(key) as T;
+	const value = compute();
+	bucket.set(key, value);
+	return value;
+}
+
+let processedWordsCache: { key: string; result: DataPoint[] } | null = null;
+
 registerVizCacheReset(() => {
 	fullTranscriptFingerprintMaxCache = null;
+	processedWordsCache = null;
 });
 
 interface TurnData {
@@ -273,6 +303,10 @@ export class DynamicData {
 
 	/** Builds per-turn aggregated data from a words array. */
 	private buildTurnData(words: DataPoint[]): Map<number, TurnData> {
+		return derive(words, 'turnData', () => this.computeTurnData(words));
+	}
+
+	private computeTurnData(words: DataPoint[]): Map<number, TurnData> {
 		const turnData = new Map<number, TurnData>();
 		for (const word of words) {
 			const existing = turnData.get(word.turnNumber);
@@ -294,10 +328,34 @@ export class DynamicData {
 		return turnData;
 	}
 
-	/** Checks if a turn's content is a question (has '?' or starts with interrogative word). */
+	private roleOf(speaker: string): SpeakerRole | undefined {
+		const users = get(UserStore);
+		return derive(users, 'roles', () => new Map(users.map((u) => [u.name, u.role]))).get(speaker);
+	}
+
+	private findAnswer(question: TurnData, later: TurnData[]): TurnData | null {
+		const others = this.getEnabledSpeakers();
+		if (get(TranscriptStore).sourceKind !== 'ai') {
+			return later.find((turn) => turn.speaker !== question.speaker && others.has(turn.speaker)) ?? null;
+		}
+		const asker = this.roleOf(question.speaker);
+		const answerer: SpeakerRole = asker === 'assistant' ? 'user' : 'assistant';
+		for (const turn of later) {
+			if (turn.speaker === question.speaker) {
+				if (asker === 'user') continue;
+				return null;
+			}
+			const chosen = asker === 'assistant' && QUESTION_PROMPT.test(turn.speaker);
+			if (chosen || this.roleOf(turn.speaker) === answerer) return others.has(turn.speaker) ? turn : null;
+		}
+		return null;
+	}
+
 	private isQuestionTurn(turn: TurnData): boolean {
-		if (turn.content.includes('?')) return true;
-		const firstWord = turn.content.split(' ')[0];
+		if (this.roleOf(turn.speaker) === 'tool') return false;
+		const tokens = turn.content.split(/\s+/);
+		if (tokens.some((token) => /\?["'”’)\]*_]*$/.test(token))) return true;
+		const firstWord = tokens[0] ?? '';
 		return QUESTION_STARTERS.has(normalizeWord(firstWord));
 	}
 
@@ -322,6 +380,23 @@ export class DynamicData {
 	 */
 	getProcessedWords(filterByTimeRange = false): DataPoint[] {
 		const wordArray = get(TranscriptStore).wordArray || [];
+		const timeline = get(TimelineStore);
+
+		const key = [
+			wordArrayToken(wordArray),
+			this.endIndex,
+			filterByTimeRange ? `${timeline.leftMarker}:${timeline.rightMarker}` : 'all',
+			config.stopWordsEnabled ? activeStopWords.size : -1,
+			config.showUncoded,
+			config.lastWordToggle,
+			config.echoWordsToggle,
+			codeEntries.length > 0 ? codeEntries.map((c) => `${c.code}:${c.enabled}`).join(',') : ''
+		].join('|');
+
+		if (processedWordsCache && processedWordsCache.key === key) {
+			return processedWordsCache.result;
+		}
+
 		let slice = wordArray.slice(0, this.endIndex);
 
 		if (filterByTimeRange) {
@@ -366,6 +441,7 @@ export class DynamicData {
 			result.push(copy);
 		}
 
+		processedWordsCache = { key, result };
 		return result;
 	}
 
@@ -401,7 +477,12 @@ export class DynamicData {
 	}
 
 	getDynamicArrayForSpeakerGarden(): Record<string, DataPoint[]> {
-		const categorized = this.groupBy(this.getProcessedWords(true), (w) => w.speaker);
+		const words = this.getProcessedWords(true);
+		return derive(words, `speakerGarden:${config.speakerSortOrder}`, () => this.computeSpeakerGarden(words));
+	}
+
+	private computeSpeakerGarden(words: DataPoint[]): Record<string, DataPoint[]> {
+		const categorized = this.groupBy(words, (w) => w.speaker);
 
 		const entries = Object.entries(categorized);
 		this.sortSpeakerEntries(entries, (words) => ({
@@ -413,7 +494,8 @@ export class DynamicData {
 	}
 
 	getDynamicArrayForTurnChart(): Record<number, DataPoint[]> {
-		return this.groupBy(this.getProcessedWords(true), (w) => w.turnNumber);
+		const words = this.getProcessedWords(true);
+		return derive(words, 'turnChart', () => this.groupBy(words, (w) => w.turnNumber));
 	}
 
 	getDynamicArraySortedForContributionCloud(): DataPoint[] {
@@ -521,7 +603,10 @@ export class DynamicData {
 
 	getDynamicArrayForTurnNetwork(): NetworkData {
 		const words = this.getProcessedWords(true);
+		return derive(words, `turnNetwork:${config.speakerSortOrder}:${config.wordToSearch ?? ''}`, () => this.computeTurnNetwork(words));
+	}
 
+	private computeTurnNetwork(words: DataPoint[]): NetworkData {
 		// Compute which turns match the search term (null if no search active)
 		let searchMatchingTurns: Set<number> | null = null;
 		if (config.wordToSearch) {
@@ -587,7 +672,9 @@ export class DynamicData {
 		//                    sqrt(expected * (1 - rowSum/grandTotal) * (1 - colSum/grandTotal))
 		const adjustedResiduals = computeAdjustedResiduals(transitions);
 
-		return { transitions, speakerStats: sortedStats, searchMatchingTurns, turnWordCounts, adjustedResiduals };
+		const turnText = (turnNumber: number) => this.buildTurnData(words).get(turnNumber)?.content ?? '';
+
+		return { transitions, speakerStats: sortedStats, searchMatchingTurns, turnWordCounts, turnText, adjustedResiduals };
 	}
 
 	/**
@@ -804,36 +891,23 @@ export class DynamicData {
 		const enabledSpeakers = this.getEnabledSpeakers();
 		const turnData = this.buildTurnData(words);
 		const turnNumbers = Array.from(turnData.keys()).sort((a, b) => a - b);
+		const turns = turnNumbers.flatMap((turnNumber) => turnData.get(turnNumber) ?? []);
 		const pairs: QuestionAnswerPair[] = [];
 
-		for (let i = 0; i < turnNumbers.length; i++) {
-			const turnNum = turnNumbers[i];
-			const turn = turnData.get(turnNum);
-			if (!turn) continue;
+		for (let i = 0; i < turns.length; i++) {
+			const turn = turns[i];
 
 			if (!enabledSpeakers.has(turn.speaker)) continue;
 			if (!this.isQuestionTurn(turn)) continue;
 
-			// Look for next turn by a different speaker as the "answer"
-			let answerTurn: TurnData | null = null;
-			let answerTurnNum: number | null = null;
-
-			for (let j = i + 1; j < turnNumbers.length; j++) {
-				const nextTurn = turnData.get(turnNumbers[j]);
-				if (!nextTurn) continue;
-				if (nextTurn.speaker !== turn.speaker && enabledSpeakers.has(nextTurn.speaker)) {
-					answerTurn = nextTurn;
-					answerTurnNum = turnNumbers[j];
-					break;
-				}
-			}
+			const answerTurn = this.findAnswer(turn, turns.slice(i + 1));
 
 			pairs.push({
-				questionTurn: turnNum,
+				questionTurn: turn.firstWord.turnNumber,
 				questionSpeaker: turn.speaker,
 				questionFirstWord: turn.firstWord,
 				questionContent: turn.content,
-				answerTurn: answerTurnNum,
+				answerTurn: answerTurn?.firstWord.turnNumber ?? null,
 				answerSpeaker: answerTurn?.speaker ?? null,
 				answerFirstWord: answerTurn?.firstWord ?? null,
 				answerContent: answerTurn?.content ?? null,
@@ -854,9 +928,19 @@ export class DynamicData {
 		if (words.length === 0) return { word: searchWord, occurrences: [] };
 
 		const enabledSpeakers = this.getEnabledSpeakers();
-		const turnData = this.buildTurnData(words);
-
 		const normalizedSearch = normalizeWord(searchWord);
+		return memo('wordJourney', [words, normalizedSearch, get(UserStore)], () =>
+			this.computeWordJourney(searchWord, normalizedSearch, words, enabledSpeakers)
+		);
+	}
+
+	private computeWordJourney(
+		searchWord: string,
+		normalizedSearch: string,
+		words: DataPoint[],
+		enabledSpeakers: Set<string>
+	): { word: string; occurrences: WordOccurrence[] } {
+		const turnData = this.buildTurnData(words);
 		const occurrences: WordOccurrence[] = [];
 		const speakerFirstOccurrence = new Set<string>();
 		let isFirstOverall = true;

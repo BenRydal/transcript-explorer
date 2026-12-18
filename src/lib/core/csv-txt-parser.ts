@@ -5,10 +5,14 @@
 
 import { toSeconds } from './time-utils';
 import { estimateDuration } from './timing-utils';
+import { detectSourceKind, collectSpeakerRoles } from './source-kind';
 import { normalizeSpeakerName, splitIntoWords } from './string-utils';
 import { hasSpeakerNameAndContent, HEADERS_TRANSCRIPT_WITH_TIME } from './core-utils';
+import { groupAiTurns, type AiTurnEntry, type AiTurnGrouping } from './ai-turn-merge';
+import type { TimingLens } from '../../stores/appSettingsStore';
 import type { ParseResult, ParsedTurn, DetectedFormat } from './text-parser';
 import type { TimingMode } from '../../models/transcript';
+import type { TimingProvenance } from '../../models/dataPoint';
 
 // ============ TXT Parser ============
 
@@ -85,7 +89,35 @@ function getRowStartTime(row: Record<string, unknown>): number | null {
  * Parses CSV rows with speaker/content columns and optional start/end times.
  * Handles timing inference when end times are missing.
  */
-export function parseCSVRows(rows: Record<string, unknown>[], speechRateWordsPerSecond: number = 3): ParseResult {
+const PROVENANCE_VALUES = new Set(['measured', 'estimated', 'marker']);
+
+function readProvenance(row: Record<string, unknown>): TimingProvenance | undefined {
+	const raw = row['provenance'];
+	if (typeof raw !== 'string') return undefined;
+	const value = raw.trim().toLowerCase();
+	return PROVENANCE_VALUES.has(value) ? (value as TimingProvenance) : undefined;
+}
+
+const LENS_START_COLUMN: Record<TimingLens, string> = {
+	record: 'start_record',
+	work: 'start_work',
+	floor: 'start_floor'
+};
+
+function readColumn(row: Record<string, unknown>, column: string): string {
+	const raw = row[column];
+	return typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : '';
+}
+
+export function parseCSVRows(
+	rows: Record<string, unknown>[],
+	speechRateWordsPerSecond: number = 3,
+	timingLens: TimingLens = 'work',
+	aiTurnGrouping: AiTurnGrouping = 'none'
+): ParseResult {
+	const sourceKind = detectSourceKind(rows);
+	const speakerRoles = sourceKind === 'ai' ? collectSpeakerRoles(rows) : undefined;
+	const aiEntries: AiTurnEntry[] = [];
 	const state: CSVParseState = {
 		turns: [],
 		speakerSet: new Set(),
@@ -96,6 +128,9 @@ export function parseCSVRows(rows: Record<string, unknown>[], speechRateWordsPer
 	};
 
 	const headers = HEADERS_TRANSCRIPT_WITH_TIME;
+
+	const lensColumn = LENS_START_COLUMN[timingLens];
+	const startColumn = rows.length > 0 && lensColumn in rows[0] ? lensColumn : headers[2];
 
 	for (let i = 0; i < rows.length; i++) {
 		const row = rows[i];
@@ -108,7 +143,7 @@ export function parseCSVRows(rows: Record<string, unknown>[], speechRateWordsPer
 
 		state.speakerSet.add(speaker);
 
-		const curStartTime = toSeconds(row[headers[2]] as string | number | null);
+		const curStartTime = toSeconds(row[startColumn] as string | number | null);
 		const curEndTime = toSeconds(row[headers[3]] as string | number | null);
 		const hasStartTime = curStartTime !== null;
 		const hasEndTime = curEndTime !== null;
@@ -150,12 +185,27 @@ export function parseCSVRows(rows: Record<string, unknown>[], speechRateWordsPer
 			state.lastValidEndTime = endTime;
 		}
 
-		state.turns.push({
+		const turn: ParsedTurn = {
 			speaker,
 			content: contentStr,
 			startTime,
-			endTime
-		});
+			endTime,
+			provenance: readProvenance(row)
+		};
+		state.turns.push(turn);
+		if (sourceKind === 'ai') {
+			aiEntries.push({
+				turn,
+				eventType: readColumn(row, 'event_type').toLowerCase(),
+				toolName: readColumn(row, 'tool_name'),
+				toolUseId: readColumn(row, 'tool_use_id')
+			});
+		}
+	}
+
+	if (sourceKind === 'ai' && aiTurnGrouping !== 'none') {
+		state.turns = groupAiTurns(aiEntries, aiTurnGrouping);
+		state.speakerSet = new Set(state.turns.map((t) => t.speaker));
 	}
 
 	// Determine timing mode based on row counts
@@ -176,6 +226,8 @@ export function parseCSVRows(rows: Record<string, unknown>[], speechRateWordsPer
 		speakers: [...state.speakerSet],
 		continuationLineCount: 0,
 		totalLineCount: rows.length,
-		detectedTimingMode
+		detectedTimingMode,
+		sourceKind,
+		speakerRoles
 	};
 }
