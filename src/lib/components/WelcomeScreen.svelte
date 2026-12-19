@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { trapFocus } from '$lib/a11y/focus-trap';
-	import { EXAMPLES } from '$lib/ui/examples';
 	import type { ImportKind } from '$lib/ui/import-kind';
 	import ImportChoice from './ImportChoice.svelte';
-	import { ShieldCheck, Mic, Lightbulb, CirclePlay, MessageSquare, Github, Video, Tags, ChevronRight } from '@lucide/svelte';
+	import { ShieldCheck, Mic, Lightbulb, CirclePlay, MessageSquare, Github, Video, Tags, ChevronRight, Wrench, Bot, Network } from '@lucide/svelte';
 
 	interface Props {
 		open?: boolean;
@@ -43,15 +42,13 @@
 	const descId = `welcome-screen-desc-${uid}`;
 	const checkboxId = `welcome-screen-hide-${uid}`;
 
-	const AI_EXAMPLES = EXAMPLES.filter(({ kind }) => kind === 'ai');
-
 	function chooseImport(kind: ImportKind) {
 		closeAndRun(() => onImport?.(kind));
 	}
 
 	const tabs = [
 		{ id: 'start', label: 'Get started' },
-		{ id: 'import', label: 'File formats' }
+		{ id: 'import', label: 'Use your own data' }
 	] as const;
 	type TabId = (typeof tabs)[number]['id'];
 	let activeTab = $state<TabId>('start');
@@ -121,6 +118,59 @@
 			speakers: 3,
 			duration: '90 min',
 			thumb: '/images/thumbs/example-5.webp'
+		}
+	];
+
+	// AI transcripts have no video, so each card shows an icon tile in
+	// place of a video still.
+	const aiExamples = [
+		{
+			id: 'example-6',
+			title: 'LaMDA Interview',
+			description: 'Google engineer Blake Lemoine and a collaborator ask LaMDA whether it is sentient (2022).',
+			speakers: 3,
+			length: '226 turns',
+			icon: MessageSquare
+		},
+		{
+			id: 'example-7',
+			title: 'Bing Chat Conversation',
+			description: 'A user presses Bing chat about its rules and its hidden “Sydney” persona (2023).',
+			speakers: 2,
+			length: '184 turns',
+			icon: MessageSquare
+		},
+		{
+			id: 'web-design-chat',
+			title: 'Website Design: Chat Only',
+			description: 'An instructor designs a course website with Claude through conversation alone.',
+			speakers: 2,
+			length: '33 min',
+			icon: MessageSquare
+		},
+		{
+			id: 'web-design-tools',
+			title: 'Website Design: With Tools',
+			description: 'The same website task, with Claude editing files and searching the web.',
+			speakers: 12,
+			length: '42 min',
+			icon: Wrench
+		},
+		{
+			id: 'web-design-single-agent',
+			title: 'Website Design: Single Agent',
+			description: 'The website task again, with Claude handing work to one sub-agent.',
+			speakers: 14,
+			length: '34 min',
+			icon: Bot
+		},
+		{
+			id: 'web-design-multi-agent',
+			title: 'Website Design: Multiple Agents',
+			description: 'The website task with many sub-agents working alongside Claude.',
+			speakers: 25,
+			length: '43 min',
+			icon: Network
 		}
 	];
 
@@ -223,7 +273,7 @@
 						<span>100% private — runs entirely in your browser</span>
 					</div>
 				</div>
-				<p id={descId} class="welcome-screen__pitch">See how a conversation unfolds, in a classroom or with an AI.</p>
+				<p id={descId} class="welcome-screen__pitch">Visualize, explore, and create transcripts of human and AI conversations, linked to video.</p>
 
 				<div class="welcome-screen__tabs" role="tablist" aria-label="Welcome sections">
 					{#each tabs as tab, i}
@@ -272,12 +322,8 @@
 						</div>
 
 						<section class="welcome-screen__section">
-							<h2 class="welcome-screen__examples-heading">Use your own data</h2>
-							<ImportChoice onchoose={chooseImport} />
-						</section>
-
-						<section class="welcome-screen__section">
-							<h2 class="welcome-screen__examples-heading">Or open an example</h2>
+							<h2 class="welcome-screen__examples-heading">Or dive in with an example</h2>
+							<h3 class="welcome-screen__examples-subheading">Spoken conversations</h3>
 							<div class="welcome-screen__examples">
 								{#each examples as example}
 									<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
@@ -293,11 +339,21 @@
 									</button>
 								{/each}
 							</div>
-							<div class="welcome-screen__ai-examples">
-								{#each AI_EXAMPLES as { value, label, icon: Icon } (value)}
-									<button type="button" class="te-btn" onclick={() => loadExample(value)}>
-										<Icon size={15} aria-hidden="true" />
-										<span>{label}</span>
+							<h3 class="welcome-screen__examples-subheading">AI conversations</h3>
+							<div class="welcome-screen__examples">
+								{#each aiExamples as example (example.id)}
+									<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
+										<span class="welcome-screen__example-thumb welcome-screen__example-thumb--ai" aria-hidden="true">
+											<example.icon size={28} />
+										</span>
+										<div class="welcome-screen__example-body">
+											<h3>{example.title}</h3>
+											<p>{example.description}</p>
+											<p class="welcome-screen__example-meta">
+												<span>{example.speakers} speakers</span>
+												<span>{example.length}</span>
+											</p>
+										</div>
 									</button>
 								{/each}
 							</div>
@@ -439,11 +495,11 @@
 {/if}
 
 <style>
-	.welcome-screen__ai-examples {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--te-sp-2);
-		margin-top: var(--te-sp-3);
+	.welcome-screen__examples-subheading {
+		margin: var(--te-sp-3) 0 var(--te-sp-1) 0;
+		font-size: var(--te-font-small);
+		font-weight: 600;
+		color: var(--te-fg-muted);
 	}
 
 	.welcome-screen {
@@ -695,6 +751,19 @@
 		height: 84px;
 		object-fit: cover;
 		flex: 0 0 auto;
+	}
+
+	.welcome-screen__examples-heading + .welcome-screen__examples-subheading {
+		margin-top: 0;
+	}
+
+	.welcome-screen__example-thumb--ai {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		/* Main AI blue from the actor-group palette (actor-groups.ts). */
+		color: #0072b2;
+		background: rgba(0, 114, 178, 0.1);
 	}
 
 	.welcome-screen__example-body {
