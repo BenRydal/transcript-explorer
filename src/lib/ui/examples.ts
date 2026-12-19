@@ -25,6 +25,7 @@ export const EXAMPLES: readonly ExampleOption[] = [
 	{ value: 'example-4', label: '8th Grade Science Lesson', icon: GraduationCap, kind: 'talk' },
 	{ value: 'example-2', label: 'Family Gallery Visit', icon: Landmark, kind: 'talk' },
 	{ value: 'example-5', label: 'Biden-Trump 2020 Debate', icon: Mic, kind: 'talk' },
+	{ value: 'example-6', label: 'LaMDA Interview', icon: MessageSquare, kind: 'ai' },
 	{ value: 'web-design-chat', label: 'AI Session: Chat Only', icon: MessageSquare, kind: 'ai' },
 	{ value: 'web-design-tools', label: 'AI Session: With Tools', icon: Wrench, kind: 'ai' },
 	{ value: 'web-design-single-agent', label: 'AI Session: Single Agent', icon: Bot, kind: 'ai' },
