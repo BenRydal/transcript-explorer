@@ -2,7 +2,21 @@
 	import { trapFocus } from '$lib/a11y/focus-trap';
 	import type { ImportKind } from '$lib/ui/import-kind';
 	import ImportChoice from './ImportChoice.svelte';
-	import { ShieldCheck, Mic, Lightbulb, CirclePlay, MessageSquare, Github, Video, Tags, ChevronRight, Wrench, Bot, Network } from '@lucide/svelte';
+	import {
+		ShieldCheck,
+		Mic,
+		Lightbulb,
+		CirclePlay,
+		MessageSquare,
+		Github,
+		Video,
+		Tags,
+		ChevronRight,
+		Wrench,
+		Bot,
+		Network,
+		Upload
+	} from '@lucide/svelte';
 
 	interface Props {
 		open?: boolean;
@@ -65,6 +79,11 @@
 		wasOpen = open;
 	});
 
+	function showTab(id: TabId) {
+		activeTab = id;
+		dialogEl?.querySelector<HTMLButtonElement>(`#${tabId(id)}`)?.focus();
+	}
+
 	function onTabKey(e: KeyboardEvent, index: number) {
 		let next = index;
 		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % tabs.length;
@@ -73,18 +92,26 @@
 		else if (e.key === 'End') next = tabs.length - 1;
 		else return;
 		e.preventDefault();
-		activeTab = tabs[next].id;
-		const el = dialogEl?.querySelector<HTMLButtonElement>(`#${tabId(tabs[next].id)}`);
-		el?.focus();
+		showTab(tabs[next].id);
 	}
 
-	const examples = [
+	type ExampleCard = {
+		id: string;
+		title: string;
+		description: string;
+		speakers: number;
+		length: string;
+		thumb?: string;
+		icon?: typeof MessageSquare;
+	};
+
+	const examples: ExampleCard[] = [
 		{
 			id: 'example-1',
 			title: 'Kindergarten Activity',
 			description: 'A teacher and students explore how matter occupies space in a hands-on bilingual classroom activity',
 			speakers: 9,
-			duration: '2 min',
+			length: '2 min',
 			thumb: '/images/thumbs/example-1.webp'
 		},
 		{
@@ -92,7 +119,7 @@
 			title: '3rd Grade Classroom Discussion',
 			description: 'Students debate whether 6 is odd or even.',
 			speakers: 5,
-			duration: '5 min',
+			length: '5 min',
 			thumb: '/images/thumbs/example-2.webp'
 		},
 		{
@@ -100,7 +127,7 @@
 			title: '8th Grade Science Lesson',
 			description: 'Students explore science concepts in an 8th grade classroom (TIMSS 1999 Video Study).',
 			speakers: 6,
-			duration: '60 min',
+			length: '60 min',
 			thumb: '/images/thumbs/example-4.webp'
 		},
 		{
@@ -108,7 +135,7 @@
 			title: 'Museum Gallery Visit',
 			description: 'A family of five visits a museum gallery featuring early country and bluegrass artists',
 			speakers: 5,
-			duration: '8 min',
+			length: '8 min',
 			thumb: '/images/thumbs/example-3.webp'
 		},
 		{
@@ -116,14 +143,14 @@
 			title: '2020 Presidential Debate',
 			description: 'The inaugural 2020 presidential debate between Joe Biden and Donald Trump',
 			speakers: 3,
-			duration: '90 min',
+			length: '90 min',
 			thumb: '/images/thumbs/example-5.webp'
 		}
 	];
 
 	// AI transcripts have no video, so each card shows an icon tile in
 	// place of a video still.
-	const aiExamples = [
+	const aiExamples: ExampleCard[] = [
 		{
 			id: 'example-6',
 			title: 'LaMDA Interview',
@@ -135,7 +162,7 @@
 		{
 			id: 'example-7',
 			title: 'Bing Chat Conversation',
-			description: 'A user presses Bing chat about its rules and its hidden “Sydney” persona (2023).',
+			description: 'A New York Times reporter presses Bing chat about its rules and its hidden “Sydney” persona (2023).',
 			speakers: 2,
 			length: '184 turns',
 			icon: MessageSquare
@@ -173,6 +200,15 @@
 			icon: Network
 		}
 	];
+
+	// One grid shows at a time; the switch above it picks which.
+	type ExampleGroupId = 'talk' | 'ai';
+	const exampleGroups: { id: ExampleGroupId; label: string; items: ExampleCard[] }[] = [
+		{ id: 'talk', label: 'Spoken conversations', items: examples },
+		{ id: 'ai', label: 'AI conversations', items: aiExamples }
+	];
+	let exampleGroup = $state<ExampleGroupId>('talk');
+	const shownExamples = $derived(exampleGroups.find((group) => group.id === exampleGroup)?.items ?? []);
 
 	// Accepted-format samples for the Import tab. Each line can be marked
 	// `muted` to render with the secondary mono color (e.g. SRT/VTT line
@@ -299,7 +335,7 @@
 			<div class="welcome-screen__body">
 				{#if activeTab === 'start'}
 					<div role="tabpanel" id={panelId('start')} aria-labelledby={tabId('start')} tabindex="0" class="welcome-screen__panel">
-						<!-- Tour + Demo CTA cards -->
+						<!-- Tour, demo and import CTA cards -->
 						<div class="welcome-screen__cta-row">
 							<button type="button" class="welcome-screen__cta-card" onclick={() => closeAndRun(onStartTour)}>
 								<span class="welcome-screen__cta-icon">
@@ -319,33 +355,38 @@
 									<span class="welcome-screen__cta-sub">See the tool in action (5 min)</span>
 								</span>
 							</a>
+							<button type="button" class="welcome-screen__cta-card" onclick={() => showTab('import')}>
+								<span class="welcome-screen__cta-icon">
+									<Upload size={18} />
+								</span>
+								<span class="welcome-screen__cta-body">
+									<span class="welcome-screen__cta-title">Use your own data</span>
+									<span class="welcome-screen__cta-sub">Import a transcript or an AI conversation</span>
+								</span>
+							</button>
 						</div>
 
 						<section class="welcome-screen__section">
-							<h2 class="welcome-screen__examples-heading">Or dive in with an example</h2>
-							<h3 class="welcome-screen__examples-subheading">Spoken conversations</h3>
-							<div class="welcome-screen__examples">
-								{#each examples as example}
-									<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
-										<img src={example.thumb} alt={example.title} class="welcome-screen__example-thumb" />
-										<div class="welcome-screen__example-body">
-											<h3>{example.title}</h3>
-											<p>{example.description}</p>
-											<p class="welcome-screen__example-meta">
-												<span>{example.speakers} speakers</span>
-												<span>{example.duration}</span>
-											</p>
-										</div>
-									</button>
-								{/each}
+							<div class="welcome-screen__example-header">
+								<h2 class="welcome-screen__examples-heading">Or dive in with an example</h2>
+								<div class="te-btn-group" role="group" aria-label="Example type">
+									{#each exampleGroups as group (group.id)}
+										<button type="button" class="te-btn" aria-pressed={exampleGroup === group.id} onclick={() => (exampleGroup = group.id)}>
+											{group.label}
+										</button>
+									{/each}
+								</div>
 							</div>
-							<h3 class="welcome-screen__examples-subheading">AI conversations</h3>
 							<div class="welcome-screen__examples">
-								{#each aiExamples as example (example.id)}
+								{#each shownExamples as example (example.id)}
 									<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
-										<span class="welcome-screen__example-thumb welcome-screen__example-thumb--ai" aria-hidden="true">
-											<example.icon size={28} />
-										</span>
+										{#if example.thumb}
+											<img src={example.thumb} alt="" class="welcome-screen__example-thumb" />
+										{:else if example.icon}
+											<span class="welcome-screen__example-thumb welcome-screen__example-thumb--ai" aria-hidden="true">
+												<example.icon size={28} />
+											</span>
+										{/if}
 										<div class="welcome-screen__example-body">
 											<h3>{example.title}</h3>
 											<p>{example.description}</p>
@@ -462,10 +503,13 @@
 							<div class="welcome-screen__credits-body">
 								Example data from <em>Mathematics Teaching and Learning to Teach</em> (MTLT), University of Michigan (2010) and
 								<em>The Third International Mathematics and Science Study</em>
-								(TIMSS) 1999 Video Study. Speaker Garden inspired by
-								<a href="https://doi.org/10.1145/320719.322581" target="_blank" rel="noopener noreferrer">PeopleGarden</a> by Xiong &amp; Donath. Word
-								Rain inspired by work by
-								<a href="https://doi.org/10.1177/14738716241236188" target="_blank" rel="noopener noreferrer">Skeppstedt, Ahltorp &amp; Lindström</a>.
+								(TIMSS) 1999 Video Study. AI conversation examples from Blake Lemoine,
+								<a href="https://cajundiscordian.medium.com/is-lamda-sentient-an-interview-ea64d916d917" target="_blank" rel="noopener noreferrer"
+									>&ldquo;Is LaMDA Sentient? &mdash; an Interview&rdquo;</a
+								>
+								(Medium, 2022; edited by its authors), and Kevin Roose&rsquo;s published transcript of his conversation with Bing chat (<em
+									>The New York Times</em
+								>, February 16, 2023).
 							</div>
 						</details>
 						<a href="https://forms.gle/3i1F74V6cy5Q8RHv5" target="_blank" rel="noopener noreferrer">
@@ -495,11 +539,24 @@
 {/if}
 
 <style>
-	.welcome-screen__examples-subheading {
-		margin: var(--te-sp-3) 0 var(--te-sp-1) 0;
-		font-size: var(--te-font-small);
-		font-weight: 600;
-		color: var(--te-fg-muted);
+	/* Heading on its own line, the Spoken | AI switch centered below it. */
+	.welcome-screen__example-header {
+		display: flex;
+		flex-direction: column;
+		gap: var(--te-sp-2);
+		margin-bottom: var(--te-sp-3);
+	}
+
+	.welcome-screen__example-header > .te-btn-group {
+		align-self: center;
+	}
+
+	.welcome-screen__examples-heading {
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--te-fg);
+		letter-spacing: -0.01em;
 	}
 
 	.welcome-screen {
@@ -637,10 +694,10 @@
 		color: var(--te-fg-muted);
 	}
 
-	/* Tour + Demo CTA cards (top of Get started) */
+	/* Tour, demo and import CTA cards (top of Get started) */
 	.welcome-screen__cta-row {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(3, 1fr);
 		gap: var(--te-sp-3);
 	}
 
@@ -704,14 +761,6 @@
 	}
 
 	/* Example grid */
-	.welcome-screen__examples-heading {
-		margin: 0 0 var(--te-sp-1) 0;
-		font-size: 0.875rem;
-		font-weight: 700;
-		color: var(--te-fg);
-		letter-spacing: -0.01em;
-	}
-
 	.welcome-screen__examples {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
@@ -751,10 +800,6 @@
 		height: 84px;
 		object-fit: cover;
 		flex: 0 0 auto;
-	}
-
-	.welcome-screen__examples-heading + .welcome-screen__examples-subheading {
-		margin-top: 0;
 	}
 
 	.welcome-screen__example-thumb--ai {
