@@ -1,12 +1,13 @@
 <script lang="ts">
-	import { Bot, Users, ChevronRight } from '@lucide/svelte';
+	import { Bot, Users, Paperclip, ChevronRight } from '@lucide/svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
 
 	let { onchoose, compact = false }: { onchoose: (kind: ImportKind) => void; compact?: boolean } = $props();
 
 	const CHOICES = [
 		{ kind: 'ai', icon: Bot, title: 'An AI conversation', detail: 'ChatGPT, Claude, Gemini, or a coding agent such as Claude Code' },
-		{ kind: 'talk', icon: Users, title: 'People talking', detail: 'A classroom, interview or meeting, with or without video' }
+		{ kind: 'talk', icon: Users, title: 'People talking', detail: 'A classroom, interview or meeting, with or without video' },
+		{ kind: 'attach', icon: Paperclip, title: 'Add to a transcript', detail: 'Video to play in sync, or qualitative codes' }
 	] as const;
 </script>
 

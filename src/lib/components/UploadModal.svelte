@@ -5,12 +5,13 @@
 		X,
 		Check,
 		CircleAlert,
-		Video,
 		FileText,
 		MessageSquare,
 		BookOpen,
 		ExternalLink,
-		ChevronRight
+		ChevronRight,
+		Tags,
+		Paperclip
 	} from '@lucide/svelte';
 	import { extractYouTubeVideoId } from '$lib/core/url-utils';
 	import { isRequired, allRequiredMapped, type ColumnMatch } from '$lib/core/column-mapper';
@@ -21,8 +22,9 @@
 	import ImportKindFlag from './ImportKindFlag.svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
 	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
-	import { TALK_FILE_FORMATS, TIMING_LABELS } from '$lib/ui/import-formats';
+	import { TALK_FILE_FORMATS, TIMING_LABELS, CODE_FILE_FORMATS } from '$lib/ui/import-formats';
 	import { GUIDE_APPS } from '$lib/ui/export-guide';
+	import TranscriptStore from '../../stores/transcriptStore';
 
 	interface Props {
 		isOpen?: boolean;
@@ -88,6 +90,15 @@
 	// from a chat app. It opens when a file is dragged over the modal, so the
 	// drop zone inside it is there to drop on.
 	let aiFileOpen = $state(false);
+
+	const MODAL_TITLES: Record<ImportKind, string> = {
+		ai: 'Import an AI conversation',
+		talk: 'Import a transcript',
+		attach: 'Add to a transcript'
+	};
+
+	// Codes are applied to the loaded transcript, so the codes section asks for one first.
+	let hasTranscript = $derived($TranscriptStore.wordArray.length > 0);
 
 	function handleModalDragEnter(e: DragEvent) {
 		if (kind === 'ai' && e.dataTransfer?.types.includes('Files')) aiFileOpen = true;
@@ -173,6 +184,15 @@
 			<p class="text-sm text-gray-500">{hint}</p>
 		</div>
 	</div>
+{/snippet}
+
+<!-- Link from the transcript and AI screens to "Add to a transcript". -->
+{#snippet attachLink()}
+	<button type="button" class="attach-link mt-4" onclick={() => (kind = 'attach')}>
+		<Paperclip size={14} aria-hidden="true" />
+		<span>Add a video or qualitative codes</span>
+		<ChevronRight size={14} aria-hidden="true" />
+	</button>
 {/snippet}
 
 {#if isOpen}
@@ -398,7 +418,7 @@
 							</button>
 						{/if}
 						<h3 id="upload-modal-title" class="font-bold text-lg">
-							{kind === 'ai' ? 'Import an AI conversation' : kind === 'talk' ? 'Import a transcript' : 'What are you importing?'}
+							{kind ? MODAL_TITLES[kind] : 'What are you importing?'}
 						</h3>
 					</div>
 					<button class="btn btn-circle btn-sm" onclick={() => (isOpen = false)} aria-label="Close">
@@ -471,7 +491,8 @@
 						<ExternalLink size={14} aria-hidden="true" class="guide-link__arrow" />
 						<span class="sr-only">(opens in a new tab)</span>
 					</a>
-				{:else}
+					{@render attachLink()}
+				{:else if kind === 'talk'}
 					{@render dropzone('Drag & drop a transcript or video', 'CSV, TXT, SRT or VTT, plus an optional MP4 video. Or click to browse.')}
 					<button class="btn btn-outline btn-block mt-3" onclick={() => onopenPasteModal?.()}>Paste text instead</button>
 
@@ -503,34 +524,57 @@
 						</ul>
 					</section>
 
-					<section class="import-section mt-5" aria-labelledby="upload-video-heading">
-						<h4 id="upload-video-heading" class="import-section__title">
-							<Video size={16} aria-hidden="true" /> Video <span class="import-aside">optional</span>
-						</h4>
-						<p class="import-section__text">Drop an MP4 in the box above, or paste a YouTube link.</p>
-						<div class="flex gap-2 mt-2">
-							<input
-								type="text"
-								class="input input-bordered input-sm flex-1"
-								placeholder="Paste YouTube URL"
-								aria-label="YouTube URL"
-								bind:value={youtubeUrl}
-								oninput={() => (youtubeError = '')}
-								onkeydown={(e) => e.key === 'Enter' && handleYouTubeSubmit()}
-							/>
-							<button class="btn btn-sm btn-primary" onclick={handleYouTubeSubmit} disabled={!youtubeUrl.trim()}>Load</button>
-						</div>
-						{#if youtubeError}
-							<p class="text-error text-xs mt-1">{youtubeError}</p>
+					{@render attachLink()}
+				{:else}
+					{@render dropzone('Drag & drop a video or code file', 'An MP4 video, or a CSV of qualitative codes. Or click to browse.')}
+					<div class="flex gap-2 mt-3">
+						<input
+							type="text"
+							class="input input-bordered input-sm flex-1"
+							placeholder="Or paste a YouTube URL"
+							aria-label="YouTube URL"
+							bind:value={youtubeUrl}
+							oninput={() => (youtubeError = '')}
+							onkeydown={(e) => e.key === 'Enter' && handleYouTubeSubmit()}
+						/>
+						<button class="btn btn-sm btn-primary" onclick={handleYouTubeSubmit} disabled={!youtubeUrl.trim()}>Load</button>
+					</div>
+					{#if youtubeError}
+						<p class="text-error text-xs mt-1">{youtubeError}</p>
+					{/if}
+
+					<div class="mt-5 flex flex-col gap-2">
+						{#if !hasTranscript}
+							<p class="codes-needs-transcript">Before adding qualitative codes, load a transcript.</p>
 						{/if}
-					</section>
+						<details class="import-section import-collapsible">
+							<summary>
+								<span class="import-section__title">
+									<Tags size={16} aria-hidden="true" /> Qualitative code formats
+									<ChevronRight size={14} aria-hidden="true" class="import-collapsible__arrow" />
+								</span>
+							</summary>
+							<ul class="file-formats">
+								{#each CODE_FILE_FORMATS as format (format.label)}
+									<li class="file-format">
+										<span class="file-format__label">{format.label}</span>
+										<div class="file-format__sample">
+											<div class="import-code">{format.sample.join('\n')}</div>
+											{#if format.note}<p class="import-note">{format.note}</p>{/if}
+										</div>
+									</li>
+								{/each}
+							</ul>
+							<p class="import-note">After loading, use the Filters panel to toggle codes, switch to code-based coloring, and hide uncoded data.</p>
+						</details>
+					</div>
 				{/if}
 
 				<!-- Auto-transcribe option -->
 				{#if pendingVideoFile}
 					<div class="auto-transcribe mt-4">
-						<p class="auto-transcribe__title">Auto-Transcribe Video</p>
-						<p class="auto-transcribe__text">Generate a transcript automatically using AI. Runs entirely in your browser - no data is uploaded.</p>
+						<p class="auto-transcribe__title">Auto-transcribe this video</p>
+						<p class="auto-transcribe__text">Generate a transcript automatically using AI. Runs entirely in your browser. No data is uploaded.</p>
 						<button
 							class="btn btn-sm btn-primary"
 							onclick={() => {
@@ -598,13 +642,7 @@
 		font-weight: 600;
 	}
 
-	.import-section__text {
-		margin: 4px 0 0 0;
-		font-size: var(--te-font-small);
-		color: var(--te-fg-muted);
-	}
-
-	/* A section that opens and closes: "From a file" on the AI screen. */
+	/* Sections that open and close: "From a file" and "Qualitative code formats". */
 	.import-collapsible summary {
 		display: flex;
 		flex-direction: column;
@@ -630,6 +668,36 @@
 
 	.import-collapsible[open] :global(.import-collapsible__arrow) {
 		transform: rotate(90deg);
+	}
+
+	/* "Add to a transcript" link at the bottom of the transcript and AI screens. */
+	.attach-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 0;
+		border: none;
+		background: none;
+		font-size: var(--te-font-small);
+		color: var(--te-accent);
+		cursor: pointer;
+	}
+
+	.attach-link:hover span {
+		text-decoration: underline;
+	}
+
+	.attach-link:focus-visible {
+		outline: 2px solid var(--te-focus-ring);
+		outline-offset: 2px;
+	}
+
+	/* Shown above the codes box on the "Add to a transcript" screen when nothing is loaded. */
+	.codes-needs-transcript {
+		padding: var(--te-sp-2) var(--te-sp-3);
+		border-radius: var(--te-radius);
+		background: var(--te-bg-muted);
+		font-size: var(--te-font-small);
 	}
 
 	/* Shared pieces used inside the sections. */

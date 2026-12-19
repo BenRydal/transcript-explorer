@@ -23,7 +23,7 @@
 
 <div class="data-panel">
 	<section class="data-panel__section">
-		<p class="data-panel__section-label">Load your transcript</p>
+		<p class="data-panel__section-label">Load or add data</p>
 		<div data-data-panel-upload>
 			<ImportChoice compact onchoose={(kind) => onImport?.(kind)} />
 		</div>

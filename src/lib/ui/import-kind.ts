@@ -1,1 +1,1 @@
-export type ImportKind = 'ai' | 'talk';
+export type ImportKind = 'ai' | 'talk' | 'attach';

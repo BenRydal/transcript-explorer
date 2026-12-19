@@ -48,3 +48,20 @@ export const TALK_FILE_FORMATS: readonly FileFormat[] = [
 		]
 	}
 ];
+
+/**
+ * Qualitative code CSV formats, shown on the "Add to a transcript" screen of the upload
+ * modal. A code file is applied to the transcript that is already loaded.
+ */
+export interface CodeFormat {
+	label: string;
+	sample: string[];
+	note?: string;
+}
+
+export const CODE_FILE_FORMATS: readonly CodeFormat[] = [
+	{ label: 'Turn + Code', sample: ['code, turn', 'math reasoning, 3'] },
+	{ label: 'Turn Range + Code', sample: ['code, turn_start, turn_end', 'math reasoning, 3, 4'] },
+	{ label: 'Time Range + Code', sample: ['code, start, end', 'math reasoning, 10.5, 18.2'], note: 'Requires a timed transcript' },
+	{ label: 'Time Range Only', sample: ['start, end', '10.5, 18.2'], note: 'Filename becomes the code name' }
+];

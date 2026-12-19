@@ -1,33 +1,18 @@
 <script lang="ts">
 	import { trapFocus } from '$lib/a11y/focus-trap';
 	import type { ImportKind } from '$lib/ui/import-kind';
-	import {
-		ShieldCheck,
-		Mic,
-		Lightbulb,
-		CirclePlay,
-		MessageSquare,
-		Github,
-		Video,
-		Tags,
-		ChevronRight,
-		Wrench,
-		Bot,
-		Network,
-		Upload,
-		Users
-	} from '@lucide/svelte';
+	import { ShieldCheck, Lightbulb, CirclePlay, MessageSquare, Github, Wrench, Bot, Network, Upload } from '@lucide/svelte';
 
 	interface Props {
 		open?: boolean;
 		onLoadExample?: (id: string) => void;
-		onImport?: (kind: ImportKind) => void;
+		onImport?: (kind: ImportKind | null) => void;
 		onStartTour?: () => void;
 		onDismiss?: (dontShowAgain: boolean) => void;
 	}
 
 	/**
-	 * Landing screen and primary entry point. Tabbed modal (role="dialog" +
+	 * Landing screen and primary entry point. Modal (role="dialog" +
 	 * focus trap + Escape + backdrop). Self-contained: examples catalog is
 	 * inlined; all callbacks optional and guarded with `?.`.
 	 */
@@ -56,43 +41,9 @@
 	const descId = `welcome-screen-desc-${uid}`;
 	const checkboxId = `welcome-screen-hide-${uid}`;
 
-	function chooseImport(kind: ImportKind) {
-		closeAndRun(() => onImport?.(kind));
-	}
-
-	const tabs = [
-		{ id: 'start', label: 'Get started' },
-		{ id: 'import', label: 'Use your own data' }
-	] as const;
-	type TabId = (typeof tabs)[number]['id'];
-	let activeTab = $state<TabId>('start');
-
-	const tabId = (id: TabId) => `welcome-tab-${id}-${uid}`;
-	const panelId = (id: TabId) => `welcome-panel-${id}-${uid}`;
-
-	// Reset to the first tab on the closed→open transition only. Tracking
-	// the previous open state means unrelated reactive churn while open
-	// stays true won't snap the user back to 'start' mid-interaction.
-	let wasOpen = false;
-	$effect(() => {
-		if (open && !wasOpen) activeTab = 'start';
-		wasOpen = open;
-	});
-
-	function showTab(id: TabId) {
-		activeTab = id;
-		dialogEl?.querySelector<HTMLButtonElement>(`#${tabId(id)}`)?.focus();
-	}
-
-	function onTabKey(e: KeyboardEvent, index: number) {
-		let next = index;
-		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % tabs.length;
-		else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
-		else if (e.key === 'Home') next = 0;
-		else if (e.key === 'End') next = tabs.length - 1;
-		else return;
-		e.preventDefault();
-		showTab(tabs[next].id);
+	// "Use your own data" opens the upload modal at its "What are you importing?" chooser.
+	function openImport() {
+		closeAndRun(() => onImport?.(null));
 	}
 
 	type ExampleCard = {
@@ -272,193 +223,77 @@
 					</div>
 				</div>
 				<p id={descId} class="welcome-screen__pitch">Visualize, explore, and create transcripts of human and AI conversations, linked to video.</p>
-
-				<div class="welcome-screen__tabs" role="tablist" aria-label="Welcome sections">
-					{#each tabs as tab, i}
-						<button
-							type="button"
-							role="tab"
-							id={tabId(tab.id)}
-							class="welcome-screen__tab"
-							class:welcome-screen__tab--active={activeTab === tab.id}
-							aria-selected={activeTab === tab.id}
-							aria-controls={panelId(tab.id)}
-							tabindex={activeTab === tab.id ? 0 : -1}
-							onclick={() => (activeTab = tab.id)}
-							onkeydown={(e) => onTabKey(e, i)}
-						>
-							{tab.label}
-						</button>
-					{/each}
-				</div>
 			</div>
 
-			<!-- Tab content -->
 			<div class="welcome-screen__body">
-				{#if activeTab === 'start'}
-					<div role="tabpanel" id={panelId('start')} aria-labelledby={tabId('start')} tabindex="0" class="welcome-screen__panel">
-						<!-- Tour, demo and import CTA cards -->
-						<div class="welcome-screen__cta-row">
-							<button type="button" class="welcome-screen__cta-card" onclick={() => closeAndRun(onStartTour)}>
-								<span class="welcome-screen__cta-icon">
-									<Lightbulb size={18} />
-								</span>
-								<span class="welcome-screen__cta-body">
-									<span class="welcome-screen__cta-title">Take a guided tour</span>
-									<span class="welcome-screen__cta-sub">Interactive walkthrough of the interface</span>
-								</span>
-							</button>
-							<a class="welcome-screen__cta-card" href="https://youtu.be/N4Y0zuysoso" target="_blank" rel="noopener noreferrer">
-								<span class="welcome-screen__cta-icon">
-									<CirclePlay size={18} />
-								</span>
-								<span class="welcome-screen__cta-body">
-									<span class="welcome-screen__cta-title">Watch demo video</span>
-									<span class="welcome-screen__cta-sub">See the tool in action (5 min)</span>
-								</span>
-							</a>
-							<button type="button" class="welcome-screen__cta-card" onclick={() => showTab('import')}>
-								<span class="welcome-screen__cta-icon">
-									<Upload size={18} />
-								</span>
-								<span class="welcome-screen__cta-body">
-									<span class="welcome-screen__cta-title">Use your own data</span>
-									<span class="welcome-screen__cta-sub">Import a transcript or an AI conversation</span>
-								</span>
-							</button>
-						</div>
+				<!-- Tour, demo and import CTA cards -->
+				<div class="welcome-screen__cta-row">
+					<button type="button" class="welcome-screen__cta-card" onclick={() => closeAndRun(onStartTour)}>
+						<span class="welcome-screen__cta-icon">
+							<Lightbulb size={18} />
+						</span>
+						<span class="welcome-screen__cta-body">
+							<span class="welcome-screen__cta-title">Take a guided tour</span>
+							<span class="welcome-screen__cta-sub">Interactive walkthrough of the interface</span>
+						</span>
+					</button>
+					<a class="welcome-screen__cta-card" href="https://youtu.be/N4Y0zuysoso" target="_blank" rel="noopener noreferrer">
+						<span class="welcome-screen__cta-icon">
+							<CirclePlay size={18} />
+						</span>
+						<span class="welcome-screen__cta-body">
+							<span class="welcome-screen__cta-title">Watch demo video</span>
+							<span class="welcome-screen__cta-sub">See the tool in action (5 min)</span>
+						</span>
+					</a>
+					<button type="button" class="welcome-screen__cta-card" onclick={openImport}>
+						<span class="welcome-screen__cta-icon">
+							<Upload size={18} />
+						</span>
+						<span class="welcome-screen__cta-body">
+							<span class="welcome-screen__cta-title">Use your own data</span>
+							<span class="welcome-screen__cta-sub">A transcript, an AI conversation, video or codes</span>
+						</span>
+					</button>
+				</div>
 
-						<section class="welcome-screen__section">
-							<div class="welcome-screen__example-header">
-								<h2 class="welcome-screen__examples-heading">Or dive in with an example</h2>
-								<div class="te-btn-group" role="group" aria-label="Example type">
-									{#each exampleGroups as group (group.id)}
-										<button type="button" class="te-btn" aria-pressed={exampleGroup === group.id} onclick={() => (exampleGroup = group.id)}>
-											{group.label}
-										</button>
-									{/each}
-								</div>
-							</div>
-							<div class="welcome-screen__examples">
-								{#each shownExamples as example (example.id)}
-									<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
-										{#if example.thumb}
-											<img src={example.thumb} alt="" class="welcome-screen__example-thumb" />
-										{:else if example.icon}
-											<span class="welcome-screen__example-thumb welcome-screen__example-thumb--ai" aria-hidden="true">
-												<example.icon size={28} />
-											</span>
-										{/if}
-										<div class="welcome-screen__example-body">
-											<h3>{example.title}</h3>
-											<p>{example.description}</p>
-											<p class="welcome-screen__example-meta">
-												<span>{example.speakers} speakers</span>
-												<span>{example.length}</span>
-											</p>
-										</div>
-									</button>
-								{/each}
-							</div>
-						</section>
-
-						<p class="welcome-screen__workspaces-inline">
-							Switch workspaces with <kbd>1</kbd> Visualize · <kbd>2</kbd> Edit · <kbd>3</kbd> Transcribe
-						</p>
-					</div>
-				{:else}
-					<div role="tabpanel" id={panelId('import')} aria-labelledby={tabId('import')} tabindex="0" class="welcome-screen__panel">
-						<div class="welcome-screen__import-columns">
-							<section class="welcome-screen__import-col" aria-labelledby="import-talk-{uid}">
-								<div class="welcome-screen__import-head">
-									<span class="welcome-screen__import-icon"><Users size={18} aria-hidden="true" /></span>
-									<div>
-										<h2 id="import-talk-{uid}">People talking</h2>
-										<p>A classroom, interview or meeting, with or without video</p>
-									</div>
-								</div>
-								<button type="button" class="te-btn te-btn--primary welcome-screen__import-btn" onclick={() => chooseImport('talk')}>
-									Import a transcript <ChevronRight size={16} aria-hidden="true" />
+				<section class="welcome-screen__section">
+					<div class="welcome-screen__example-header">
+						<h2 class="welcome-screen__examples-heading">Or dive in with an example</h2>
+						<div class="te-btn-group" role="group" aria-label="Example type">
+							{#each exampleGroups as group (group.id)}
+								<button type="button" class="te-btn" aria-pressed={exampleGroup === group.id} onclick={() => (exampleGroup = group.id)}>
+									{group.label}
 								</button>
-							</section>
-
-							<section class="welcome-screen__import-col" aria-labelledby="import-ai-{uid}">
-								<div class="welcome-screen__import-head">
-									<span class="welcome-screen__import-icon"><Bot size={18} aria-hidden="true" /></span>
-									<div>
-										<h2 id="import-ai-{uid}">An AI conversation</h2>
-										<p>ChatGPT, Claude, Gemini, or a coding agent such as Claude Code</p>
-									</div>
-								</div>
-								<button type="button" class="te-btn te-btn--primary welcome-screen__import-btn" onclick={() => chooseImport('ai')}>
-									Import an AI conversation <ChevronRight size={16} aria-hidden="true" />
-								</button>
-							</section>
+							{/each}
 						</div>
-
-						<ul class="welcome-screen__import-tips welcome-screen__import-tips--shared">
-							<li>
-								<Video size={15} aria-hidden="true" />
-								<span><strong>Link a video.</strong> Add an MP4 or a YouTube link to play it in sync with a timed transcript.</span>
-							</li>
-							<li>
-								<Mic size={15} aria-hidden="true" />
-								<span
-									><strong>Auto-transcribe.</strong> Upload an MP4 and click <em>Auto-Transcribe</em>. It runs in your browser, in English, and puts
-									all speech under one speaker for you to split in the editor.</span
-								>
-							</li>
-						</ul>
-
-						<details class="welcome-screen__details">
-							<summary>
-								<ChevronRight size={14} class="welcome-screen__details-arrow" />
-								<Tags size={14} />
-								<span>Add qualitative codes via CSV</span>
-								<span class="welcome-screen__details-aside">works with both kinds of transcripts</span>
-							</summary>
-							<div class="welcome-screen__details-body welcome-screen__details-body--grid">
-								<div class="welcome-screen__format">
-									<h4>Turn + Code</h4>
-									<div class="welcome-screen__mono">
-										<div>code, turn</div>
-										<div>math reasoning, 3</div>
-									</div>
-								</div>
-								<div class="welcome-screen__format">
-									<h4>Turn Range + Code</h4>
-									<div class="welcome-screen__mono">
-										<div>code, turn_start, turn_end</div>
-										<div>math reasoning, 3, 4</div>
-									</div>
-								</div>
-								<div class="welcome-screen__format">
-									<h4>Time Range + Code</h4>
-									<div class="welcome-screen__mono">
-										<div>code, start, end</div>
-										<div>math reasoning, 10.5, 18.2</div>
-									</div>
-									<p class="welcome-screen__note">Requires a timed transcript</p>
-								</div>
-								<div class="welcome-screen__format">
-									<h4>Time Range Only</h4>
-									<div class="welcome-screen__mono">
-										<div>start, end</div>
-										<div>10.5, 18.2</div>
-									</div>
-									<p class="welcome-screen__note">Filename becomes the code name</p>
-								</div>
-								<div class="welcome-screen__hint-box welcome-screen__hint-box--amber">
-									<Tags size={16} />
-									<div>
-										<strong>Using codes:</strong> After loading, use the Filters panel to toggle codes, switch to code-based coloring, and hide uncoded
-										data.
-									</div>
-								</div>
-							</div>
-						</details>
 					</div>
-				{/if}
+					<div class="welcome-screen__examples">
+						{#each shownExamples as example (example.id)}
+							<button type="button" class="welcome-screen__example" onclick={() => loadExample(example.id)}>
+								{#if example.thumb}
+									<img src={example.thumb} alt="" class="welcome-screen__example-thumb" />
+								{:else if example.icon}
+									<span class="welcome-screen__example-thumb welcome-screen__example-thumb--ai" aria-hidden="true">
+										<example.icon size={28} />
+									</span>
+								{/if}
+								<div class="welcome-screen__example-body">
+									<h3>{example.title}</h3>
+									<p>{example.description}</p>
+									<p class="welcome-screen__example-meta">
+										<span>{example.speakers} speakers</span>
+										<span>{example.length}</span>
+									</p>
+								</div>
+							</button>
+						{/each}
+					</div>
+				</section>
+
+				<p class="welcome-screen__workspaces-inline">
+					Switch workspaces with <kbd>1</kbd> Visualize · <kbd>2</kbd> Edit · <kbd>3</kbd> Transcribe
+				</p>
 			</div>
 
 			<!-- Persistent footer -->
@@ -587,62 +422,15 @@
 		white-space: nowrap;
 	}
 
-	/* Tab strip */
-	.welcome-screen__tabs {
-		display: flex;
-		gap: var(--te-sp-1);
-		margin-top: var(--te-sp-1);
-		border-bottom: 1px solid var(--te-border-muted);
-	}
-
-	.welcome-screen__tab {
-		appearance: none;
-		background: transparent;
-		border: none;
-		border-bottom: 2px solid transparent;
-		margin-bottom: -1px;
-		padding: var(--te-sp-2) var(--te-sp-3);
-		font: inherit;
-		font-size: 0.95rem;
-		font-weight: 600;
-		color: var(--te-fg-muted);
-		cursor: pointer;
-		transition:
-			color 0.12s ease,
-			border-color 0.12s ease;
-	}
-
-	.welcome-screen__tab:hover {
-		color: var(--te-fg);
-	}
-
-	.welcome-screen__tab--active {
-		color: var(--te-fg);
-		border-bottom-color: var(--te-accent);
-	}
-
-	.welcome-screen__tab:focus-visible {
-		outline: 2px solid var(--te-focus-ring);
-		outline-offset: -2px;
-		border-radius: var(--te-radius-sm);
-	}
-
 	/* Scrollable middle region */
 	.welcome-screen__body {
 		flex: 1 1 auto;
 		min-height: 0;
 		overflow-y: auto;
 		padding: var(--te-sp-4) var(--te-sp-5);
-	}
-
-	.welcome-screen__panel {
 		display: flex;
 		flex-direction: column;
 		gap: var(--te-sp-4);
-	}
-
-	.welcome-screen__panel:focus-visible {
-		outline: none;
 	}
 
 	/* Sections */
@@ -803,7 +591,7 @@
 		font-size: var(--te-font-label) !important;
 	}
 
-	/* Workspace legend (single line at bottom of Get started tab) */
+	/* Workspace legend (single line at the bottom of the welcome screen) */
 	.welcome-screen__workspaces-inline {
 		margin: var(--te-sp-2) 0 0 0;
 		padding-top: var(--te-sp-2);
@@ -830,204 +618,6 @@
 		font-family: ui-monospace, Menlo, monospace;
 		font-size: var(--te-font-label);
 		line-height: 1.2;
-	}
-
-	.welcome-screen__mono {
-		margin: 0;
-		padding: var(--te-sp-2) 8px;
-		background: var(--te-bg);
-		border: 1px solid var(--te-border-muted);
-		border-radius: var(--te-radius-sm);
-		font-family: ui-monospace, Menlo, monospace;
-		font-size: 11px;
-		color: var(--te-fg);
-		line-height: 1.5;
-		white-space: pre-wrap;
-	}
-
-	.welcome-screen__note {
-		margin: 0;
-		font-size: var(--te-font-small);
-		color: var(--te-fg-muted);
-	}
-
-	.welcome-screen__hint-box {
-		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		padding: 8px 10px;
-		background: rgba(59, 130, 246, 0.08);
-		border: 1px solid rgba(59, 130, 246, 0.3);
-		color: #1e40af;
-		border-radius: 6px;
-		font-size: 12px;
-	}
-
-	.welcome-screen__hint-box--amber {
-		background: rgba(245, 158, 11, 0.08);
-		border-color: rgba(245, 158, 11, 0.3);
-		color: #92400e;
-	}
-
-	.welcome-screen__hint-box strong {
-		color: inherit;
-	}
-
-	/* Use your own data: one column per kind of transcript */
-	.welcome-screen__import-columns {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--te-sp-3);
-		align-items: start;
-	}
-
-	.welcome-screen__import-col {
-		display: flex;
-		flex-direction: column;
-		gap: var(--te-sp-3);
-		padding: var(--te-sp-4);
-		border: 1px solid var(--te-border-muted);
-		border-radius: var(--te-radius-lg);
-	}
-
-	.welcome-screen__import-head {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--te-sp-3);
-	}
-
-	.welcome-screen__import-head h2 {
-		margin: 0;
-		font-size: 0.95rem;
-		font-weight: 700;
-		color: var(--te-fg);
-	}
-
-	.welcome-screen__import-head p {
-		margin: 2px 0 0 0;
-		font-size: var(--te-font-small);
-		color: var(--te-fg-muted);
-	}
-
-	.welcome-screen__import-icon {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 34px;
-		height: 34px;
-		flex: 0 0 auto;
-		border-radius: var(--te-radius);
-		background: var(--te-accent-tint);
-		color: var(--te-accent);
-	}
-
-	.welcome-screen__import-btn {
-		align-self: flex-start;
-	}
-
-	.welcome-screen__import-tips {
-		margin: 0;
-		padding: var(--te-sp-3) 0 0 0;
-		border-top: 1px dashed var(--te-border-muted);
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: var(--te-sp-2);
-		font-size: var(--te-font-small);
-		color: var(--te-fg-muted);
-	}
-
-	/* Video tips shared by both kinds sit below the columns, boxed to match the codes panel. */
-	.welcome-screen__import-tips--shared {
-		padding: var(--te-sp-2) var(--te-sp-3);
-		border: 1px solid var(--te-border-muted);
-		border-radius: var(--te-radius);
-	}
-
-	.welcome-screen__import-tips li {
-		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-	}
-
-	.welcome-screen__import-tips :global(svg) {
-		flex: 0 0 auto;
-		margin-top: 2px;
-	}
-
-	.welcome-screen__import-tips strong {
-		color: var(--te-fg);
-	}
-
-	.welcome-screen__details-aside {
-		font-weight: 400;
-		color: var(--te-fg-muted);
-	}
-
-	/* Collapsible (codes) */
-	.welcome-screen__details {
-		border: 1px solid var(--te-border-muted);
-		border-radius: var(--te-radius);
-		padding: var(--te-sp-2) var(--te-sp-3);
-	}
-
-	.welcome-screen__details summary {
-		cursor: pointer;
-		font-size: var(--te-font-small);
-		font-weight: 600;
-		color: var(--te-fg);
-		list-style: none;
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-	}
-
-	.welcome-screen__details summary::-webkit-details-marker {
-		display: none;
-	}
-
-	.welcome-screen__details summary:focus-visible {
-		outline: 2px solid var(--te-focus-ring);
-		outline-offset: 1px;
-	}
-
-	:global(.welcome-screen__details-arrow) {
-		flex-shrink: 0;
-		color: var(--te-fg-muted);
-		transition: transform 0.15s ease;
-	}
-
-	.welcome-screen__details[open] > summary :global(.welcome-screen__details-arrow) {
-		transform: rotate(90deg);
-	}
-
-	.welcome-screen__details-body {
-		display: flex;
-		flex-direction: column;
-		gap: var(--te-sp-2);
-		margin-top: var(--te-sp-2);
-	}
-
-	.welcome-screen__details-body--grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-	}
-
-	.welcome-screen__details-body--grid .welcome-screen__hint-box {
-		grid-column: 1 / -1;
-	}
-
-	.welcome-screen__format {
-		padding: var(--te-sp-2) 10px;
-		background: var(--te-bg-muted);
-		border-radius: var(--te-radius);
-	}
-
-	.welcome-screen__format h4 {
-		margin: 0 0 4px 0;
-		font-size: var(--te-font-small);
-		font-weight: 600;
-		color: var(--te-fg);
 	}
 
 	/* Footer */
@@ -1181,12 +771,7 @@
 			font-size: 1.125rem;
 		}
 
-		.welcome-screen__tab {
-			padding: var(--te-sp-2) var(--te-sp-2);
-		}
-
-		.welcome-screen__cta-row,
-		.welcome-screen__import-columns {
+		.welcome-screen__cta-row {
 			grid-template-columns: 1fr;
 		}
 	}

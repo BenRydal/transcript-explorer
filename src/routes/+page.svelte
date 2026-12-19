@@ -624,7 +624,7 @@
 		};
 	});
 
-	function openUpload(kind: ImportKind) {
+	function openUpload(kind: ImportKind | null) {
 		importKind = kind;
 		showUploadModal = true;
 	}
