@@ -11,7 +11,9 @@
 		ExternalLink,
 		ChevronRight,
 		Tags,
-		Paperclip
+		Paperclip,
+		Video,
+		Mic
 	} from '@lucide/svelte';
 	import { extractYouTubeVideoId } from '$lib/core/url-utils';
 	import { isRequired, allRequiredMapped, type ColumnMatch } from '$lib/core/column-mapper';
@@ -94,7 +96,7 @@
 	const MODAL_TITLES: Record<ImportKind, string> = {
 		ai: 'Import an AI conversation',
 		talk: 'Import a transcript',
-		attach: 'Add to a transcript'
+		attach: 'Add video or codes'
 	};
 
 	// Codes are applied to the loaded transcript, so the codes section asks for one first.
@@ -186,7 +188,7 @@
 	</div>
 {/snippet}
 
-<!-- Link from the transcript and AI screens to "Add to a transcript". -->
+<!-- Link from the transcript and AI screens to "Add video or codes". -->
 {#snippet attachLink()}
 	<button type="button" class="attach-link mt-4" onclick={() => (kind = 'attach')}>
 		<Paperclip size={14} aria-hidden="true" />
@@ -543,6 +545,20 @@
 						<p class="text-error text-xs mt-1">{youtubeError}</p>
 					{/if}
 
+					<ul class="video-tips">
+						<li>
+							<Video size={15} aria-hidden="true" />
+							<span><strong>Link a video.</strong> Add an MP4 or a YouTube link to play it in sync with a timed transcript.</span>
+						</li>
+						<li>
+							<Mic size={15} aria-hidden="true" />
+							<span
+								><strong>Auto-transcribe.</strong> Drop an MP4 and click <em>Start Auto-Transcription</em>. It runs in your browser, in English, and
+								puts all speech under one speaker for you to split in the editor.</span
+							>
+						</li>
+					</ul>
+
 					<div class="mt-5 flex flex-col gap-2">
 						{#if !hasTranscript}
 							<p class="codes-needs-transcript">Before adding qualitative codes, load a transcript.</p>
@@ -670,7 +686,7 @@
 		transform: rotate(90deg);
 	}
 
-	/* "Add to a transcript" link at the bottom of the transcript and AI screens. */
+	/* "Add video or codes" link at the bottom of the transcript and AI screens. */
 	.attach-link {
 		display: inline-flex;
 		align-items: center;
@@ -692,7 +708,34 @@
 		outline-offset: 2px;
 	}
 
-	/* Shown above the codes box on the "Add to a transcript" screen when nothing is loaded. */
+	/* What you can do with a video, under the drop zone on the "Add video or codes" screen. */
+	.video-tips {
+		margin: var(--te-sp-3) 0 0 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--te-sp-2);
+		font-size: var(--te-font-small);
+		color: var(--te-fg-muted);
+	}
+
+	.video-tips li {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	.video-tips :global(svg) {
+		flex: 0 0 auto;
+		margin-top: 2px;
+	}
+
+	.video-tips strong {
+		color: var(--te-fg);
+	}
+
+	/* Shown above the codes box on the "Add video or codes" screen when nothing is loaded. */
 	.codes-needs-transcript {
 		padding: var(--te-sp-2) var(--te-sp-3);
 		border-radius: var(--te-radius);

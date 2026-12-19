@@ -1,5 +1,5 @@
 /**
- * Transcript file formats accepted for people talking, shown in the upload
+ * Transcript file formats accepted for a human conversation, shown in the upload
  * modal. `timing` says whether a format carries times, which decides whether
  * a video can play in sync with it. Each sample line can be `muted` to render
  * in the secondary color (SRT/VTT cue numbers and timings).
@@ -50,7 +50,7 @@ export const TALK_FILE_FORMATS: readonly FileFormat[] = [
 ];
 
 /**
- * Qualitative code CSV formats, shown on the "Add to a transcript" screen of the upload
+ * Qualitative code CSV formats, shown on the "Add video or codes" screen of the upload
  * modal. A code file is applied to the transcript that is already loaded.
  */
 export interface CodeFormat {

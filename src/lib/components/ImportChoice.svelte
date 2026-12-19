@@ -5,9 +5,9 @@
 	let { onchoose, compact = false }: { onchoose: (kind: ImportKind) => void; compact?: boolean } = $props();
 
 	const CHOICES = [
-		{ kind: 'ai', icon: Bot, title: 'An AI conversation', detail: 'ChatGPT, Claude, Gemini, or a coding agent such as Claude Code' },
-		{ kind: 'talk', icon: Users, title: 'People talking', detail: 'A classroom, interview or meeting, with or without video' },
-		{ kind: 'attach', icon: Paperclip, title: 'Add to a transcript', detail: 'Video to play in sync, or qualitative codes' }
+		{ kind: 'talk', icon: Users, title: 'Human conversation', detail: 'A transcript of people talking' },
+		{ kind: 'ai', icon: Bot, title: 'AI conversation', detail: 'ChatGPT, Claude, Gemini or coding agents like Claude Code' },
+		{ kind: 'attach', icon: Paperclip, title: 'Video or codes', detail: 'Sync or auto-transcribe a video, or add qualitative codes' }
 	] as const;
 </script>
 
