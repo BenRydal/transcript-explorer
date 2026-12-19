@@ -2,14 +2,13 @@
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
 	import { toTitleCase } from '$lib/core/string-utils';
-	import { BookOpen, FilePlus, ChevronRight } from '@lucide/svelte';
-	import ImportChoice from '$lib/components/ImportChoice.svelte';
+	import { FilePlus, ChevronRight, Upload } from '@lucide/svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
 	import { speakerLabel } from '$lib/speakers/speaker-labels';
 	import { EXAMPLES } from '$lib/ui/examples';
 
 	interface Props {
-		onImport?: (kind: ImportKind) => void;
+		onImport?: (kind: ImportKind | null) => void;
 		onCreateNew?: () => void;
 		onLoadExample?: (exampleId: string) => void;
 		selectedExample?: string;
@@ -18,19 +17,25 @@
 	let { onImport, onCreateNew, onLoadExample, selectedExample = '' }: Props = $props();
 
 	let showStats = $state(false);
+
+	// Same two groups as the welcome screen's example toggle, with shorter labels.
+	type ExampleGroupId = 'talk' | 'ai';
+	const EXAMPLE_GROUPS: { id: ExampleGroupId; label: string }[] = [
+		{ id: 'talk', label: 'Human' },
+		{ id: 'ai', label: 'AI' }
+	];
+	// Start on the group of the example that is loaded, if any.
+	let exampleGroup = $state<ExampleGroupId>(EXAMPLES.find((e) => e.value === selectedExample)?.kind ?? 'talk');
+	const shownExamples = $derived(EXAMPLES.filter((e) => e.kind === exampleGroup));
 	let hasTranscript = $derived($TranscriptStore.wordArray.length > 0);
 </script>
 
 <div class="data-panel">
 	<section class="data-panel__section">
-		<p class="data-panel__section-label">Load or add data</p>
-		<div data-data-panel-upload>
-			<ImportChoice compact onchoose={(kind) => onImport?.(kind)} />
-		</div>
-		<a class="data-panel__guide" href="/guide" target="_blank" rel="noopener">
-			<BookOpen size={15} aria-hidden="true" />
-			<span>How to export an AI chat</span>
-		</a>
+		<button type="button" class="te-btn te-btn--primary data-panel__load-btn" data-data-panel-upload onclick={() => onImport?.(null)}>
+			<Upload size={18} aria-hidden="true" />
+			<span>Load data</span>
+		</button>
 		<button type="button" class="te-btn data-panel__load-btn" onclick={() => onCreateNew?.()}>
 			<FilePlus size={18} />
 			<span>Start a blank transcript</span>
@@ -42,10 +47,16 @@
 	     from the welcome screen). Rendered as cards to stand out from the
 	     outline load buttons above. -->
 	<section class="data-panel__section">
-		<p class="data-panel__section-label">Example datasets</p>
-		<p class="data-panel__hint">Explore sample conversation data</p>
+		<p class="data-panel__section-label">Example conversations</p>
+		<div class="te-btn-group data-panel__example-groups" role="group" aria-label="Example type">
+			{#each EXAMPLE_GROUPS as group (group.id)}
+				<button type="button" class="te-btn te-btn--sm" aria-pressed={exampleGroup === group.id} onclick={() => (exampleGroup = group.id)}>
+					{group.label}
+				</button>
+			{/each}
+		</div>
 		<ul class="data-panel__examples">
-			{#each EXAMPLES as item}
+			{#each shownExamples as item (item.value)}
 				{@const Icon = item.icon}
 				<li>
 					<button
@@ -199,22 +210,12 @@
 		padding: var(--te-sp-2) var(--te-sp-3);
 	}
 
-	.data-panel__guide {
+	.data-panel__example-groups {
 		display: flex;
-		align-items: center;
-		gap: var(--te-sp-2);
-		font-size: var(--te-font-body);
-		color: var(--te-accent);
 	}
 
-	.data-panel__guide:hover {
-		text-decoration: underline;
-	}
-
-	.data-panel__hint {
-		margin: 0;
-		font-size: var(--te-font-small);
-		color: var(--te-fg-muted);
+	.data-panel__example-groups > :global(.te-btn) {
+		flex: 1 1 0;
 	}
 
 	/* Collapsible section header  -  matches the Filters/Settings panels

@@ -53,7 +53,7 @@ function chatSteps(name: string, site: string, copyImage: GuideImage): GuideStep
 		},
 		{
 			title: 'Paste it here',
-			clicks: ['Data', 'AI conversation', 'Paste reply'],
+			clicks: ['Data', 'Load data', 'AI conversation', 'Paste reply'],
 			link: openExplorer,
 			image: uploadImage
 		}
@@ -127,7 +127,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 			{ title: 'Find your session', note: 'Open your project’s folder. The newest file ending in .jsonl is your latest session.' },
 			{
 				title: 'Drop it in here',
-				clicks: ['Data', 'AI conversation'],
+				clicks: ['Data', 'Load data', 'AI conversation'],
 				note: 'If a folder has the same name, drop that in too.',
 				link: openExplorer,
 				image: uploadImage
@@ -141,7 +141,7 @@ export const GUIDE_APPS: [GuideApp, ...GuideApp[]] = [
 		steps: [
 			copyPrompt,
 			{ title: 'Send it to your agent', note: 'It saves a file called transcript.csv.' },
-			{ title: 'Upload that file here', clicks: ['Data', 'AI conversation'], link: openExplorer, image: uploadImage }
+			{ title: 'Upload that file here', clicks: ['Data', 'Load data', 'AI conversation'], link: openExplorer, image: uploadImage }
 		],
 		tips: ['We have tried this with Claude Code so far. Tell us how it goes with yours.']
 	}
