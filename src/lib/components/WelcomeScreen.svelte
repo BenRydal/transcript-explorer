@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { trapFocus } from '$lib/a11y/focus-trap';
 	import type { ImportKind } from '$lib/ui/import-kind';
-	import ImportChoice from './ImportChoice.svelte';
 	import {
 		ShieldCheck,
 		Mic,
@@ -15,7 +14,8 @@
 		Wrench,
 		Bot,
 		Network,
-		Upload
+		Upload,
+		Users
 	} from '@lucide/svelte';
 
 	interface Props {
@@ -210,44 +210,6 @@
 	let exampleGroup = $state<ExampleGroupId>('talk');
 	const shownExamples = $derived(exampleGroups.find((group) => group.id === exampleGroup)?.items ?? []);
 
-	// Accepted-format samples for the Import tab. Each line can be marked
-	// `muted` to render with the secondary mono color (e.g. SRT/VTT line
-	// numbers, paste-mode timestamp annotations).
-	const formats: { label: string; lines: { text: string; muted?: boolean }[]; note?: string }[] = [
-		{
-			label: 'CSV',
-			lines: [{ text: 'speaker, content, start, end' }, { text: 'Teacher, "Good morning", 0, 3' }, { text: 'Student, "Hi!", 3, 4' }],
-			note: 'Times are optional — seconds, MM:SS, or HH:MM:SS.'
-		},
-		{
-			label: 'TXT',
-			lines: [{ text: 'Teacher: Good morning' }, { text: 'Student 1: Hi!' }, { text: "Teacher: Let's begin" }],
-			note: 'Each line: Speaker, colon, then content.'
-		},
-		{
-			label: 'SRT / VTT',
-			lines: [
-				{ text: '1', muted: true },
-				{ text: '00:00:01,000 --> 00:00:03,500', muted: true },
-				{ text: 'Good morning class' },
-				{ text: '2', muted: true },
-				{ text: '00:00:04,000 --> 00:00:05,000', muted: true },
-				{ text: 'Hi teacher!' }
-			]
-		},
-		{
-			label: 'Paste text',
-			lines: [
-				{ text: 'Alice: Hello there' },
-				{ text: 'Bob: Hi Alice!' },
-				{ text: '— or with timestamps —', muted: true },
-				{ text: '[0:01] Alice: Hello there' },
-				{ text: '[0:03] Bob: Hi Alice!' }
-			],
-			note: 'Auto-detects many common formats.'
-		}
-	];
-
 	$effect(() => {
 		if (!open || !dialogEl) return;
 		return trapFocus(dialogEl);
@@ -406,49 +368,54 @@
 					</div>
 				{:else}
 					<div role="tabpanel" id={panelId('import')} aria-labelledby={tabId('import')} tabindex="0" class="welcome-screen__panel">
-						<ImportChoice onchoose={chooseImport} />
-
-						<p class="welcome-screen__section-label">Accepted formats</p>
-
-						{#each formats as format}
-							<details class="welcome-screen__details">
-								<summary>
-									<ChevronRight size={14} class="welcome-screen__details-arrow" /><span>{format.label}</span>
-								</summary>
-								<div class="welcome-screen__details-body">
-									<div class="welcome-screen__mono">
-										{#each format.lines as line}
-											<div class={line.muted ? 'welcome-screen__mono-muted' : ''}>{line.text}</div>
-										{/each}
+						<div class="welcome-screen__import-columns">
+							<section class="welcome-screen__import-col" aria-labelledby="import-talk-{uid}">
+								<div class="welcome-screen__import-head">
+									<span class="welcome-screen__import-icon"><Users size={18} aria-hidden="true" /></span>
+									<div>
+										<h2 id="import-talk-{uid}">People talking</h2>
+										<p>A classroom, interview or meeting, with or without video</p>
 									</div>
-									{#if format.note}
-										<p class="welcome-screen__note">{format.note}</p>
-									{/if}
 								</div>
-							</details>
-						{/each}
+								<button type="button" class="te-btn te-btn--primary welcome-screen__import-btn" onclick={() => chooseImport('talk')}>
+									Import a transcript <ChevronRight size={16} aria-hidden="true" />
+								</button>
+							</section>
 
-						<div class="welcome-screen__hint-box">
-							<Video size={16} />
-							<div>
-								<strong>Link with video:</strong> If your transcript has timestamps, upload an MP4 or paste a YouTube link to sync visualizations with
-								video playback.
-							</div>
+							<section class="welcome-screen__import-col" aria-labelledby="import-ai-{uid}">
+								<div class="welcome-screen__import-head">
+									<span class="welcome-screen__import-icon"><Bot size={18} aria-hidden="true" /></span>
+									<div>
+										<h2 id="import-ai-{uid}">An AI conversation</h2>
+										<p>ChatGPT, Claude, Gemini, or a coding agent such as Claude Code</p>
+									</div>
+								</div>
+								<button type="button" class="te-btn te-btn--primary welcome-screen__import-btn" onclick={() => chooseImport('ai')}>
+									Import an AI conversation <ChevronRight size={16} aria-hidden="true" />
+								</button>
+							</section>
 						</div>
 
-						<div class="welcome-screen__hint-box">
-							<Mic size={16} />
-							<div>
-								<strong>Auto-transcribe with AI:</strong> Upload an MP4 and click <em>Auto-Transcribe</em> in the upload modal. AI generates a transcript
-								entirely in your browser. English only; all speech is assigned to one speaker, so use the editor to split speakers afterward.
-							</div>
-						</div>
+						<ul class="welcome-screen__import-tips welcome-screen__import-tips--shared">
+							<li>
+								<Video size={15} aria-hidden="true" />
+								<span><strong>Link a video.</strong> Add an MP4 or a YouTube link to play it in sync with a timed transcript.</span>
+							</li>
+							<li>
+								<Mic size={15} aria-hidden="true" />
+								<span
+									><strong>Auto-transcribe.</strong> Upload an MP4 and click <em>Auto-Transcribe</em>. It runs in your browser, in English, and puts
+									all speech under one speaker for you to split in the editor.</span
+								>
+							</li>
+						</ul>
 
 						<details class="welcome-screen__details">
 							<summary>
 								<ChevronRight size={14} class="welcome-screen__details-arrow" />
 								<Tags size={14} />
 								<span>Add qualitative codes via CSV</span>
+								<span class="welcome-screen__details-aside">works with both kinds of transcripts</span>
 							</summary>
 							<div class="welcome-screen__details-body welcome-screen__details-body--grid">
 								<div class="welcome-screen__format">
@@ -685,15 +652,6 @@
 		gap: var(--te-sp-2);
 	}
 
-	.welcome-screen__section-label {
-		margin: 0;
-		font-size: var(--te-font-label);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		font-weight: 600;
-		color: var(--te-fg-muted);
-	}
-
 	/* Tour, demo and import CTA cards (top of Get started) */
 	.welcome-screen__cta-row {
 		display: grid;
@@ -887,10 +845,6 @@
 		white-space: pre-wrap;
 	}
 
-	.welcome-screen__mono-muted {
-		color: var(--te-fg-muted);
-	}
-
 	.welcome-screen__note {
 		margin: 0;
 		font-size: var(--te-font-small);
@@ -917,6 +871,97 @@
 
 	.welcome-screen__hint-box strong {
 		color: inherit;
+	}
+
+	/* Use your own data: one column per kind of transcript */
+	.welcome-screen__import-columns {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--te-sp-3);
+		align-items: start;
+	}
+
+	.welcome-screen__import-col {
+		display: flex;
+		flex-direction: column;
+		gap: var(--te-sp-3);
+		padding: var(--te-sp-4);
+		border: 1px solid var(--te-border-muted);
+		border-radius: var(--te-radius-lg);
+	}
+
+	.welcome-screen__import-head {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--te-sp-3);
+	}
+
+	.welcome-screen__import-head h2 {
+		margin: 0;
+		font-size: 0.95rem;
+		font-weight: 700;
+		color: var(--te-fg);
+	}
+
+	.welcome-screen__import-head p {
+		margin: 2px 0 0 0;
+		font-size: var(--te-font-small);
+		color: var(--te-fg-muted);
+	}
+
+	.welcome-screen__import-icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		flex: 0 0 auto;
+		border-radius: var(--te-radius);
+		background: var(--te-accent-tint);
+		color: var(--te-accent);
+	}
+
+	.welcome-screen__import-btn {
+		align-self: flex-start;
+	}
+
+	.welcome-screen__import-tips {
+		margin: 0;
+		padding: var(--te-sp-3) 0 0 0;
+		border-top: 1px dashed var(--te-border-muted);
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--te-sp-2);
+		font-size: var(--te-font-small);
+		color: var(--te-fg-muted);
+	}
+
+	/* Video tips shared by both kinds sit below the columns, boxed to match the codes panel. */
+	.welcome-screen__import-tips--shared {
+		padding: var(--te-sp-2) var(--te-sp-3);
+		border: 1px solid var(--te-border-muted);
+		border-radius: var(--te-radius);
+	}
+
+	.welcome-screen__import-tips li {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	.welcome-screen__import-tips :global(svg) {
+		flex: 0 0 auto;
+		margin-top: 2px;
+	}
+
+	.welcome-screen__import-tips strong {
+		color: var(--te-fg);
+	}
+
+	.welcome-screen__details-aside {
+		font-weight: 400;
+		color: var(--te-fg-muted);
 	}
 
 	/* Collapsible (codes) */
@@ -1140,7 +1185,8 @@
 			padding: var(--te-sp-2) var(--te-sp-2);
 		}
 
-		.welcome-screen__cta-row {
+		.welcome-screen__cta-row,
+		.welcome-screen__import-columns {
 			grid-template-columns: 1fr;
 		}
 	}

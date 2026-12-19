@@ -9,6 +9,7 @@
 	import ImportKindFlag from './ImportKindFlag.svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
 	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
+	import { TALK_FILE_FORMATS } from '$lib/ui/import-formats';
 
 	interface Props {
 		isOpen?: boolean;
@@ -418,15 +419,28 @@
 						<p class="text-error text-xs mt-1">{youtubeError}</p>
 					{/if}
 
-					<details class="mt-5 text-sm">
-						<summary class="cursor-pointer font-medium">Accepted files</summary>
-						<ul class="list-disc pl-5 mt-2 space-y-1">
-							<li><code>.csv</code> with speaker and content columns, and start and end times if you have them</li>
-							<li><code>.txt</code> with one turn per line, such as <code>Teacher: Good morning</code></li>
-							<li><code>.srt</code> or <code>.vtt</code> subtitles</li>
-							<li><code>.mp4</code> video, to play beside the transcript or to transcribe here</li>
-						</ul>
-					</details>
+					<h4 class="font-semibold mt-5">Accepted transcript file formats</h4>
+					<ul class="file-formats">
+						{#each TALK_FILE_FORMATS as format (format.label)}
+							<li class="file-format">
+								<div class="file-format__row">
+									<span class="file-format__label">{format.label}</span>
+									<span class="file-format__detail">{format.detail}</span>
+								</div>
+								{#if format.sample}
+									<details class="file-format__sample">
+										<summary>Show example</summary>
+										<div class="file-format__code">
+											{#each format.sample as line}
+												<div class:file-format__muted={line.muted}>{line.text}</div>
+											{/each}
+										</div>
+										{#if format.note}<p class="file-format__note">{format.note}</p>{/if}
+									</details>
+								{/if}
+							</li>
+						{/each}
+					</ul>
 				{/if}
 
 				<!-- Auto-transcribe option -->
@@ -486,3 +500,73 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	/* "Accepted transcript file formats" list on the transcript import screen. */
+	.file-formats {
+		margin: var(--te-sp-2) 0 0 0;
+		padding: 0;
+		list-style: none;
+		border: 1px solid var(--te-border-muted);
+		border-radius: var(--te-radius);
+	}
+
+	.file-format {
+		padding: var(--te-sp-2) var(--te-sp-3);
+		font-size: var(--te-font-small);
+	}
+
+	.file-format + .file-format {
+		border-top: 1px solid var(--te-border-muted);
+	}
+
+	.file-format__row {
+		display: flex;
+		align-items: baseline;
+		gap: var(--te-sp-3);
+	}
+
+	.file-format__label {
+		flex: 0 0 4.5rem;
+		font-weight: 600;
+		color: var(--te-fg);
+	}
+
+	.file-format__detail {
+		color: var(--te-fg-muted);
+	}
+
+	.file-format__sample {
+		margin: 4px 0 0 calc(4.5rem + var(--te-sp-3));
+	}
+
+	.file-format__sample summary {
+		cursor: pointer;
+		width: fit-content;
+		color: var(--te-accent);
+		font-size: var(--te-font-label);
+	}
+
+	.file-format__code {
+		margin-top: 4px;
+		padding: var(--te-sp-2) 8px;
+		border: 1px solid var(--te-border-muted);
+		border-radius: var(--te-radius-sm);
+		background: var(--te-bg-muted);
+		font-family: ui-monospace, Menlo, monospace;
+		font-size: 11px;
+		line-height: 1.5;
+		white-space: pre-wrap;
+		color: var(--te-fg);
+	}
+
+	.file-format__muted {
+		color: var(--te-fg-muted);
+	}
+
+	.file-format__note {
+		margin: 4px 0 0 0;
+		font-size: var(--te-font-label);
+		color: var(--te-fg-muted);
+	}
+</style>
