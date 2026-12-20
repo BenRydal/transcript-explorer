@@ -155,7 +155,7 @@
 	// One grid shows at a time; the switch above it picks which.
 	type ExampleGroupId = 'talk' | 'ai';
 	const exampleGroups: { id: ExampleGroupId; label: string; items: ExampleCard[] }[] = [
-		{ id: 'talk', label: 'Spoken conversations', items: examples },
+		{ id: 'talk', label: 'Human conversations', items: examples },
 		{ id: 'ai', label: 'AI conversations', items: aiExamples }
 	];
 	let exampleGroup = $state<ExampleGroupId>('talk');

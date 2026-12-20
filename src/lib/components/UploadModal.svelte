@@ -15,6 +15,7 @@
 		Video,
 		Mic
 	} from '@lucide/svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { extractYouTubeVideoId } from '$lib/core/url-utils';
 	import { isRequired, allRequiredMapped, type ColumnMatch } from '$lib/core/column-mapper';
 	import type { CSVPreview, CodePreview } from '../../models/csv-preview';
@@ -85,9 +86,11 @@
 	}
 
 	let promptCopied = $state(false);
-	// Inline "Where to find it" and "Show prompt" links that open text below them.
+	// Inline "Where to find it", "Show prompt" and "Show example" links that open text below them.
 	let claudeCodeHelpOpen = $state(false);
 	let promptOpen = $state(false);
+	// Transcript formats whose example is shown, by label.
+	const openSamples = new SvelteSet<string>();
 
 	const MODAL_TITLES: Record<ImportKind, string> = {
 		ai: 'Import an AI conversation',
@@ -155,7 +158,9 @@
 
 {#snippet dropzone(title: string, hint: string, compact = false)}
 	<div
-		class="border-2 border-dashed rounded-lg {compact ? 'p-3 flex flex-col justify-center' : 'p-6'} text-center cursor-pointer transition-colors {isDraggingOver
+		class="border-2 border-dashed rounded-lg {compact
+			? 'p-3 flex flex-col justify-center'
+			: 'p-6'} text-center cursor-pointer transition-colors {isDraggingOver
 			? 'border-primary bg-primary/10'
 			: 'border-gray-300 hover:border-gray-400'}"
 		ondrop={(e) => {
@@ -473,8 +478,8 @@
 						</p>
 						{#if claudeCodeHelpOpen}
 							<p id="claude-code-help" class="import-note">
-								The session's <code>.jsonl</code> in <code>~/.claude/projects</code>, in your project's folder. If it used agents, drag in the
-								folder of the same name too.
+								The session's <code>.jsonl</code> in <code>~/.claude/projects</code>, in your project's folder. If it used agents, drag in the folder
+								of the same name too.
 							</p>
 						{/if}
 					</div>
@@ -495,23 +500,35 @@
 							<FileText size={16} aria-hidden="true" /> Transcript formats
 						</h4>
 						<ul class="file-formats">
-							{#each TALK_FILE_FORMATS as format (format.label)}
+							{#each TALK_FILE_FORMATS as format, i (format.label)}
 								<li class="file-format">
 									<div class="file-format__row">
 										<span class="file-format__label">{format.label}</span>
-										<span class="file-format__detail">{format.detail}</span>
+										<span class="file-format__detail"
+											>{format.detail}
+											{#if format.sample}
+												{@const open = openSamples.has(format.label)}
+												<button
+													type="button"
+													class="inline-toggle"
+													aria-expanded={open}
+													aria-controls="format-sample-{i}"
+													onclick={() => (open ? openSamples.delete(format.label) : openSamples.add(format.label))}
+													>{open ? 'Hide example' : 'Show example'}</button
+												>
+											{/if}</span
+										>
 										<span class="import-tag" class:import-tag--accent={format.timing === 'timed'}>{TIMING_LABELS[format.timing]}</span>
 									</div>
-									{#if format.sample}
-										<details class="import-disclosure file-format__sample">
-											<summary>Show example</summary>
+									{#if format.sample && openSamples.has(format.label)}
+										<div id="format-sample-{i}" class="file-format__sample">
 											<div class="import-code">
 												{#each format.sample as line}
 													<div class:file-format__muted={line.muted}>{line.text}</div>
 												{/each}
 											</div>
 											{#if format.note}<p class="import-note">{format.note}</p>{/if}
-										</details>
+										</div>
 									{/if}
 								</li>
 							{/each}
@@ -762,13 +779,6 @@
 	.import-tag--accent {
 		background: var(--te-accent-tint);
 		color: var(--te-accent);
-	}
-
-	.import-disclosure summary {
-		cursor: pointer;
-		width: fit-content;
-		color: var(--te-accent);
-		font-size: var(--te-font-label);
 	}
 
 	.import-code {
