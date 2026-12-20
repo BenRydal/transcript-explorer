@@ -163,7 +163,7 @@
 				type: 'toggle',
 				key: 'wordJourneyHideAbsent',
 				label: 'Hide Actors Without the Word',
-				hint: 'Lanes that never carry the searched word are collapsed to a single count.'
+				hint: 'Lanes that never use the searched word are collapsed to a single count.'
 			},
 			{
 				type: 'select',

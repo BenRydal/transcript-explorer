@@ -123,7 +123,7 @@ export class WordJourney {
 		if (total > 1) {
 			const width = this.ctx.sk.textWidth(headline);
 			this.ctx.sk.fill(this.ctx.theme.fgMuted);
-			this.ctx.sk.text(`· carried by ${carrying} of ${total} actors`, this.bounds.x + 18 + width, this.bounds.y + 8);
+			this.ctx.sk.text(`· used by ${carrying} of ${total} actors`, this.bounds.x + 18 + width, this.bounds.y + 8);
 		}
 	}
 
