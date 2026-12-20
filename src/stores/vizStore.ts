@@ -5,7 +5,6 @@ import type { LaneOrder } from '../lib/draw/lane-layout';
 
 export type SpeakerSortOrder = 'default' | 'words' | 'turns' | 'alpha';
 export type FingerprintOverlayMode = 'auto' | 'overlay' | 'small-multiples';
-export type FingerprintChartMode = 'radar' | 'parallel';
 export type ContributionCloudWeighting = 'frequency' | 'tfidf';
 
 export interface VizStoreType {
@@ -53,7 +52,6 @@ export interface VizStoreType {
 	// Speaker Fingerprint settings
 	// 'auto' picks small-multiples when >3 speakers (avoids radar-overlay occlusion)
 	fingerprintOverlayMode: FingerprintOverlayMode;
-	fingerprintChartMode: FingerprintChartMode;
 	// Contribution Cloud settings
 	// tfidf surfaces speaker-distinctive words instead of raw frequency
 	contributionCloudWeighting: ContributionCloudWeighting;
@@ -101,7 +99,6 @@ export const initialViz: VizStoreType = {
 	heatmapBinCount: BIN_COUNT_AUTO,
 	turnLengthBinCount: BIN_COUNT_AUTO,
 	fingerprintOverlayMode: 'auto',
-	fingerprintChartMode: 'radar',
 	contributionCloudWeighting: 'frequency',
 	scaleToVisibleData: false
 };
