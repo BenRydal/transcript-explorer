@@ -54,6 +54,8 @@
 		length: string;
 		thumb?: string;
 		icon?: typeof MessageSquare;
+		// Tile color for icon cards (AI examples).
+		tint?: string;
 	};
 
 	const examples: ExampleCard[] = [
@@ -99,8 +101,10 @@
 		}
 	];
 
-	// AI transcripts have no video, so each card shows an icon tile in
-	// place of a video still.
+	// AI transcripts have no video, so each card shows a colored icon tile in
+	// place of a video still. Tints come from the Okabe-Ito palette that the
+	// actor groups use (actor-groups.ts): the tools and agents cards match
+	// the colors those roles get in the visualizations.
 	const aiExamples: ExampleCard[] = [
 		{
 			id: 'example-6',
@@ -108,7 +112,8 @@
 			description: 'Google engineer Blake Lemoine and a collaborator ask LaMDA whether it is sentient (2022).',
 			speakers: 3,
 			length: '226 turns',
-			icon: MessageSquare
+			icon: MessageSquare,
+			tint: '#E69F00'
 		},
 		{
 			id: 'example-7',
@@ -116,7 +121,8 @@
 			description: 'A New York Times reporter presses Bing chat about its rules and its hidden “Sydney” persona (2023).',
 			speakers: 2,
 			length: '184 turns',
-			icon: MessageSquare
+			icon: MessageSquare,
+			tint: '#56B4E9'
 		},
 		{
 			id: 'web-design-chat',
@@ -124,7 +130,8 @@
 			description: 'An instructor designs a course website with Claude through conversation alone.',
 			speakers: 2,
 			length: '33 min',
-			icon: MessageSquare
+			icon: MessageSquare,
+			tint: '#0072B2'
 		},
 		{
 			id: 'web-design-tools',
@@ -132,7 +139,8 @@
 			description: 'The same website task, with Claude editing files and searching the web.',
 			speakers: 12,
 			length: '42 min',
-			icon: Wrench
+			icon: Wrench,
+			tint: '#CC79A7'
 		},
 		{
 			id: 'web-design-multi-agent',
@@ -140,7 +148,8 @@
 			description: 'The website task with many sub-agents working alongside Claude.',
 			speakers: 25,
 			length: '43 min',
-			icon: Network
+			icon: Network,
+			tint: '#009E73'
 		}
 	];
 
@@ -266,8 +275,14 @@
 								{#if example.thumb}
 									<img src={example.thumb} alt="" class="welcome-screen__example-thumb" />
 								{:else if example.icon}
-									<span class="welcome-screen__example-thumb welcome-screen__example-thumb--ai" aria-hidden="true">
-										<example.icon size={28} />
+									<span
+										class="welcome-screen__example-thumb welcome-screen__example-thumb--ai"
+										style:--tile={example.tint ?? '#0072B2'}
+										aria-hidden="true"
+									>
+										<span class="welcome-screen__example-badge">
+											<example.icon size={22} />
+										</span>
 									</span>
 								{/if}
 								<div class="welcome-screen__example-body">
@@ -544,9 +559,38 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		/* Main AI blue from the actor-group palette (actor-groups.ts). */
-		color: #0072b2;
-		background: rgba(0, 114, 178, 0.1);
+		background:
+			radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tile) 32%, transparent), transparent 70%),
+			linear-gradient(135deg, color-mix(in srgb, var(--tile) 22%, transparent), color-mix(in srgb, var(--tile) 6%, transparent));
+		border-right: 1px solid color-mix(in srgb, var(--tile) 25%, transparent);
+	}
+
+	.welcome-screen__example-badge {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+		color: #fff;
+		background: linear-gradient(145deg, color-mix(in srgb, var(--tile) 80%, #fff), var(--tile));
+		box-shadow:
+			0 4px 10px color-mix(in srgb, var(--tile) 35%, transparent),
+			inset 0 1px 0 rgba(255, 255, 255, 0.35);
+		transition: transform 0.15s ease;
+	}
+
+	.welcome-screen__example:hover .welcome-screen__example-badge {
+		transform: translateY(-1px) rotate(-4deg) scale(1.06);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.welcome-screen__example-badge {
+			transition: none;
+		}
+		.welcome-screen__example:hover .welcome-screen__example-badge {
+			transform: none;
+		}
 	}
 
 	.welcome-screen__example-body {
