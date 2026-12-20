@@ -1,12 +1,12 @@
 <script lang="ts">
 	import {
 		CloudUpload,
+		ClipboardPaste,
 		ArrowLeft,
 		X,
 		Check,
 		CircleAlert,
 		FileText,
-		MessageSquare,
 		BookOpen,
 		ExternalLink,
 		ChevronRight,
@@ -25,7 +25,6 @@
 	import type { ImportKind } from '$lib/ui/import-kind';
 	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
 	import { TALK_FILE_FORMATS, TIMING_LABELS, CODE_FILE_FORMATS } from '$lib/ui/import-formats';
-	import { GUIDE_APPS } from '$lib/ui/export-guide';
 	import TranscriptStore from '../../stores/transcriptStore';
 
 	interface Props {
@@ -86,12 +85,9 @@
 	}
 
 	let promptCopied = $state(false);
-	const guideAppNames = GUIDE_APPS.map((app) => app.name).join(' · ');
-
-	// "From a file" on the AI screen starts collapsed, since most people paste
-	// from a chat app. It opens when a file is dragged over the modal, so the
-	// drop zone inside it is there to drop on.
-	let aiFileOpen = $state(false);
+	// Inline "Where to find it" and "Show prompt" links that open text below them.
+	let claudeCodeHelpOpen = $state(false);
+	let promptOpen = $state(false);
 
 	const MODAL_TITLES: Record<ImportKind, string> = {
 		ai: 'Import an AI conversation',
@@ -101,10 +97,6 @@
 
 	// Codes are applied to the loaded transcript, so the codes section asks for one first.
 	let hasTranscript = $derived($TranscriptStore.wordArray.length > 0);
-
-	function handleModalDragEnter(e: DragEvent) {
-		if (kind === 'ai' && e.dataTransfer?.types.includes('Files')) aiFileOpen = true;
-	}
 
 	async function copyPrompt() {
 		await navigator.clipboard.writeText(AI_TRANSCRIPT_PROMPT);
@@ -161,9 +153,9 @@
 	});
 </script>
 
-{#snippet dropzone(title: string, hint: string)}
+{#snippet dropzone(title: string, hint: string, compact = false)}
 	<div
-		class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors {isDraggingOver
+		class="border-2 border-dashed rounded-lg {compact ? 'p-3 flex flex-col justify-center' : 'p-6'} text-center cursor-pointer transition-colors {isDraggingOver
 			? 'border-primary bg-primary/10'
 			: 'border-gray-300 hover:border-gray-400'}"
 		ondrop={(e) => {
@@ -181,7 +173,7 @@
 		tabindex="0"
 	>
 		<div class="flex flex-col items-center gap-2">
-			<CloudUpload size={32} class="text-gray-400" />
+			<CloudUpload size={compact ? 22 : 32} class="text-gray-400" />
 			<p class="font-medium">{title}</p>
 			<p class="text-sm text-gray-500">{hint}</p>
 		</div>
@@ -212,12 +204,11 @@
 	>
 		<div
 			bind:this={dialogEl}
-			class="modal-box w-11/12 max-w-lg"
+			class="modal-box upload-modal w-11/12 max-w-lg"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="upload-modal-title"
 			tabindex="-1"
-			ondragenter={handleModalDragEnter}
 		>
 			{#if csvPreview}
 				<!-- CSV Preview -->
@@ -432,65 +423,66 @@
 					<ImportChoice onchoose={(chosen) => (kind = chosen)} />
 					<div class="mt-4">{@render dropzone('Already have a file? Drop it here', 'or click to browse. The type is detected for you.')}</div>
 				{:else if kind === 'ai'}
-					<section class="import-section" aria-labelledby="upload-ai-chat-heading">
-						<h4 id="upload-ai-chat-heading" class="import-section__title">
-							<MessageSquare size={16} aria-hidden="true" /> From a chat app
-							<span class="import-aside">ChatGPT, Claude, Gemini</span>
-						</h4>
-						<ol class="ai-steps">
-							<li>
-								<span>Send this prompt at the end of your conversation.</span>
-								<button class="btn btn-sm btn-primary ai-steps__action" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
-								<details class="import-disclosure">
-									<summary>Show prompt</summary>
-									<div class="import-code import-code--scroll">{AI_TRANSCRIPT_PROMPT}</div>
-								</details>
-							</li>
-							<li>
-								<span>Copy its whole reply with the copy button under it, then paste it here.</span>
-								<button class="btn btn-sm btn-outline ai-steps__action" onclick={() => onopenPasteModal?.()}>Paste reply</button>
-								<p class="import-note">Long chat stopped partway? Send <strong>continue</strong> and paste each part.</p>
-							</li>
-						</ol>
-					</section>
+					<!-- The prompt works in chat apps and coding agents alike; the reply comes back as text or a file. -->
+					<ol class="ai-steps">
+						<li>
+							<span class="ai-steps__title">End any AI chat or coding session with this prompt</span>
+							<div class="ai-steps__actions">
+								<button class="btn btn-sm btn-primary" onclick={copyPrompt}>{promptCopied ? 'Copied' : 'Copy prompt'}</button>
+								<button
+									type="button"
+									class="inline-toggle"
+									aria-expanded={promptOpen}
+									aria-controls="ai-prompt-text"
+									onclick={() => (promptOpen = !promptOpen)}>{promptOpen ? 'Hide prompt' : 'Show prompt'}</button
+								>
+							</div>
+							{#if promptOpen}
+								<div id="ai-prompt-text" class="import-code import-code--scroll">{AI_TRANSCRIPT_PROMPT}</div>
+							{/if}
+						</li>
+						<li>
+							<span class="ai-steps__title">Paste its reply or drop the file it created</span>
+							<p class="import-note">
+								For long chats, some apps send the transcript in parts. Send <strong>continue</strong> to get each next part, then paste them all together.
+							</p>
+							<!-- Side by side: the AI hands back either text to paste or a file to drop. -->
+							<div class="ai-results">
+								<button type="button" class="ai-results__paste" onclick={() => onopenPasteModal?.()}>
+									<ClipboardPaste size={22} class="text-gray-400" aria-hidden="true" />
+									<span class="font-medium">Paste reply</span>
+									<span class="text-sm text-gray-500">Text copied from a chat</span>
+								</button>
+								<span class="ai-results__or" aria-hidden="true">or</span>
+								{@render dropzone('Drop a file', '.csv or Claude Code .jsonl. Or click to browse.', true)}
+							</div>
+						</li>
+					</ol>
 
-					<details class="import-section import-collapsible mt-5" bind:open={aiFileOpen}>
-						<summary>
-							<span class="import-section__title">
-								<FileText size={16} aria-hidden="true" /> From a file
-								<ChevronRight size={14} aria-hidden="true" class="import-collapsible__arrow" />
-							</span>
-							<span class="import-aside">A Claude Code log (.jsonl) or a coding agent's transcript.csv</span>
-						</summary>
-						<div class="mt-2">{@render dropzone('Drag & drop a file here', '.jsonl or .csv. Or click to browse.')}</div>
-						<ul class="file-formats">
-							<li class="file-format">
-								<div class="file-format__row">
-									<span class="file-format__label">Claude Code log</span>
-									<span class="file-format__detail"
-										>The session's <code>.jsonl</code> from <code>~/.claude/projects</code>. If it used agents, drag in the folder of the same name
-										too. No prompt needed.</span
-									>
-									<span class="import-tag import-tag--accent">Exact, timed</span>
-								</div>
-							</li>
-							<li class="file-format">
-								<div class="file-format__row">
-									<span class="file-format__label">Coding agent CSV</span>
-									<span class="file-format__detail">Send the prompt above to a coding agent. It saves <code>transcript.csv</code> in its folder.</span
-									>
-								</div>
-							</li>
-						</ul>
-					</details>
+					<!-- Claude Code keeps an exact log, so its users skip the prompt. -->
+					<div class="claude-code-callout mt-4">
+						<p class="claude-code-callout__text">
+							<strong>Using Claude Code?</strong> Skip the prompt and drop its session log in step 2.
+							<button
+								type="button"
+								class="inline-toggle"
+								aria-expanded={claudeCodeHelpOpen}
+								aria-controls="claude-code-help"
+								onclick={() => (claudeCodeHelpOpen = !claudeCodeHelpOpen)}>Where to find it</button
+							>
+						</p>
+						{#if claudeCodeHelpOpen}
+							<p id="claude-code-help" class="import-note">
+								The session's <code>.jsonl</code> in <code>~/.claude/projects</code>, in your project's folder. If it used agents, drag in the
+								folder of the same name too.
+							</p>
+						{/if}
+					</div>
 
 					<a class="guide-link mt-4" href="/guide" target="_blank" rel="noopener">
-						<BookOpen size={18} aria-hidden="true" class="guide-link__icon" />
-						<span class="guide-link__text">
-							<span class="guide-link__title">Step-by-step guide for each app</span>
-							<span class="guide-link__sub">{guideAppNames}</span>
-						</span>
-						<ExternalLink size={14} aria-hidden="true" class="guide-link__arrow" />
+						<BookOpen size={14} aria-hidden="true" />
+						<span>Step-by-step guide for each app</span>
+						<ExternalLink size={12} aria-hidden="true" />
 						<span class="sr-only">(opens in a new tab)</span>
 					</a>
 					{@render attachLink()}
@@ -643,6 +635,14 @@
 {/if}
 
 <style>
+	/* The app's text sizes are tuned for the dense sidebar. The modal is read
+	   step by step, so it uses larger ones; child components pick these up too. */
+	.upload-modal {
+		--te-font-label: 12px;
+		--te-font-small: 14px;
+		--te-font-body: 15px;
+	}
+
 	/* Boxed sections on both import screens. */
 	.import-section {
 		padding: var(--te-sp-3);
@@ -658,7 +658,7 @@
 		font-weight: 600;
 	}
 
-	/* Sections that open and close: "From a file" and "Qualitative code formats". */
+	/* Sections that open and close: "Qualitative code formats". */
 	.import-collapsible summary {
 		display: flex;
 		flex-direction: column;
@@ -744,12 +744,6 @@
 	}
 
 	/* Shared pieces used inside the sections. */
-	.import-aside {
-		font-size: var(--te-font-label);
-		font-weight: 400;
-		color: var(--te-fg-muted);
-	}
-
 	.import-note {
 		margin: 4px 0 0 0;
 		font-size: var(--te-font-label);
@@ -784,7 +778,7 @@
 		border-radius: var(--te-radius-sm);
 		background: var(--te-bg-muted);
 		font-family: ui-monospace, Menlo, monospace;
-		font-size: 11px;
+		font-size: 12px;
 		line-height: 1.5;
 		white-space: pre-wrap;
 		color: var(--te-fg);
@@ -841,9 +835,41 @@
 		color: var(--te-fg-muted);
 	}
 
-	/* Numbered steps in the "From a chat app" box. */
+	/* "Using Claude Code?" box near the bottom of the AI import screen. */
+	.claude-code-callout {
+		padding: var(--te-sp-2) var(--te-sp-3);
+		border: 1px solid var(--te-border-muted);
+		border-radius: var(--te-radius);
+		background: var(--te-bg-muted);
+		font-size: var(--te-font-small);
+	}
+
+	.claude-code-callout__text {
+		margin: 0;
+	}
+
+	/* Text-style links that open and close a block below them. */
+	.inline-toggle {
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--te-accent);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.inline-toggle:hover {
+		text-decoration: underline;
+	}
+
+	.inline-toggle:focus-visible {
+		outline: 2px solid var(--te-focus-ring);
+		outline-offset: 2px;
+	}
+
+	/* Numbered steps on the AI import screen: send the prompt, bring back the reply. */
 	.ai-steps {
-		margin: var(--te-sp-2) 0 0 0;
+		margin: 0;
 		padding-left: 1.25rem;
 		list-style: decimal;
 		display: flex;
@@ -852,57 +878,80 @@
 		font-size: var(--te-font-small);
 	}
 
-	.ai-steps__action {
+	.ai-steps__title {
 		display: block;
+		font-weight: 600;
+	}
+
+	.ai-steps__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--te-sp-3);
 		margin: var(--te-sp-2) 0;
+	}
+
+	/* Step 2's two outcomes: a paste tile and a drop zone of the same size. */
+	.ai-results {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: stretch;
+		gap: var(--te-sp-2);
+		margin: var(--te-sp-2) 0;
+	}
+
+	.ai-results__paste {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--te-sp-2);
+		padding: var(--te-sp-3);
+		border: 2px solid var(--te-border);
+		border-radius: 0.5rem;
+		background: var(--te-bg);
+		color: var(--te-fg);
+		text-align: center;
+		cursor: pointer;
+		transition:
+			border-color 0.15s ease,
+			background 0.15s ease;
+	}
+
+	.ai-results__paste:hover {
+		border-color: var(--te-accent);
+		background: var(--te-accent-tint);
+	}
+
+	.ai-results__paste:focus-visible {
+		outline: 2px solid var(--te-focus-ring);
+		outline-offset: 2px;
+	}
+
+	.ai-results__or {
+		align-self: center;
+		font-size: var(--te-font-body);
+		font-weight: 600;
+		color: var(--te-fg);
 	}
 
 	/* Link to the per-app guide at the bottom of the AI import screen. */
 	.guide-link {
 		display: flex;
 		align-items: center;
-		gap: var(--te-sp-3);
-		padding: var(--te-sp-2) var(--te-sp-3);
-		border-radius: var(--te-radius);
-		background: var(--te-bg-muted);
-		color: var(--te-fg);
+		gap: 6px;
+		width: fit-content;
+		font-size: var(--te-font-small);
+		color: var(--te-accent);
 		text-decoration: none;
-		transition: background 0.15s ease;
 	}
 
-	.guide-link:hover {
-		background: var(--te-accent-tint);
+	.guide-link:hover span {
+		text-decoration: underline;
 	}
 
 	.guide-link:focus-visible {
 		outline: 2px solid var(--te-focus-ring);
 		outline-offset: 2px;
-	}
-
-	.guide-link :global(.guide-link__icon) {
-		flex-shrink: 0;
-		color: var(--te-accent);
-	}
-
-	.guide-link__text {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-	}
-
-	.guide-link__title {
-		font-size: var(--te-font-small);
-		font-weight: 600;
-	}
-
-	.guide-link__sub {
-		font-size: var(--te-font-label);
-		color: var(--te-fg-muted);
-	}
-
-	.guide-link :global(.guide-link__arrow) {
-		flex-shrink: 0;
-		color: var(--te-fg-muted);
 	}
 
 	.auto-transcribe {
