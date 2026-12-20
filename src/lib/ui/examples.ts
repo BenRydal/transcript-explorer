@@ -1,4 +1,4 @@
-import { GraduationCap, Landmark, Mic, Bot, MessageSquare, Wrench, Network } from '@lucide/svelte';
+import { GraduationCap, Landmark, Mic, MessageSquare, Wrench, Network } from '@lucide/svelte';
 import type { Component } from 'svelte';
 
 /**
@@ -29,7 +29,6 @@ export const EXAMPLES: readonly ExampleOption[] = [
 	{ value: 'example-7', label: 'Bing Chat Conversation', icon: MessageSquare, kind: 'ai' },
 	{ value: 'web-design-chat', label: 'Website Design: Chat Only', icon: MessageSquare, kind: 'ai' },
 	{ value: 'web-design-tools', label: 'Website Design: With Tools', icon: Wrench, kind: 'ai' },
-	{ value: 'web-design-single-agent', label: 'Website Design: Single Agent', icon: Bot, kind: 'ai' },
 	{ value: 'web-design-multi-agent', label: 'Website Design: Multiple Agents', icon: Network, kind: 'ai' }
 ] as const;
 

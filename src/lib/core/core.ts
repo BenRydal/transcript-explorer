@@ -46,7 +46,6 @@ const examples: Record<string, { files: string[]; videoId: string }> = {
 	},
 	'web-design-chat': { files: ['conversation.csv'], videoId: '' },
 	'web-design-tools': { files: ['conversation.csv'], videoId: '' },
-	'web-design-single-agent': { files: ['conversation.csv'], videoId: '' },
 	'web-design-multi-agent': { files: ['conversation.csv'], videoId: '' }
 };
 

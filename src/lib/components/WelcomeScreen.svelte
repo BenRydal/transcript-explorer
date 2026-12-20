@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { trapFocus } from '$lib/a11y/focus-trap';
 	import type { ImportKind } from '$lib/ui/import-kind';
-	import { ShieldCheck, Lightbulb, CirclePlay, MessageSquare, Github, Wrench, Bot, Network, Upload } from '@lucide/svelte';
+	import { ShieldCheck, Lightbulb, CirclePlay, MessageSquare, Github, Wrench, Network, Upload } from '@lucide/svelte';
 
 	interface Props {
 		open?: boolean;
@@ -133,14 +133,6 @@
 			speakers: 12,
 			length: '42 min',
 			icon: Wrench
-		},
-		{
-			id: 'web-design-single-agent',
-			title: 'Website Design: Single Agent',
-			description: 'The website task again, with Claude handing work to one sub-agent.',
-			speakers: 14,
-			length: '34 min',
-			icon: Bot
 		},
 		{
 			id: 'web-design-multi-agent',
