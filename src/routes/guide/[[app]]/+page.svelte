@@ -89,7 +89,10 @@
 					<h2>Good to know</h2>
 					{#each app.tips as tip}<p>{tip}</p>{/each}
 					{#if app.id !== 'claude-code'}
-						<p>The AI retypes the chat, so compare it with the original before you use it in research.</p>
+						<p>
+							The AI retypes the chat from what it can still see, so a very long chat may lose its early turns or web searches. Compare it with the
+							original before you use it in research.
+						</p>
 					{/if}
 					<p>Transcripts stay in your browser. Take out names before you share one.</p>
 					{#if app.help}<p><a href={app.help} target="_blank" rel="noopener noreferrer">Official {app.name} instructions</a></p>{/if}

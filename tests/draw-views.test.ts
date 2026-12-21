@@ -110,7 +110,7 @@ describe('Word Journey', () => {
 		const texts = view.texts();
 		expect([view.at('Ben'), view.at('Claude')]).toEqual([30 + 296 / 4, 30 + (296 * 3) / 4]);
 		expect(texts.filter((text) => PEOPLE.includes(text))).toEqual(['Ben', 'Claude']);
-		expect(texts).toEqual(expect.arrayContaining(['· carried by 2 of 4 actors', '2 NEVER USED "TIDE"']));
+		expect(texts).toEqual(expect.arrayContaining(['· used by 2 of 4 actors', '2 NEVER USED "TIDE"']));
 		expect(draw([said('Ben', 10)], { wordJourneyHideAbsent: false }).texts()).toContain('Plan');
 	});
 

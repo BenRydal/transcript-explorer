@@ -332,7 +332,7 @@
 	function openDataPanelForLoading() {
 		setSidebarTab('data');
 		requestAnimationFrame(() => {
-			const uploadBtn = document.querySelector<HTMLButtonElement>('[data-data-panel-upload] button');
+			const uploadBtn = document.querySelector<HTMLButtonElement>('button[data-data-panel-upload]');
 			uploadBtn?.focus();
 		});
 	}
@@ -624,7 +624,7 @@
 		};
 	});
 
-	function openUpload(kind: ImportKind) {
+	function openUpload(kind: ImportKind | null) {
 		importKind = kind;
 		showUploadModal = true;
 	}

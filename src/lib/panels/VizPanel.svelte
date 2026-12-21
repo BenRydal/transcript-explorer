@@ -60,7 +60,7 @@
 		formatValue?: (v: number) => string;
 	};
 	// Enum-style select rendered as a radio group. Used for the new
-	// fingerprint/chart-mode and cloud-weighting selects, which are
+	// fingerprint layout and cloud-weighting selects, which are
 	// multi-value (> 2) and don't map cleanly onto a toggle.
 	type PanelSelect<K extends keyof VizStoreType = keyof VizStoreType> = {
 		type: 'select';
@@ -163,7 +163,7 @@
 				type: 'toggle',
 				key: 'wordJourneyHideAbsent',
 				label: 'Hide Actors Without the Word',
-				hint: 'Lanes that never carry the searched word are collapsed to a single count.'
+				hint: 'Lanes that never use the searched word are collapsed to a single count.'
 			},
 			{
 				type: 'select',
@@ -183,15 +183,6 @@
 			{ type: 'slider', key: 'turnLengthBinCount', label: 'Bin Count', min: BIN_COUNT_MIN, max: BIN_COUNT_AUTO, formatValue: formatBinCount }
 		],
 		speakerFingerprint: [
-			{
-				type: 'select',
-				key: 'fingerprintChartMode',
-				label: 'Chart',
-				options: [
-					{ value: 'radar', label: 'Radar' },
-					{ value: 'parallel', label: 'Parallel coordinates' }
-				]
-			} as PanelSelect<'fingerprintChartMode'>,
 			{
 				type: 'select',
 				key: 'fingerprintOverlayMode',

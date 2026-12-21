@@ -34,9 +34,18 @@ const examples: Record<string, { files: string[]; videoId: string }> = {
 		files: ['conversation.csv'],
 		videoId: 'yW8nIA33-zY'
 	},
+	'example-6': {
+		// LaMDA interview (Lemoine, 2022)
+		files: ['conversation.csv'],
+		videoId: ''
+	},
+	'example-7': {
+		// Bing chat (Roose, 2023)
+		files: ['conversation.csv'],
+		videoId: ''
+	},
 	'web-design-chat': { files: ['conversation.csv'], videoId: '' },
 	'web-design-tools': { files: ['conversation.csv'], videoId: '' },
-	'web-design-single-agent': { files: ['conversation.csv'], videoId: '' },
 	'web-design-multi-agent': { files: ['conversation.csv'], videoId: '' }
 };
 

@@ -1,22 +1,23 @@
 <script lang="ts">
-	import { Bot, Users, ChevronRight } from '@lucide/svelte';
+	import { Bot, Users, Paperclip, ChevronRight } from '@lucide/svelte';
 	import type { ImportKind } from '$lib/ui/import-kind';
 
-	let { onchoose, compact = false }: { onchoose: (kind: ImportKind) => void; compact?: boolean } = $props();
+	let { onchoose }: { onchoose: (kind: ImportKind) => void } = $props();
 
 	const CHOICES = [
-		{ kind: 'ai', icon: Bot, title: 'An AI conversation', detail: 'ChatGPT, Claude, Gemini, or a coding agent such as Claude Code' },
-		{ kind: 'talk', icon: Users, title: 'People talking', detail: 'A classroom, interview or meeting, with or without video' }
+		{ kind: 'talk', icon: Users, title: 'Human conversation', detail: 'A transcript of people talking' },
+		{ kind: 'ai', icon: Bot, title: 'AI conversation', detail: 'ChatGPT, Claude, Gemini or coding agents like Claude Code' },
+		{ kind: 'attach', icon: Paperclip, title: 'Video or codes', detail: 'Sync or auto-transcribe a video, or add qualitative codes' }
 	] as const;
 </script>
 
-<div class="import-choice" class:is-compact={compact}>
+<div class="import-choice">
 	{#each CHOICES as { kind, icon: Icon, title, detail } (kind)}
 		<button type="button" class="import-choice__card" onclick={() => onchoose(kind)}>
 			<Icon size={20} aria-hidden="true" />
 			<span class="import-choice__text">
 				<span class="import-choice__title">{title}</span>
-				{#if !compact}<span class="import-choice__detail">{detail}</span>{/if}
+				<span class="import-choice__detail">{detail}</span>
 			</span>
 			<ChevronRight size={16} aria-hidden="true" />
 		</button>
@@ -40,11 +41,6 @@
 		color: var(--te-fg);
 		text-align: left;
 		cursor: pointer;
-	}
-
-	.is-compact .import-choice__card {
-		padding: var(--te-sp-2) var(--te-sp-3);
-		font-size: var(--te-font-body);
 	}
 
 	.import-choice__card:hover {
