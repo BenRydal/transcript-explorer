@@ -8,12 +8,13 @@
 	import TranscriptStore from '../../stores/transcriptStore';
 	import P5Store from '../../stores/p5Store';
 	import { clearAllCodes } from '$lib/core/code-utils';
+	import { speakerLabel } from '$lib/speakers/speaker-labels';
 	import { handleSpeakerToggle, handleSpeakerColorChange, handleSpeakerRename } from '$lib/speakers/speaker-handlers';
 
 	let speakerEntities: Entity[] = $derived(
 		$UserStore.map((u) => ({
 			id: u.name,
-			label: u.name,
+			label: speakerLabel($UserStore, u.name).text,
 			color: u.color,
 			visible: u.enabled
 		}))
@@ -181,7 +182,12 @@
 					onToggle={handleSpeakerToggle}
 					onColorChange={handleSpeakerColorChange}
 					onRename={handleSpeakerRename}
-				/>
+				>
+					{#snippet controls(entity)}
+						{@const { kind, id } = speakerLabel($UserStore, entity.id)}
+						{#if kind}<span class="filters-panel__kind" title={id ? `${kind} ${id}` : kind}>{kind}</span>{/if}
+					{/snippet}
+				</EntityToggleList>
 			{/if}
 		</div>
 	</details>
@@ -286,6 +292,14 @@
 </div>
 
 <style>
+	.filters-panel__kind {
+		padding: 0 6px;
+		border: 1px solid var(--te-border);
+		border-radius: var(--te-radius-pill);
+		font-size: var(--te-font-label);
+		color: var(--te-fg-muted);
+	}
+
 	.filters-panel {
 		display: flex;
 		flex-direction: column;

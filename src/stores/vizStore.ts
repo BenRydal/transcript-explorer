@@ -1,9 +1,10 @@
 import { writable, derived } from 'svelte/store';
 import FiltersStore from './filtersStore';
+import { BIN_COUNT_AUTO } from '../lib/draw/heatmap-scaling';
+import type { LaneOrder } from '../lib/draw/lane-layout';
 
 export type SpeakerSortOrder = 'default' | 'words' | 'turns' | 'alpha';
 export type FingerprintOverlayMode = 'auto' | 'overlay' | 'small-multiples';
-export type FingerprintChartMode = 'radar' | 'parallel';
 export type ContributionCloudWeighting = 'frequency' | 'tfidf';
 
 export interface VizStoreType {
@@ -37,6 +38,13 @@ export interface VizStoreType {
 	turnNetworkMinTransitions: number;
 	// when true, edges use lag-sequential adjusted residuals (z-scores) instead of raw counts
 	turnNetworkStatisticalMode: boolean;
+	turnChartColorByKind: boolean;
+	turnChartGroupByKind: boolean;
+	speakerGardenLabels: boolean;
+	questionFlowHideAbsent: boolean;
+	questionFlowTypeMarks: boolean;
+	wordJourneyHideAbsent: boolean;
+	wordJourneyLaneOrder: LaneOrder;
 	// Speaker Heatmap settings
 	heatmapBinCount: number;
 	// Turn Length settings
@@ -44,7 +52,6 @@ export interface VizStoreType {
 	// Speaker Fingerprint settings
 	// 'auto' picks small-multiples when >3 speakers (avoids radar-overlay occlusion)
 	fingerprintOverlayMode: FingerprintOverlayMode;
-	fingerprintChartMode: FingerprintChartMode;
 	// Contribution Cloud settings
 	// tfidf surfaces speaker-distinctive words instead of raw frequency
 	contributionCloudWeighting: ContributionCloudWeighting;
@@ -82,10 +89,16 @@ export const initialViz: VizStoreType = {
 	turnNetworkHideSelfLoops: true,
 	turnNetworkMinTransitions: 1,
 	turnNetworkStatisticalMode: false,
-	heatmapBinCount: 0,
-	turnLengthBinCount: 0,
+	turnChartColorByKind: false,
+	turnChartGroupByKind: false,
+	speakerGardenLabels: false,
+	questionFlowHideAbsent: true,
+	questionFlowTypeMarks: false,
+	wordJourneyHideAbsent: true,
+	wordJourneyLaneOrder: 'default',
+	heatmapBinCount: BIN_COUNT_AUTO,
+	turnLengthBinCount: BIN_COUNT_AUTO,
 	fingerprintOverlayMode: 'auto',
-	fingerprintChartMode: 'radar',
 	contributionCloudWeighting: 'frequency',
 	scaleToVisibleData: false
 };

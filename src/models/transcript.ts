@@ -2,6 +2,8 @@ import type { DataPoint } from './dataPoint';
 
 export type TimingMode = 'untimed' | 'startOnly' | 'startEnd';
 
+export type SourceKind = 'human' | 'ai';
+
 export class Transcript {
 	wordArray: DataPoint[];
 	totalTimeInSeconds: number;
@@ -13,6 +15,7 @@ export class Transcript {
 	maxCountOfMostRepeatedWord: number;
 	mostFrequentWord: string;
 	timingMode: TimingMode;
+	sourceKind: SourceKind;
 
 	constructor() {
 		this.wordArray = [];
@@ -25,5 +28,6 @@ export class Transcript {
 		this.maxCountOfMostRepeatedWord = 0;
 		this.mostFrequentWord = '';
 		this.timingMode = 'untimed';
+		this.sourceKind = 'human';
 	}
 }

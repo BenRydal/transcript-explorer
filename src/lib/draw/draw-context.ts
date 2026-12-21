@@ -16,6 +16,8 @@ import type { Timeline } from '../../models/timeline';
 import { createUserMap, buildCodeColorMap } from './draw-utils';
 import { getDrawTheme, type DrawTheme } from './draw-theme';
 
+export const DRAW_STORES = [UserStore, VizStore, FiltersStore, AppSettingsStore, UIStateStore, CodeStore, HoverStore, TranscriptStore, TimelineStore];
+
 export class DrawContext {
 	sk: IgsSketch;
 	users: User[];

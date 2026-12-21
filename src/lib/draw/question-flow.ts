@@ -2,22 +2,29 @@ import { showTooltip } from '../../stores/tooltipStore';
 import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import type { QuestionAnswerPair } from '../core/dynamic-data';
-import { withDimming, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
+import { withDimming, previewWords, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
+import { speakerHeading, speakerLabel, speakerLabels } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
 import { pickTextColor } from './draw-theme';
+import { partitionLanes, laneFrame, laneY, drawLaneLabel, drawAbsentRow, type LaneFrame } from './lane-layout';
+import { classifyQuestion, kindsPresent, KIND_LABELS, type QuestionKind } from './question-type';
 
-const LEFT_MARGIN = 80;
-const RIGHT_MARGIN = 20;
-const TOP_MARGIN = 30;
-const BOTTOM_MARGIN = 50;
+const LEGEND_HEIGHT = 20;
+const TOOLTIP_MAX_WORDS = 200;
 const MIN_NODE_RADIUS = 4;
 const MAX_NODE_RADIUS = 24;
 const ARC_CONTROL_OFFSET = 40;
 const HOVER_OUTLINE_WEIGHT = 2;
+const ANSWER_RING_WEIGHT = 2;
+
+function absentRowLabel(hiddenCount: number): string {
+	return `${hiddenCount} neither asked nor answered`.toUpperCase();
+}
 
 interface RenderedPair {
 	pair: QuestionAnswerPair;
+	kind: QuestionKind;
 	qx: number;
 	qy: number;
 	ax: number | null;
@@ -32,11 +39,9 @@ export class QuestionFlow {
 	private speakers: string[];
 	private timeline: { leftMarker: number; rightMarker: number };
 	private fullTranscriptMaxWords: number;
-	// Grid coordinates
-	private gx: number;
-	private gy: number;
-	private gw: number;
-	private gh: number;
+	private frame: LaneFrame;
+	private lanes: string[] = [];
+	private typeMarks = false;
 
 	constructor(ctx: DrawContext, bounds: Bounds) {
 		this.ctx = ctx;
@@ -45,11 +50,7 @@ export class QuestionFlow {
 		this.timeline = { leftMarker: this.ctx.timeline.leftMarker, rightMarker: this.ctx.timeline.rightMarker };
 		// Use largest turn length as proxy for max words in Q/A pairs
 		this.fullTranscriptMaxWords = this.ctx.transcript.largestTurnLength;
-
-		this.gx = bounds.x + LEFT_MARGIN;
-		this.gy = bounds.y + TOP_MARGIN;
-		this.gw = bounds.width - LEFT_MARGIN - RIGHT_MARGIN;
-		this.gh = bounds.height - TOP_MARGIN - BOTTOM_MARGIN;
+		this.frame = laneFrame(ctx.sk, bounds, speakerLabels(ctx.users, this.speakers), null);
 	}
 
 	draw(pairs: QuestionAnswerPair[]): { hoveredDataPoint: DataPoint | null; hoveredSpeaker: string | null } {
@@ -84,11 +85,26 @@ export class QuestionFlow {
 				? Math.max(visibleMaxWords, this.fullTranscriptMaxWords)
 				: visibleMaxWords;
 
-		// Draw speaker labels on Y axis
-		this.drawSpeakerLabels();
+		this.typeMarks = this.ctx.config.questionFlowTypeMarks && this.ctx.transcript.sourceKind === 'ai';
 
-		// Draw timeline axis
-		drawTimeAxis(this.ctx.sk, this.bounds, { gx: this.gx, gy: this.gy, gw: this.gw, gh: this.gh }, this.timeline, this.ctx.theme);
+		const participating = new Map<string, number>();
+		for (const pair of pairs) {
+			participating.set(pair.questionSpeaker, (participating.get(pair.questionSpeaker) ?? 0) + 1);
+			if (pair.answerSpeaker) participating.set(pair.answerSpeaker, (participating.get(pair.answerSpeaker) ?? 0) + 1);
+		}
+
+		const { present, absent } = partitionLanes(this.speakers, participating);
+		const hideAbsent = this.ctx.config.questionFlowHideAbsent && present.length > 0;
+		this.lanes = hideAbsent ? present : this.speakers;
+		const hiddenCount = hideAbsent ? absent.length : 0;
+
+		const kinds = kindsPresent(pairs.map((p) => classifyQuestion(this.ctx.userMap.get(p.questionSpeaker)?.role)));
+		const showLegend = this.typeMarks && kinds.length > 1;
+
+		const absentLabel = hiddenCount > 0 ? absentRowLabel(hiddenCount) : null;
+		this.frame = laneFrame(this.ctx.sk, this.bounds, speakerLabels(this.ctx.users, this.lanes), absentLabel, showLegend ? LEGEND_HEIGHT : 0);
+		this.drawSpeakerLabels();
+		drawTimeAxis(this.ctx.sk, this.bounds, this.frame, this.timeline, this.ctx.theme, this.ctx.transcript.timingMode === 'untimed');
 
 		// Render all pairs
 		const rendered = this.renderPairs(pairs, wordCounts, maxWords);
@@ -98,6 +114,9 @@ export class QuestionFlow {
 
 		// Draw arcs and nodes
 		this.drawArcsAndNodes(rendered, hoveredPair);
+
+		if (absentLabel) drawAbsentRow(this.ctx.sk, this.bounds, this.frame, absentLabel, this.ctx.theme.fg);
+		if (showLegend) this.drawKindLegend(kinds);
 
 		// Handle hover
 		if (hoveredPair) {
@@ -120,53 +139,66 @@ export class QuestionFlow {
 	}
 
 	private drawSpeakerLabels(): void {
-		this.ctx.sk.textSize(Math.max(9, Math.min(11, this.bounds.height * 0.025)));
-		this.ctx.sk.textAlign(this.ctx.sk.RIGHT, this.ctx.sk.CENTER);
-		this.ctx.sk.noStroke();
-
-		const laneHeight = this.gh / this.speakers.length;
-
-		for (let i = 0; i < this.speakers.length; i++) {
-			const speaker = this.speakers[i];
-			const y = this.gy + laneHeight * i + laneHeight / 2;
-
-			// Speaker label sits in the left margin over the canvas
-			// background. Use theme.fg so pale speaker colors stay
-			// readable on a dark canvas; the question/answer nodes below
-			// still carry speaker identity via their colored fills.
+		const { gx, gw, labelSize } = this.frame;
+		this.ctx.sk.textSize(labelSize);
+		this.lanes.forEach((lane, i) => {
+			const y = laneY(this.frame, i);
 			this.ctx.sk.fill(this.ctx.theme.fg);
-			this.ctx.sk.text(speaker, this.gx - 10, y);
-
-			// Draw lane line
+			drawLaneLabel(this.ctx.sk, this.bounds, this.frame, speakerLabel(this.ctx.users, lane).text, y);
 			this.ctx.sk.stroke(this.ctx.theme.borderMuted);
 			this.ctx.sk.strokeWeight(1);
-			this.ctx.sk.line(this.gx, y, this.gx + this.gw, y);
+			this.ctx.sk.line(gx, y, gx + gw, y);
+		});
+	}
+
+	private drawKindLegend(kinds: QuestionKind[]): void {
+		const y = this.bounds.y + this.bounds.height - LEGEND_HEIGHT / 2;
+		const r = 5;
+		let x = this.frame.gx;
+
+		this.ctx.sk.textSize(this.frame.labelSize);
+		this.ctx.sk.textAlign(this.ctx.sk.LEFT, this.ctx.sk.CENTER);
+
+		for (const kind of kinds) {
+			this.ctx.sk.noStroke();
+			this.ctx.sk.fill(this.ctx.theme.fgMuted);
+			this.drawKindShape(kind, x + r, y, r);
+
+			const label = KIND_LABELS[kind];
+			this.ctx.sk.fill(this.ctx.theme.fgMuted);
+			this.ctx.sk.text(label, x + r * 2 + 6, y);
+			x += r * 2 + 6 + this.ctx.sk.textWidth(label) + 18;
 		}
+	}
+
+	private drawKindShape(kind: QuestionKind, x: number, y: number, r: number): void {
+		if (kind === 'elicitation') this.ctx.sk.rect(x - r, y - r, r * 2, r * 2, 1);
+		else if (kind === 'inter-agent') this.ctx.sk.triangle(x, y - r, x + r, y + r * 0.8, x - r, y + r * 0.8);
+		else this.ctx.sk.ellipse(x, y, r * 2, r * 2);
 	}
 
 	private renderPairs(pairs: QuestionAnswerPair[], wordCounts: { qWords: number; aWords: number }[], maxWords: number): RenderedPair[] {
 		const duration = this.timeline.rightMarker - this.timeline.leftMarker;
-		const laneHeight = this.gh / this.speakers.length;
-		const speakerIndex = new Map(this.speakers.map((s, i) => [s, i]));
+		const speakerIndex = new Map(this.lanes.map((s, i) => [s, i]));
+		const atTime = (t: number) => this.frame.gx + (duration > 0 ? ((t - this.timeline.leftMarker) / duration) * this.frame.gw : 0);
 
 		return pairs.map((pair, i) => {
-			const qSpeakerIdx = speakerIndex.get(pair.questionSpeaker) ?? 0;
-			const qx = this.gx + ((pair.startTime - this.timeline.leftMarker) / duration) * this.gw;
-			const qy = this.gy + laneHeight * qSpeakerIdx + laneHeight / 2;
+			const qx = atTime(pair.startTime);
+			const qy = laneY(this.frame, speakerIndex.get(pair.questionSpeaker) ?? 0);
 			const qRadius = this.scaleRadius(wordCounts[i].qWords, maxWords);
+			const kind = classifyQuestion(this.ctx.userMap.get(pair.questionSpeaker)?.role);
 
 			let ax: number | null = null;
 			let ay: number | null = null;
 			let aRadius = 0;
 
 			if (pair.answerSpeaker && pair.answerFirstWord) {
-				const aSpeakerIdx = speakerIndex.get(pair.answerSpeaker) ?? 0;
-				ax = this.gx + ((pair.answerFirstWord.startTime - this.timeline.leftMarker) / duration) * this.gw;
-				ay = this.gy + laneHeight * aSpeakerIdx + laneHeight / 2;
+				ax = atTime(pair.answerFirstWord.startTime);
+				ay = laneY(this.frame, speakerIndex.get(pair.answerSpeaker) ?? 0);
 				aRadius = this.scaleRadius(wordCounts[i].aWords, maxWords);
 			}
 
-			return { pair, qx, qy, ax, ay, qRadius, aRadius };
+			return { pair, kind, qx, qy, ax, ay, qRadius, aRadius };
 		});
 	}
 
@@ -262,6 +294,12 @@ export class QuestionFlow {
 
 				qColor.setAlpha(200);
 				this.ctx.sk.fill(qColor);
+
+				if (this.typeMarks) {
+					this.drawKindShape(rp.kind, rp.qx, rp.qy, rp.qRadius);
+					return;
+				}
+
 				this.ctx.sk.ellipse(rp.qx, rp.qy, rp.qRadius * 2, rp.qRadius * 2);
 
 				// Question mark indicator  -  pick a contrasting text color
@@ -282,6 +320,15 @@ export class QuestionFlow {
 					const aColor = this.ctx.sk.color(
 						getWordColor(rp.pair.answerFirstWord!.codes, aUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode)
 					);
+
+					if (this.typeMarks) {
+						aColor.setAlpha(230);
+						this.ctx.sk.noFill();
+						this.ctx.sk.stroke(aColor);
+						this.ctx.sk.strokeWeight(isHovered ? HOVER_OUTLINE_WEIGHT + 1 : ANSWER_RING_WEIGHT);
+						this.ctx.sk.ellipse(rp.ax!, rp.ay!, rp.aRadius * 2, rp.aRadius * 2);
+						return;
+					}
 
 					if (isHovered) {
 						this.ctx.sk.stroke(aColor);
@@ -323,27 +370,18 @@ export class QuestionFlow {
 		this.ctx.sk.pop();
 	}
 
-	private static readonly TOOLTIP_MAX_WORDS = 50;
-
-	private truncateText(text: string): string {
-		const words = text.split(/\s+/);
-		if (words.length <= QuestionFlow.TOOLTIP_MAX_WORDS) return text;
-		const remaining = words.length - QuestionFlow.TOOLTIP_MAX_WORDS;
-		return words.slice(0, QuestionFlow.TOOLTIP_MAX_WORDS).join(' ') + `... (${remaining} more words)`;
-	}
-
 	private showPairTooltip(pair: QuestionAnswerPair): void {
 		const qUser = this.ctx.userMap.get(pair.questionSpeaker);
 		const qColor = getWordColor(pair.questionFirstWord.codes, qUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode);
 
-		let content = `<span style="color: ${qColor}"><b>${pair.questionSpeaker}</b> asks:\n"${this.truncateText(pair.questionContent)}"</span>`;
+		let content = `<span style="color: ${qColor}">${speakerHeading(this.ctx.users, pair.questionSpeaker)} asks:\n"${previewWords(pair.questionContent, TOOLTIP_MAX_WORDS)}"</span>`;
 
 		if (pair.answerSpeaker && pair.answerContent) {
 			const aUser = this.ctx.userMap.get(pair.answerSpeaker);
 			const aColor = pair.answerFirstWord
 				? getWordColor(pair.answerFirstWord.codes, aUser?.color || '#999999', this.ctx.codeColorMap, this.ctx.config.codeColorMode)
 				: aUser?.color || '#999999';
-			content += `\n\n<span style="color: ${aColor}"><b>${pair.answerSpeaker}</b> responds:\n"${this.truncateText(pair.answerContent)}"</span>`;
+			content += `\n\n<span style="color: ${aColor}">${speakerHeading(this.ctx.users, pair.answerSpeaker)} responds:\n"${previewWords(pair.answerContent, TOOLTIP_MAX_WORDS)}"</span>`;
 		} else {
 			content += '\n\n<span style="opacity: 0.6">(No immediate answer)</span>';
 		}

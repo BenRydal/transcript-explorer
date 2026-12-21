@@ -14,14 +14,16 @@ import { get } from 'svelte/store';
 import CodeStore from '../../stores/codeStore';
 import { showTooltip } from '../../stores/tooltipStore';
 import { formatTimeCompact } from '../core/time-utils';
-import { normalizeWord, stripPunctuation } from '../core/string-utils';
+import { normalizeWord, stripPunctuation, stripForDisplay } from '../core/string-utils';
 import type { DataPoint } from '../../models/dataPoint';
 import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
-import { calculateScaling, getWordWidth, type Scaling } from './contribution-cloud-scaling';
+import { AI_MIN_SCALE, calculateScaling, getWordWidth, type Scaling } from './contribution-cloud-scaling';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
-import { getWordColor } from './draw-utils';
+import { disposeGraphics, getWordColor, textHeights } from './draw-utils';
+import { speakerHeading } from '../speakers/speaker-labels';
 import { DrawContext } from './draw-context';
+import { CANVAS_FONT_FAMILY } from '../constants/ui';
 import { registerVizCacheReset } from './viz-cache-registry';
 
 export { clearScalingCache } from './contribution-cloud-scaling';
@@ -60,20 +62,8 @@ let bufferCache: {
 	hasOverflow: false
 };
 
-// Guarded: p5's remove() throws if the owning instance is gone, and an
-// uncaught throw here would abort the draw loop and blank the canvas. Dropping
-// the reference frees the backing canvas either way.
-function disposeBuffer(buffer: p5.Graphics | null): void {
-	if (!buffer) return;
-	try {
-		buffer.remove();
-	} catch {
-		// ignore - see comment above
-	}
-}
-
 export function clearCloudBuffer(): void {
-	disposeBuffer(bufferCache.buffer);
+	disposeGraphics(bufferCache.buffer);
 	bufferCache = { buffer: null, owner: null, positions: [], cacheKey: null, hasOverflow: false };
 }
 
@@ -94,7 +84,8 @@ export class ContributionCloud {
 
 	draw(words: DataPoint[]): { hoveredWord: DataPoint | null; hasOverflow: boolean; hoveredSpeaker: string | null } {
 		const layoutWords = words.filter((w) => this.isWordVisible(w));
-		const scaling = calculateScaling(this.ctx.sk, layoutWords, this.bounds, this.ctx.config, this.fullTranscriptMaxCount);
+		const minScale = this.ctx.transcript.sourceKind === 'ai' ? AI_MIN_SCALE : undefined;
+		const scaling = calculateScaling(this.ctx.sk, layoutWords, this.bounds, this.ctx.config, this.fullTranscriptMaxCount, minScale);
 		const cacheKey = this.getBufferCacheKey(layoutWords.length);
 
 		// Also re-render if the buffer is owned by a dead p5 instance (workspace
@@ -156,15 +147,15 @@ export class ContributionCloud {
 			buffer = existing;
 			buffer.clear();
 		} else {
-			if (existing) disposeBuffer(existing); // free only a buffer we still own
-			buffer = sk.createGraphics(this.bounds.width, this.bounds.height);
+			if (existing) disposeGraphics(existing); // free only a buffer we still own
+			buffer = sk.createGraphics(Math.max(1, Math.floor(this.bounds.width)), Math.max(1, Math.floor(this.bounds.height)));
 			bufferCache.owner = sk;
 		}
-		buffer.textFont(sk.font);
+		buffer.textFont(CANVAS_FONT_FAMILY);
 
-		const positions = this.calculateWordPositions(words, scaling);
+		const { positions, overflow } = this.calculateWordPositions(words, scaling);
 		bufferCache.positions = positions;
-		bufferCache.hasOverflow = positions.length > 0 && positions[positions.length - 1].y > this.bounds.height;
+		bufferCache.hasOverflow = overflow;
 
 		if (this.ctx.config.separateToggle) {
 			this.drawSpeakerBackgrounds(buffer, positions, scaling);
@@ -182,17 +173,18 @@ export class ContributionCloud {
 				// in layout (same behavior as before; just theme-aware).
 				buffer.fill(this.ctx.theme.bg);
 			}
-			buffer.text(stripPunctuation(pos.word.word), pos.x, pos.y);
+			buffer.text(stripForDisplay(pos.word.word), pos.x, pos.y);
 		}
 
 		bufferCache.buffer = buffer;
 	}
 
-	calculateWordPositions(words: DataPoint[], scaling: Scaling): WordPosition[] {
+	calculateWordPositions(words: DataPoint[], scaling: Scaling): { positions: WordPosition[]; overflow: boolean } {
 		const positions: WordPosition[] = [];
 		let x = 0;
 		let y = scaling.lineHeight;
 		let prevSpeaker: string | null = null;
+		let overflow = false;
 
 		for (const word of words) {
 			const t = Math.log(word.count) / Math.log(scaling.maxCount);
@@ -209,6 +201,11 @@ export class ContributionCloud {
 				y += scaling.lineHeight;
 			}
 
+			if (y - scaling.lineHeight > this.bounds.height) {
+				overflow = true;
+				break;
+			}
+
 			if (this.passesSearchFilter(word)) {
 				this.ctx.sk.textSize(textSize);
 				positions.push({
@@ -217,8 +214,7 @@ export class ContributionCloud {
 					y,
 					textSize,
 					width,
-					ascent: this.ctx.sk.textAscent(),
-					descent: this.ctx.sk.textDescent(),
+					...textHeights(this.ctx.sk, textSize),
 					user: this.ctx.userMap.get(word.speaker),
 					isNewSpeaker
 				});
@@ -228,7 +224,7 @@ export class ContributionCloud {
 			prevSpeaker = word.speaker;
 		}
 
-		return positions;
+		return { positions, overflow };
 	}
 
 	drawSpeakerBackgrounds(buffer: p5.Graphics, positions: WordPosition[], scaling: Scaling): void {
@@ -275,7 +271,7 @@ export class ContributionCloud {
 				this.ctx.sk.textSize(pos.textSize);
 				this.ctx.sk.noStroke();
 				this.ctx.sk.fill(color);
-				this.ctx.sk.text(stripPunctuation(pos.word.word), screenX, screenY);
+				this.ctx.sk.text(stripForDisplay(pos.word.word), screenX, screenY);
 
 				this.ctx.sk.noFill();
 				this.ctx.sk.stroke(color);
@@ -317,7 +313,7 @@ export class ContributionCloud {
 			}
 		}
 
-		let content = `<b>${word.speaker}</b>\n${turnContext || word.word}`;
+		let content = `${speakerHeading(this.ctx.users, word.speaker)}\n${turnContext || word.word}`;
 
 		const details = [`×${totalCount}`, `Turn ${word.turnNumber}`];
 		if (this.ctx.transcript.timingMode !== 'untimed' && word.startTime != null) {

@@ -2,42 +2,44 @@
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
 	import { toTitleCase } from '$lib/core/string-utils';
-	import { CloudUpload, ClipboardPaste, FilePlus, ChevronRight } from '@lucide/svelte';
+	import { FilePlus, ChevronRight, Upload } from '@lucide/svelte';
+	import type { ImportKind } from '$lib/ui/import-kind';
+	import { speakerLabel } from '$lib/speakers/speaker-labels';
 	import { EXAMPLES } from '$lib/ui/examples';
 
 	interface Props {
-		onOpenUpload?: () => void;
-		onOpenPaste?: () => void;
+		onImport?: (kind: ImportKind | null) => void;
 		onCreateNew?: () => void;
 		onLoadExample?: (exampleId: string) => void;
 		selectedExample?: string;
 	}
 
-	let { onOpenUpload, onOpenPaste, onCreateNew, onLoadExample, selectedExample = '' }: Props = $props();
+	let { onImport, onCreateNew, onLoadExample, selectedExample = '' }: Props = $props();
 
 	let showStats = $state(false);
+
+	// Same two groups as the welcome screen's example toggle, with shorter labels.
+	type ExampleGroupId = 'talk' | 'ai';
+	const EXAMPLE_GROUPS: { id: ExampleGroupId; label: string }[] = [
+		{ id: 'talk', label: 'Human' },
+		{ id: 'ai', label: 'AI' }
+	];
+	// Start on the group of the example that is loaded, if any.
+	let exampleGroup = $state<ExampleGroupId>(EXAMPLES.find((e) => e.value === selectedExample)?.kind ?? 'talk');
+	const shownExamples = $derived(EXAMPLES.filter((e) => e.kind === exampleGroup));
 	let hasTranscript = $derived($TranscriptStore.wordArray.length > 0);
 </script>
 
 <div class="data-panel">
-	<!-- Load transcript section  -  promoted from top nav. Upload / Paste /
-	     New are the primary actions. -->
 	<section class="data-panel__section">
-		<p class="data-panel__section-label">Load transcript</p>
-		<div class="data-panel__load-grid">
-			<button type="button" class="te-btn te-btn--primary data-panel__load-btn" data-data-panel-upload onclick={() => onOpenUpload?.()}>
-				<CloudUpload size={18} />
-				<span>Upload file</span>
-			</button>
-			<button type="button" class="te-btn data-panel__load-btn" onclick={() => onOpenPaste?.()}>
-				<ClipboardPaste size={18} />
-				<span>Paste text</span>
-			</button>
-			<button type="button" class="te-btn data-panel__load-btn" onclick={() => onCreateNew?.()}>
-				<FilePlus size={18} />
-				<span>New transcript</span>
-			</button>
-		</div>
+		<button type="button" class="te-btn te-btn--primary data-panel__load-btn" data-data-panel-upload onclick={() => onImport?.(null)}>
+			<Upload size={18} aria-hidden="true" />
+			<span>Load data</span>
+		</button>
+		<button type="button" class="te-btn data-panel__load-btn" onclick={() => onCreateNew?.()}>
+			<FilePlus size={18} />
+			<span>Start a blank transcript</span>
+		</button>
 	</section>
 
 	<!-- Example datasets  -  promoted to a standalone, always-visible section
@@ -45,10 +47,16 @@
 	     from the welcome screen). Rendered as cards to stand out from the
 	     outline load buttons above. -->
 	<section class="data-panel__section">
-		<p class="data-panel__section-label">Example datasets</p>
-		<p class="data-panel__hint">Explore sample conversation data</p>
+		<p class="data-panel__section-label">Example conversations</p>
+		<div class="te-btn-group data-panel__example-groups" role="group" aria-label="Example type">
+			{#each EXAMPLE_GROUPS as group (group.id)}
+				<button type="button" class="te-btn te-btn--sm" aria-pressed={exampleGroup === group.id} onclick={() => (exampleGroup = group.id)}>
+					{group.label}
+				</button>
+			{/each}
+		</div>
 		<ul class="data-panel__examples">
-			{#each EXAMPLES as item}
+			{#each shownExamples as item (item.value)}
 				{@const Icon = item.icon}
 				<li>
 					<button
@@ -114,10 +122,11 @@
 					<p class="data-panel__empty">No speakers loaded.</p>
 				{:else}
 					{#each $UserStore as user}
+						{@const name = toTitleCase(speakerLabel($UserStore, user.name).text)}
 						<details class="data-panel__speaker">
 							<summary class="data-panel__speaker-summary">
 								<span class="data-panel__swatch" style="background-color: {user.color};" aria-hidden="true"></span>
-								<span class="data-panel__speaker-name" title={toTitleCase(user.name)}>{toTitleCase(user.name)}</span>
+								<span class="data-panel__speaker-name" title={name}>{name}</span>
 							</summary>
 							<div class="data-panel__speaker-body">
 								<p>
@@ -194,12 +203,6 @@
 		margin: 0;
 	}
 
-	.data-panel__load-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 6px;
-	}
-
 	.data-panel__load-btn {
 		justify-content: flex-start;
 		width: 100%;
@@ -207,10 +210,12 @@
 		padding: var(--te-sp-2) var(--te-sp-3);
 	}
 
-	.data-panel__hint {
-		margin: 0;
-		font-size: var(--te-font-small);
-		color: var(--te-fg-muted);
+	.data-panel__example-groups {
+		display: flex;
+	}
+
+	.data-panel__example-groups > :global(.te-btn) {
+		flex: 1 1 0;
 	}
 
 	/* Collapsible section header  -  matches the Filters/Settings panels

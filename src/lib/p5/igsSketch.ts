@@ -9,14 +9,17 @@ import AppSettingsStore, { initialAppSettings, type AppSettingsStoreType } from 
 import HoverStore, { type HoverState } from '../../stores/hoverStore';
 import EditorStore, { type EditorState } from '../../stores/editorStore';
 import VideoStore from '../../stores/videoStore';
+import { DRAW_STORES } from '../draw/draw-context';
+import { registerVizCacheReset } from '../draw/viz-cache-registry';
 import type { VideoState } from '../../stores/videoStore';
 import UIStateStore, { type ContextMenuPayload } from '../../stores/uiStateStore';
 import { handleVisualizationClick } from '../video/video-interaction';
 import { Draw } from '../draw/draw';
 import { DynamicData } from '../core/dynamic-data';
 import { getP5ContainerRect } from '../core/layout-utils';
+import { CANVAS_FONT_FAMILY } from '../constants/ui';
 import { getDrawTheme, refreshDrawTheme } from '../draw/draw-theme';
-import { hitTest } from 'svelte-p5';
+import { hitTest, disableFES } from 'svelte-p5';
 import type { Timeline } from '../../models/timeline';
 import type { Transcript } from '../../models/transcript';
 import type { User } from '../../models/user';
@@ -35,6 +38,18 @@ let themeObserver: MutationObserver | null = null;
 let contextMenuHandler: ((e: MouseEvent) => void) | null = null;
 let contextMenuCanvasEl: HTMLCanvasElement | null = null;
 let pointerMoveHandler: ((e: PointerEvent) => void) | null = null;
+
+const FRAMES_PER_CHANGE = 2;
+let framesToDraw = FRAMES_PER_CHANGE;
+let drawnSize = '';
+
+function requestDraw(): void {
+	framesToDraw = FRAMES_PER_CHANGE;
+}
+
+for (const store of [...DRAW_STORES, VideoStore, EditorStore]) store.subscribe(requestDraw);
+registerVizCacheReset(requestDraw);
+if (typeof document !== 'undefined') document.fonts?.addEventListener('loadingdone', requestDraw);
 
 TimelineStore.subscribe((data) => {
 	timeline = data;
@@ -70,13 +85,11 @@ EditorStore.subscribe((data) => {
 	editorState = data;
 });
 
+disableFES();
+
 export const igsSketch = (instance: p5) => {
 	const p5 = instance as IgsSketch;
 	P5Store.set(p5);
-
-	p5.preload = () => {
-		p5.font = p5.loadFont('/fonts/PlusJakartaSans/VariableFont_wght.ttf');
-	};
 
 	p5.setup = () => {
 		const { width, height } = p5.getContainerSize();
@@ -84,7 +97,7 @@ export const igsSketch = (instance: p5) => {
 		p5.dynamicData = new DynamicData();
 		p5.renderer = new Draw(p5);
 		p5.toolTipTextSize = 30;
-		p5.textFont(p5.font);
+		p5.textFont(CANVAS_FONT_FAMILY);
 		p5.animationCounter = 0; // controls animation of data
 
 		// Track whether the mouse is over the canvas (not blocked by UI). Remove
@@ -93,7 +106,9 @@ export const igsSketch = (instance: p5) => {
 		const canvas = document.querySelector('#p5-container canvas');
 		if (pointerMoveHandler) document.removeEventListener('pointermove', pointerMoveHandler);
 		pointerMoveHandler = (e) => {
-			canHover = e.target === canvas;
+			const overCanvas = e.target === canvas;
+			if (overCanvas || canHover) requestDraw();
+			canHover = overCanvas;
 		};
 		document.addEventListener('pointermove', pointerMoveHandler);
 
@@ -122,9 +137,7 @@ export const igsSketch = (instance: p5) => {
 		if (themeObserver) themeObserver.disconnect();
 		themeObserver = new MutationObserver(() => {
 			refreshDrawTheme();
-			// p5 is in its default looping mode, so refreshing the cache
-			// is enough  -  the next p5.draw() tick will build a DrawContext
-			// with the new theme snapshot.
+			requestDraw();
 		});
 		themeObserver.observe(document.documentElement, {
 			attributes: true,
@@ -176,6 +189,11 @@ export const igsSketch = (instance: p5) => {
 	};
 
 	p5.draw = () => {
+		const size = `${p5.width}x${p5.height}`;
+		if (size !== drawnSize) requestDraw();
+		if (framesToDraw <= 0 && !timeline.isAnimating) return;
+		framesToDraw--;
+		drawnSize = size;
 		// Paint the canvas background even before data loads so the empty
 		// canvas matches the active theme (otherwise dark mode shows a
 		// white default until the first viz appears).
@@ -240,6 +258,7 @@ export const igsSketch = (instance: p5) => {
 	p5.setAnimationCounter = (targetIndex: number) => {
 		p5.animationCounter = targetIndex;
 		p5.dynamicData.setEndIndex(targetIndex);
+		requestDraw();
 	};
 
 	p5.handleTimelineAnimationState = () => {
@@ -277,6 +296,7 @@ export const igsSketch = (instance: p5) => {
 		// a right-click doesn't also trigger playback.
 		if (p5.mouseButton === p5.RIGHT) return;
 		if (mouseEventLocked) return;
+		requestDraw();
 		mouseEventLocked = true;
 		requestAnimationFrame(() => {
 			mouseEventLocked = false;
@@ -394,6 +414,7 @@ export const igsSketch = (instance: p5) => {
 	p5.fillSelectedData = () => {
 		if (!p5.dynamicData) return; // Guard against calls before setup completes
 		p5.dynamicData.setEndIndex(p5.animationCounter);
+		requestDraw();
 	};
 
 	/**

@@ -46,12 +46,8 @@ export function resetTooltipFrame() {
 
 // Call this at the end of each draw frame to hide tooltip if nothing requested it
 export function finalizeTooltipFrame() {
-	if (!tooltipRequestedThisFrame) {
-		TooltipStore.update((state) => ({
-			...state,
-			visible: false
-		}));
-	}
+	if (tooltipRequestedThisFrame) return;
+	TooltipStore.update((state) => (state.visible ? { ...state, visible: false } : state));
 }
 
 export default TooltipStore;
