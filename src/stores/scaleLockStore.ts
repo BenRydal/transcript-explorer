@@ -13,9 +13,13 @@ export interface ScaleLock {
 	label: string;
 	transcript: Transcript;
 	timelineEnd: number;
-	/** Speakers in the locked dataset; the garden sizes flowers by it. */
+	/**
+	 * Speakers in the locked dataset. The garden and the turn chart size
+	 * against whichever has more speakers, the lock or the loaded transcript,
+	 * so sizes match in pixels and stay within the slot spacing.
+	 */
 	speakerCount: number;
-	/** Actor groups in the locked dataset; the turn chart's group lanes size by it. */
+	/** Actor groups in the locked dataset; group-by-kind lanes size by it the same way. */
 	groupCount: number;
 	heatmapBinCount: number;
 	turnLengthBinCount: number;

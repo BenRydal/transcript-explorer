@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { groupSizes } from '../src/lib/draw/actor-groups';
 import { canRenderDashboard, dashboardUnavailableReason } from '../src/lib/draw/dashboard-capacity';
 import { dashboardLayout } from '../src/lib/draw/dashboard-layout';
-import { flowerRadius, stemFraction } from '../src/lib/draw/garden-scaling';
+import { flowerSize, stemFraction } from '../src/lib/draw/garden-scaling';
 import { cellOpacity } from '../src/lib/draw/heatmap-scaling';
 import { clusterByLane, clusterRadius, orderLanes, truncateMiddle } from '../src/lib/draw/lane-layout';
 import { concurrentSpans, silentGaps } from '../src/lib/draw/strip-intervals';
@@ -12,14 +12,14 @@ import type { SpeakerRole, User } from '../src/models/user';
 
 describe('garden', () => {
 	it('sizes a bloom by area between a visible floor and the column width', () => {
-		expect([0, 2500, 10_000, 99_999].map((words) => flowerRadius(words, 10_000, 100, false))).toEqual([25, 62.5, 100, 100]);
-		expect(flowerRadius(0, 10_000, 100, true)).toBe(40);
+		expect([0, 2500, 10_000, 99_999].map((words) => flowerSize(words, 10_000, 100, false))).toEqual([25, 62.5, 100, 100]);
+		expect(flowerSize(0, 10_000, 100, true)).toBe(40);
 	});
 
 	it('still separates speakers when the column is narrower than the floor', () => {
-		const radii = [1000, 500, 250, 60, 10].map((words) => flowerRadius(words, 1000, 18, true));
-		expect(new Set(radii).size).toBe(5);
-		expect(flowerRadius(500, 1000, 0, true)).toBe(0);
+		const sizes = [1000, 500, 250, 60, 10].map((words) => flowerSize(words, 1000, 18, true));
+		expect(new Set(sizes).size).toBe(5);
+		expect(flowerSize(500, 1000, 0, true)).toBe(0);
 	});
 
 	it('draws stems in proportion for people and by square root for AI sessions', () => {

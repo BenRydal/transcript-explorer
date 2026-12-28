@@ -73,7 +73,7 @@ export class TurnChart {
 	bounds: Bounds;
 	userMap: Map<string, { user: User; index: number }>;
 	verticalLayoutSpacing: number;
-	/** Lane height bubbles are sized against: the locked dataset's when scales are locked. */
+	/** Lane height bubbles are sized against; see getSizingLane. */
 	private sizingLane: number;
 	yPosHalfHeight: number;
 	userSelectedTurn: SelectedTurn;
@@ -390,14 +390,16 @@ export class TurnChart {
 	}
 
 	/**
-	 * Lanes are placed by the current speakers, but under a scale lock bubbles
-	 * are sized against the locked dataset's lane height, so a turn of a given
-	 * length draws the same size whatever the speaker count.
+	 * Under a scale lock, bubbles size against whichever has more lanes, the
+	 * lock or the loaded transcript (speakers, or actor groups when grouping by
+	 * kind), so a turn draws the same size across datasets and still fits its
+	 * lane.
 	 */
 	private getSizingLane(): number {
 		const lock = this.ctx.scaleLock;
-		const lockedLanes = lock && (this.groupByKind ? lock.groupCount : lock.speakerCount);
-		return lockedLanes ? this.bounds.height / lockedLanes : this.verticalLayoutSpacing;
+		if (!lock) return this.verticalLayoutSpacing;
+		const locked = this.groupByKind ? lock.groupCount : lock.speakerCount;
+		return this.bounds.height / Math.max(1, this.laneCount(), locked);
 	}
 
 	getPixelValueFromTime(timeValue: number): number {

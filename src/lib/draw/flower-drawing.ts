@@ -59,6 +59,8 @@ const GRADIENT_STEPS = 6;
 const PETAL_LENGTH_SCALE = 52;
 const PETAL_WIDTH_SCALE = 18;
 const CENTER_RADIUS_SCALE = 11;
+/** Petals start this share of the center's radius out from the middle. */
+const PETAL_START_SHARE = 0.9;
 
 // Petal variation (creates organic look)
 const PETAL_ANGLE_VARIATION = 0.08;
@@ -86,11 +88,18 @@ const MIN_SCALE_FOR_CENTER_DOTS = 0.35;
 const CENTER_DOT_BASE_COUNT = 8;
 const MIN_SCALE_FOR_PETAL_VEINS = 0.4;
 
+/**
+ * How far a bloom reaches from its center, per unit of its size
+ * (`bloomSize`): the petals start just inside the center and the longest
+ * runs a full petal length.
+ */
+export const BLOOM_REACH_PER_SIZE = (CENTER_RADIUS_SCALE * PETAL_START_SHARE + PETAL_LENGTH_SCALE * (PETAL_BASE_SIZE + PETAL_SIZE_VARIATION)) / 100;
+
 export interface FlowerParams {
 	xPos: number;
 	yPos: number;
 	bottomY: number;
-	scaledWordArea: number;
+	bloomSize: number;
 	color: p5.Color;
 }
 
@@ -98,8 +107,8 @@ export interface FlowerParams {
  * Draws a complete flower visualization including stalk, leaves, and petals.
  */
 export function drawFlower(sk: p5, params: FlowerParams): void {
-	const { xPos, yPos, bottomY, scaledWordArea, color } = params;
-	const scaleFactor = scaledWordArea / 100;
+	const { xPos, yPos, bottomY, bloomSize, color } = params;
+	const scaleFactor = bloomSize / 100;
 
 	drawStalk(sk, scaleFactor, xPos, yPos, bottomY);
 
@@ -257,7 +266,7 @@ function drawPetals(sk: p5, scaleFactor: number, color: p5.Color): void {
 
 			sk.fill(r, gColor, b, 90 + t * 110);
 			sk.noStroke();
-			drawOrganicPetal(sk, centerRadius * 0.9, petalLength * layerScale * sizeVariation, petalWidth * layerScale * widthVariation, i);
+			drawOrganicPetal(sk, centerRadius * PETAL_START_SHARE, petalLength * layerScale * sizeVariation, petalWidth * layerScale * widthVariation, i);
 		}
 
 		// Subtle vein line on larger flowers

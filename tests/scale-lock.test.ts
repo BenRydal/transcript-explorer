@@ -10,6 +10,7 @@ import { lockFitWarning, lockScales, scaleModeOf, setScaleMode } from '../src/li
 import { updateTimelineFromData } from '../src/lib/core/timing-utils';
 import { QuestionFlow } from '../src/lib/draw/question-flow';
 import { SpeakerGarden } from '../src/lib/draw/speaker-garden';
+import { BLOOM_REACH_PER_SIZE } from '../src/lib/draw/flower-drawing';
 import { TurnLengthDistribution } from '../src/lib/draw/turn-length-distribution';
 import { TurnChart } from '../src/lib/draw/turn-chart';
 import { resetVizCaches } from '../src/lib/draw/viz-cache-registry';
@@ -149,23 +150,41 @@ function canvas(transcript: Record<string, unknown>, scaleLock: Partial<ScaleLoc
 }
 
 describe('visualizations under a lock', () => {
-	it('keep the speaker garden axis and flower sizes when the speaker count changes', () => {
+	it('size garden flowers in pixels against the locked maximum and speaker count, within each slot, on an axis of one height', () => {
 		const garden = (speakers: number, scaleLock: Partial<ScaleLock> | null) => {
 			const view = canvas({ largestNumOfWordsByASpeaker: 100, largestNumOfTurnsByASpeaker: 59 }, scaleLock);
 			view.ctx.users = Array.from({ length: speakers }, (_, i) => ({ name: `S${i}`, enabled: true, color: '#0072B2' })) as DrawContext['users'];
-			const flowers = new SpeakerGarden(view.ctx, { x: 0, y: 0, width: 1000, height: 400 });
-			return { axisTop: flowers.maxFlowerRadius, biggestFlower: flowers.getScaledArea(100) };
+			return new SpeakerGarden(view.ctx, { x: 0, y: 0, width: 1000, height: 400 });
 		};
 		const lock = {
 			id: 3,
-			speakerCount: 8,
-			transcript: { largestNumOfWordsByASpeaker: 100, largestNumOfTurnsByASpeaker: 59 } as ScaleLock['transcript']
+			// 12 speakers on the 1000px panel: the slot, not the headroom, limits flower size
+			speakerCount: 12,
+			transcript: { largestNumOfWordsByASpeaker: 400, largestNumOfTurnsByASpeaker: 59 } as ScaleLock['transcript']
 		};
-		expect(garden(3, lock)).toEqual(garden(8, lock));
-		expect(garden(3, null)).not.toEqual(garden(8, null));
+		expect(garden(3, lock).getBloomSize(100)).toBeLessThan(garden(3, null).getBloomSize(100));
+		// Up to the locked speaker count, the same words draw the same size
+		expect(garden(3, lock).getBloomSize(100)).toBe(garden(12, lock).getBloomSize(100));
+		expect(garden(3, null).getBloomSize(100)).toBeGreaterThan(garden(12, null).getBloomSize(100));
+		// More speakers than the lock: flowers shrink to fit their slots
+		for (const speakers of [3, 12, 20]) {
+			const flowers = garden(speakers, lock);
+			expect(flowers.getBloomSize(400)).toBeLessThanOrEqual(flowers.slotSpacing);
+		}
+		const axisTops = [garden(2, lock), garden(20, lock), garden(2, null), garden(20, null)].map((flowers) => flowers.headroom);
+		expect(new Set(axisTops).size).toBe(1);
 	});
 
-	it('size separate-lane turn chart bubbles against the locked lane height, whatever the speaker count', () => {
+	it('keep the biggest bloom within the headroom above the axis when there are few speakers', () => {
+		const view = canvas({ largestNumOfWordsByASpeaker: 100, largestNumOfTurnsByASpeaker: 59 }, null);
+		view.ctx.users = ['Ada', 'Ben'].map((name) => ({ name, enabled: true, color: '#0072B2' })) as DrawContext['users'];
+		const flowers = new SpeakerGarden(view.ctx, { x: 0, y: 0, width: 1000, height: 400 });
+		expect(flowers.getBloomSize(100) * BLOOM_REACH_PER_SIZE).toBeCloseTo(flowers.headroom);
+		// Capped as a scale, not per flower: smaller speakers still draw smaller
+		expect(flowers.getBloomSize(25)).toBeLessThan(flowers.getBloomSize(100));
+	});
+
+	it('size separate-lane turn chart bubbles in pixels against the locked longest turn and lane count, within each lane', () => {
 		const roles = ['user', 'assistant', 'agent', 'tool'];
 		const chart = (speakers: number, scaleLock: Partial<ScaleLock> | null, config: Record<string, unknown> = {}) => {
 			const view = canvas({ sourceKind: 'ai', largestTurnLength: 100 }, scaleLock, { separateToggle: true, ...config });
@@ -179,11 +198,25 @@ describe('visualizations under a lock', () => {
 		};
 		const height = (speakers: number, scaleLock: Partial<ScaleLock> | null, config?: Record<string, unknown>) =>
 			chart(speakers, scaleLock, config).getCoordinates(100, 0)[0];
-		const lock = { id: 4, speakerCount: 8, groupCount: 4, transcript: { largestTurnLength: 100 } as ScaleLock['transcript'] };
+		const lock = { id: 4, speakerCount: 8, groupCount: 4, transcript: { largestTurnLength: 400 } as ScaleLock['transcript'] };
+		const grouped = { turnChartGroupByKind: true };
+		expect(height(8, lock)).toBeLessThan(height(8, null));
+		// Up to the locked speaker or group count, the same turn draws the same size
 		expect(height(2, lock)).toBe(height(8, lock));
 		expect(height(2, null)).toBeGreaterThan(height(8, null));
-		const grouped = { turnChartGroupByKind: true };
-		expect(height(2, lock, grouped)).toBe(height(8, lock, grouped));
+		expect(height(2, lock, grouped)).toBe(height(8, lock, grouped)); // 2 groups vs 4
+		expect(height(2, null, grouped)).toBeGreaterThan(height(8, null, grouped));
+		// A lock on a human transcript (one group) leaves group lanes as they are
+		const humanLock = { id: 5, speakerCount: 2, groupCount: 1, transcript: { largestTurnLength: 100 } as ScaleLock['transcript'] };
+		expect(height(8, humanLock, grouped)).toBe(height(8, null, grouped));
+		// More speakers or groups than the lock: bubbles fit their lane
+		const smallLock = { id: 6, speakerCount: 2, groupCount: 2, transcript: { largestTurnLength: 400 } as ScaleLock['transcript'] };
+		for (const config of [{}, grouped]) {
+			for (const speakers of [2, 8, 20]) {
+				const turns = chart(speakers, smallLock, config);
+				expect(turns.getCoordinates(400, 0)[0]).toBeLessThanOrEqual(turns.verticalLayoutSpacing);
+			}
+		}
 	});
 
 	it('gives each actor group a lane that fills the chart when grouping by kind', () => {
