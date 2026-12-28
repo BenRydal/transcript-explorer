@@ -17,6 +17,7 @@
 	import EditorStore, { editorLayoutKey } from '../stores/editorStore';
 	import TimelineStore from '../stores/timelineStore';
 	import VizStore, { filterToggleKey } from '../stores/vizStore';
+	import ScaleLockStore from '../stores/scaleLockStore';
 	import AppSettingsStore from '../stores/appSettingsStore';
 	import UIStateStore, { type SidebarTab, type ContextMenuPayload, type Workspace } from '../stores/uiStateStore';
 	import { applyWorkspace, WORKSPACE_ORDER } from '$lib/ui/workspaces';
@@ -551,7 +552,8 @@
 	let prevVideoLoaded = $state(false);
 	$effect(() => {
 		if (isVideoLoaded && !prevVideoLoaded && $VideoStore.duration > 0) {
-			if ($TranscriptStore.timingMode !== 'untimed') {
+			// Locked scales pin the timeline length, so a video doesn't stretch it.
+			if ($TranscriptStore.timingMode !== 'untimed' && !get(ScaleLockStore)) {
 				const videoDuration = $VideoStore.duration;
 				TimelineStore.update((timeline) => {
 					if (videoDuration > timeline.rightMarker) {

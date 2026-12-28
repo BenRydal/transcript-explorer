@@ -8,7 +8,7 @@ import type { User } from '../../models/user';
 import type { Bounds } from './types/bounds';
 import { CANVAS_SPACING } from '../constants/ui';
 import { drawPlayhead, getWordColor } from './draw-utils';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { MIN_BUBBLE_SIZE, turnBubbleHeight, bubbleScaleTicks } from './turn-chart-scaling';
 import { silentGaps, concurrentSpans, type ActorSpan } from './strip-intervals';
 import { speakerHeading } from '../speakers/speaker-labels';
@@ -73,6 +73,8 @@ export class TurnChart {
 	bounds: Bounds;
 	userMap: Map<string, { user: User; index: number }>;
 	verticalLayoutSpacing: number;
+	/** Lane height bubbles are sized against: the locked dataset's when scales are locked. */
+	private sizingLane: number;
 	yPosHalfHeight: number;
 	userSelectedTurn: SelectedTurn;
 	yPosSeparate: number;
@@ -114,17 +116,19 @@ export class TurnChart {
 			: null;
 		this.panelBottom = pos.y + pos.height;
 		this.userMap = new Map(this.ctx.users.map((user, index) => [user.name, { user, index }]));
-		this.verticalLayoutSpacing = this.getVerticalLayoutSpacing(this.bounds.height);
 		this.yPosHalfHeight = this.bounds.y + this.bounds.height / 2;
 		this.userSelectedTurn = { turn: '', color: '', xCenter: 0, yCenter: 0, width: 0, height: 0 };
-		this.yPosSeparate = this.getYPosTopSeparate();
 		this.useAreaScaling = this.ctx.transcript.sourceKind === 'ai';
 		this.groupByKind = this.useAreaScaling && this.ctx.config.turnChartGroupByKind === true;
 		this.separated = this.groupByKind || this.ctx.config.separateToggle === true;
 		this.colorByKind = this.useAreaScaling && this.ctx.config.turnChartColorByKind === true;
 		if (this.groupByKind) this.buildGroups();
+		// Lane layout needs groupByKind and the groups, so it comes after them.
+		this.verticalLayoutSpacing = this.getVerticalLayoutSpacing(this.bounds.height);
+		this.yPosSeparate = this.getYPosTopSeparate();
+		this.sizingLane = this.getSizingLane();
 		// When scaleToVisibleData is enabled, we'll compute this in draw() from visible data
-		this.maxTurnLength = this.ctx.config.scaleToVisibleData ? 0 : this.ctx.transcript.largestTurnLength;
+		this.maxTurnLength = this.ctx.config.scaleToVisibleData ? 0 : scaleSource(this.ctx).largestTurnLength;
 	}
 
 	buildGroups(): void {
@@ -349,7 +353,7 @@ export class TurnChart {
 	getCoordinates(turnLength: number, speakerIndex: number): [number, number] {
 		let lane: number, yCenter: number;
 		if (this.separated) {
-			lane = this.verticalLayoutSpacing;
+			lane = this.sizingLane;
 			yCenter = this.yPosSeparate + this.verticalLayoutSpacing * speakerIndex;
 		} else {
 			lane = this.bounds.height;
@@ -383,6 +387,17 @@ export class TurnChart {
 
 	getVerticalLayoutSpacing(height: number): number {
 		return height / Math.max(1, this.laneCount());
+	}
+
+	/**
+	 * Lanes are placed by the current speakers, but under a scale lock bubbles
+	 * are sized against the locked dataset's lane height, so a turn of a given
+	 * length draws the same size whatever the speaker count.
+	 */
+	private getSizingLane(): number {
+		const lock = this.ctx.scaleLock;
+		const lockedLanes = lock && (this.groupByKind ? lock.groupCount : lock.speakerCount);
+		return lockedLanes ? this.bounds.height / lockedLanes : this.verticalLayoutSpacing;
 	}
 
 	getPixelValueFromTime(timeValue: number): number {

@@ -7,7 +7,7 @@ import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { withDimming, getCrossHighlight, getDominantCodeColor, textHeights, type CrossHighlight } from './draw-utils';
 import { normalizeWord, toTitleCase, stripForDisplay } from '../core/string-utils';
 import { speakerLabel } from '../speakers/speaker-labels';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { memo } from './viz-cache-registry';
 
 const MAX_SAMPLE_TURNS = 4;
@@ -79,10 +79,16 @@ export class WordRain {
 		this.ctx = ctx;
 		this.bounds = bounds;
 		this.searchTerm = this.ctx.config.wordToSearch ? normalizeWord(this.ctx.config.wordToSearch) : '';
-		this.fullTranscriptMaxCount = this.ctx.transcript.maxCountOfMostRepeatedWord;
+		this.fullTranscriptMaxCount = scaleSource(this.ctx).maxCountOfMostRepeatedWord;
 		const { wordRainTemporalBinning, wordRainBinCount, scaleToVisibleData, codeColorMode } = ctx.config;
 		this.countKey = [ctx.users, wordRainTemporalBinning, wordRainBinCount, ctx.timeline.leftMarker, ctx.timeline.rightMarker];
-		this.placeKey = [...this.countKey, scaleToVisibleData, codeColorMode && [...ctx.codeColorMap].join(), globalThis.document?.fonts?.status];
+		this.placeKey = [
+			...this.countKey,
+			scaleToVisibleData,
+			ctx.scaleLock?.id,
+			codeColorMode && [...ctx.codeColorMap].join(),
+			globalThis.document?.fonts?.status
+		];
 	}
 
 	draw(words: DataPoint[]): WordRainResult {
@@ -394,7 +400,7 @@ export class WordRain {
 			const t = (agg.meanTime - this.ctx.timeline.leftMarker) / range;
 			const x = region.x + t * region.width;
 
-			const sizeT = maxCount > 1 ? Math.log(agg.count) / Math.log(maxCount) : 0;
+			const sizeT = maxCount > 1 ? Math.min(1, Math.log(agg.count) / Math.log(maxCount)) : 0;
 			const minSize = Math.max(minFloor, region.height * TEXT_MIN_RATIO);
 			const maxSize = Math.max(maxFloor, region.height * TEXT_MAX_RATIO);
 			const textSize = minSize + sizeT * (maxSize - minSize);
@@ -418,7 +424,7 @@ export class WordRain {
 				heightMap[col] = wordY + 2;
 			}
 
-			const countRatio = agg.count / maxCount;
+			const countRatio = Math.min(1, agg.count / maxCount);
 			const barH = barSectionHeight * countRatio;
 			const barY = region.y + barSectionHeight - barH;
 			const barW = BAR_MIN_WIDTH + countRatio * (BAR_MAX_WIDTH - BAR_MIN_WIDTH);

@@ -5,7 +5,7 @@ import type { QuestionAnswerPair } from '../core/dynamic-data';
 import { withDimming, previewWords, getCrossHighlight, drawTimeAxis, getWordColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
 import { speakerHeading, speakerLabel, speakerLabels } from '../speakers/speaker-labels';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { pickTextColor } from './draw-theme';
 import { partitionLanes, laneFrame, laneY, drawLaneLabel, drawAbsentRow, type LaneFrame } from './lane-layout';
 import { classifyQuestion, kindsPresent, KIND_LABELS, type QuestionKind } from './question-type';
@@ -49,7 +49,7 @@ export class QuestionFlow {
 		this.speakers = this.ctx.users.filter((u) => u.enabled).map((u) => u.name);
 		this.timeline = { leftMarker: this.ctx.timeline.leftMarker, rightMarker: this.ctx.timeline.rightMarker };
 		// Use largest turn length as proxy for max words in Q/A pairs
-		this.fullTranscriptMaxWords = this.ctx.transcript.largestTurnLength;
+		this.fullTranscriptMaxWords = scaleSource(this.ctx).largestTurnLength;
 		this.frame = laneFrame(ctx.sk, bounds, speakerLabels(ctx.users, this.speakers), null);
 	}
 
@@ -82,7 +82,9 @@ export class QuestionFlow {
 		// Use full transcript max when scaling to full transcript
 		const maxWords =
 			!this.ctx.config.scaleToVisibleData && this.fullTranscriptMaxWords > 0
-				? Math.max(visibleMaxWords, this.fullTranscriptMaxWords)
+				? this.ctx.scaleLock
+					? this.fullTranscriptMaxWords
+					: Math.max(visibleMaxWords, this.fullTranscriptMaxWords)
 				: visibleMaxWords;
 
 		this.typeMarks = this.ctx.config.questionFlowTypeMarks && this.ctx.transcript.sourceKind === 'ai';
@@ -204,7 +206,7 @@ export class QuestionFlow {
 
 	private scaleRadius(wordCount: number, maxWords: number): number {
 		if (maxWords <= 0) return MIN_NODE_RADIUS;
-		const scale = Math.sqrt(wordCount / maxWords);
+		const scale = Math.sqrt(Math.min(1, wordCount / maxWords));
 		return MIN_NODE_RADIUS + scale * (MAX_NODE_RADIUS - MIN_NODE_RADIUS);
 	}
 

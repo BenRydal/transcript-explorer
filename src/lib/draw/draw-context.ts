@@ -10,13 +10,25 @@ import CodeStore from '../../stores/codeStore';
 import HoverStore, { type HoverState } from '../../stores/hoverStore';
 import TranscriptStore from '../../stores/transcriptStore';
 import TimelineStore from '../../stores/timelineStore';
+import ScaleLockStore, { type ScaleLock } from '../../stores/scaleLockStore';
 import type { User } from '../../models/user';
 import type { Transcript } from '../../models/transcript';
 import type { Timeline } from '../../models/timeline';
 import { createUserMap, buildCodeColorMap } from './draw-utils';
 import { getDrawTheme, type DrawTheme } from './draw-theme';
 
-export const DRAW_STORES = [UserStore, VizStore, FiltersStore, AppSettingsStore, UIStateStore, CodeStore, HoverStore, TranscriptStore, TimelineStore];
+export const DRAW_STORES = [
+	UserStore,
+	VizStore,
+	FiltersStore,
+	AppSettingsStore,
+	UIStateStore,
+	CodeStore,
+	HoverStore,
+	TranscriptStore,
+	TimelineStore,
+	ScaleLockStore
+];
 
 export class DrawContext {
 	sk: IgsSketch;
@@ -27,6 +39,7 @@ export class DrawContext {
 	hover: HoverState;
 	transcript: Transcript;
 	timeline: Timeline;
+	scaleLock: ScaleLock | null;
 	theme: DrawTheme;
 
 	constructor(sk: IgsSketch) {
@@ -42,6 +55,12 @@ export class DrawContext {
 			...get(AppSettingsStore),
 			...get(UIStateStore)
 		};
+		this.scaleLock = get(ScaleLockStore);
+		// A lock keeps the bin counts it was made with.
+		if (this.scaleLock) {
+			this.config.heatmapBinCount = this.scaleLock.heatmapBinCount;
+			this.config.turnLengthBinCount = this.scaleLock.turnLengthBinCount;
+		}
 		this.codeColorMap = buildCodeColorMap(get(CodeStore));
 		this.hover = get(HoverStore);
 		this.transcript = get(TranscriptStore);
@@ -50,4 +69,9 @@ export class DrawContext {
 		// MutationObserver in igsSketch.ts (see `refreshDrawTheme`).
 		this.theme = getDrawTheme();
 	}
+}
+
+/** The transcript whose maximums the visualizations scale to: the locked one, if scales are locked. */
+export function scaleSource(ctx: Pick<DrawContext, 'transcript' | 'scaleLock'>): Transcript {
+	return ctx.scaleLock?.transcript ?? ctx.transcript;
 }

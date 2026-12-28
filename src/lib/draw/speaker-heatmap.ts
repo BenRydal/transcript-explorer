@@ -8,7 +8,7 @@ import { fitLabel } from './lane-layout';
 import { memo } from './viz-cache-registry';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { registerVizCacheReset } from './viz-cache-registry';
 import { cellOpacity, EMPTY_CELL_OPACITY, isAutoBinCount } from './heatmap-scaling';
 
@@ -21,9 +21,9 @@ const TIME_LABEL_COUNT = 6;
 const TARGET_CELL_WIDTH = 15;
 
 // Module-level memo (a fresh SpeakerHeatmap is built every frame, so a class
-// field can't cache). Keyed on (wordArray ref, binCount, speakerSet); reset on
+// field can't cache). Keyed on (wordArray ref, binCount, range); reset on
 // transcript change.
-let fullTranscriptCellCountCache: { wordArray: unknown; binCount: number; speakerKey: string; result: number } | null = null;
+let fullTranscriptCellCountCache: { wordArray: unknown; binCount: number; range: number; result: number } | null = null;
 registerVizCacheReset(() => {
 	fullTranscriptCellCountCache = null;
 });
@@ -71,10 +71,11 @@ export class SpeakerHeatmap {
 		const binned = memo('heatmap', [words, numBins, speakers.join('\0'), leftMarker, rightMarker], () => this.binWords(words, numBins, speakers));
 		const binnedData = { ...binned };
 
-		// scaling to full transcript uses the module-memoized global max
+		// scaling to full transcript uses the module-memoized global max;
+		// locked scales use the locked dataset's max as is
 		if (!this.ctx.config.scaleToVisibleData) {
-			const globalMax = this.getFullTranscriptMaxCellCount(numBins, speakers);
-			binnedData.maxCellCount = Math.max(binnedData.maxCellCount, globalMax);
+			const globalMax = this.getFullTranscriptMaxCellCount(numBins);
+			binnedData.maxCellCount = this.ctx.scaleLock ? globalMax : Math.max(binnedData.maxCellCount, globalMax);
 		}
 		const cellWidth = grid.width / numBins;
 		const cellHeight = grid.height / speakers.length;
@@ -301,31 +302,30 @@ export class SpeakerHeatmap {
 	}
 
 	/**
-	 * Returns the global max cell count across the full transcript wordArray.
-	 * Memoized module-side on (wordArray ref, numBins, speaker set) because
+	 * Returns the global max cell count across the full transcript wordArray
+	 * (the locked one, over the locked time axis, when scales are locked).
+	 * Every speaker counts, so toggling speakers doesn't move the scale.
+	 * Memoized module-side on (wordArray ref, numBins, range) because
 	 * the class is recreated per-frame; an instance cache wouldn't survive
 	 * between draws. Cache is cleared on transcript load via the viz cache
 	 * registry.
 	 */
-	private getFullTranscriptMaxCellCount(numBins: number, speakers: string[]): number {
-		const wordArray = this.ctx.transcript.wordArray;
-		// Stable key for the speaker set  -  order doesn't matter for which
-		// cells exist, only which speakers participate. Sort once so toggle
-		// order doesn't defeat the cache.
-		const speakerKey = [...speakers].sort().join('\0');
+	private getFullTranscriptMaxCellCount(numBins: number): number {
+		const source = scaleSource(this.ctx);
+		const wordArray = source.wordArray;
+		const fullRange = this.ctx.scaleLock?.timelineEnd || source.totalTimeInSeconds || this.ctx.timeline.endTime;
 
 		if (
 			fullTranscriptCellCountCache &&
 			fullTranscriptCellCountCache.wordArray === wordArray &&
 			fullTranscriptCellCountCache.binCount === numBins &&
-			fullTranscriptCellCountCache.speakerKey === speakerKey
+			fullTranscriptCellCountCache.range === fullRange
 		) {
 			return fullTranscriptCellCountCache.result;
 		}
 
-		const fullRange = this.ctx.transcript.totalTimeInSeconds || this.ctx.timeline.endTime;
 		if (fullRange <= 0) {
-			fullTranscriptCellCountCache = { wordArray, binCount: numBins, speakerKey, result: 0 };
+			fullTranscriptCellCountCache = { wordArray, binCount: numBins, range: fullRange, result: 0 };
 			return 0;
 		}
 
@@ -343,7 +343,7 @@ export class SpeakerHeatmap {
 			if (count > maxCellCount) maxCellCount = count;
 		}
 
-		fullTranscriptCellCountCache = { wordArray, binCount: numBins, speakerKey, result: maxCellCount };
+		fullTranscriptCellCountCache = { wordArray, binCount: numBins, range: fullRange, result: maxCellCount };
 		return maxCellCount;
 	}
 }

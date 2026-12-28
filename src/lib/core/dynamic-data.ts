@@ -2,6 +2,7 @@ import type { DataPoint } from '../../models/dataPoint';
 import type { SpeakerRole } from '../../models/user';
 import TranscriptStore from '../../stores/transcriptStore';
 import TimelineStore from '../../stores/timelineStore';
+import ScaleLockStore from '../../stores/scaleLockStore';
 import UserStore from '../../stores/userStore';
 import VizStore, { type VizStoreType } from '../../stores/vizStore';
 import FiltersStore, { type FiltersStoreType } from '../../stores/filtersStore';
@@ -818,7 +819,7 @@ export class DynamicData {
 	}
 
 	/**
-	 * Computes max values from the full transcript for consistent normalization.
+	 * Computes max values from the full transcript (or the locked one) for consistent normalization.
 	 * Includes ALL speakers so values remain stable when toggling speaker visibility.
 	 * Respects stop words filter. Does NOT filter by time range or enabled speakers.
 	 *
@@ -828,7 +829,8 @@ export class DynamicData {
 	 * repeats every frame while the fingerprint viz is active.
 	 */
 	private computeFullTranscriptMaxValues(): { avgTurnLength: number; participation: number } {
-		const wordArray = get(TranscriptStore).wordArray || [];
+		// Locked scales normalize against the locked dataset instead.
+		const wordArray = (get(ScaleLockStore)?.transcript ?? get(TranscriptStore)).wordArray || [];
 		if (wordArray.length === 0) return { avgTurnLength: 0, participation: 0 };
 
 		// Mirror the gating in getProcessedWords: the FiltersStore gate

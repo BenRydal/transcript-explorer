@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import type { DataPoint } from '../../models/dataPoint';
 import TimelineStore from '../../stores/timelineStore';
 import AppSettingsStore from '../../stores/appSettingsStore';
+import ScaleLockStore from '../../stores/scaleLockStore';
 import type { TimingMode } from '../../models/transcript';
 
 /**
@@ -107,7 +108,9 @@ export function getMaxTime(wordArray: DataPoint[]): number {
  * @param expandOnly - If true, only expand timeline endTime but preserve user's zoom (rightMarker). Default: true.
  */
 export function updateTimelineFromData(wordArray: DataPoint[], expandOnly = true): void {
-	const maxTime = getMaxTime(wordArray);
+	// Locked scales pin the timeline length, so edits never stretch it.
+	const lockedEnd = get(ScaleLockStore)?.timelineEnd;
+	const maxTime = lockedEnd ?? getMaxTime(wordArray);
 	TimelineStore.update((timeline) => {
 		if (expandOnly) {
 			// Only expand endTime if data grew, preserve user's zoom level

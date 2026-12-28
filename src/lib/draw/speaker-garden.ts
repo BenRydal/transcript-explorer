@@ -18,7 +18,7 @@ import { withDimming, disposeGraphics, getCrossHighlight, getDominantCodeColor, 
 import { memo, registerVizCacheReset } from './viz-cache-registry';
 import { CANVAS_FONT_FAMILY, CANVAS_SPACING } from '../constants/ui';
 import { drawFlower } from './flower-drawing';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { flowerRadius, stemFraction, MIN_FLOWER_RADIUS } from './garden-scaling';
 import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { fitLabel } from './lane-layout';
@@ -91,13 +91,17 @@ export class SpeakerGarden {
 			this.largestNumOfWordsByASpeaker = 0;
 			this.largestNumOfTurnsByASpeaker = 0;
 		} else {
-			this.largestNumOfWordsByASpeaker = this.ctx.transcript.largestNumOfWordsByASpeaker;
-			this.largestNumOfTurnsByASpeaker = this.ctx.transcript.largestNumOfTurnsByASpeaker;
+			const source = scaleSource(this.ctx);
+			this.largestNumOfWordsByASpeaker = source.largestNumOfWordsByASpeaker;
+			this.largestNumOfTurnsByASpeaker = source.largestNumOfTurnsByASpeaker;
 		}
 		this.localArrayOfFirstWords = [];
 		this.bounds = pos;
 		this.maxCircleRadius = this.getMaxCircleRadius(pos.width);
-		this.maxCircleArea = Math.PI * this.maxCircleRadius * this.maxCircleRadius;
+		// Flowers are spaced by the current speaker count but sized by the
+		// locked one, so flower sizes and the axis height match across datasets.
+		const sizeRadius = this.ctx.scaleLock?.speakerCount ? pos.width / (this.ctx.scaleLock.speakerCount + 1) : this.maxCircleRadius;
+		this.maxCircleArea = Math.PI * sizeRadius * sizeRadius;
 		this.xPosCurCircle = pos.x + this.maxCircleRadius;
 		this.yPosTop = pos.y;
 		this.yPosBottom = pos.y + pos.height - this.labelStrip;
@@ -126,6 +130,7 @@ export class SpeakerGarden {
 			searchTerm,
 			...Object.values(this.bounds),
 			scaleToVisibleData,
+			this.ctx.scaleLock?.id,
 			speakerGardenLabels,
 			codeColorMode && [...this.ctx.codeColorMap].join(),
 			this.ctx.theme.fg,
