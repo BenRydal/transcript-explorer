@@ -15,11 +15,18 @@ export function normalizeSpeakerName(name: string): string {
 	return name.trim().toUpperCase();
 }
 
+const EDGE_PUNCTUATION = new Set(',?.!:;');
+
 /**
  * Strips leading/trailing punctuation [,?.!:;] from a word, preserving case.
  */
 export function stripPunctuation(word: string): string {
+	if (!EDGE_PUNCTUATION.has(word[0]) && !EDGE_PUNCTUATION.has(word[word.length - 1])) return word;
 	return word.replace(/^[,?.!:;]+|[,?.!:;]+$/g, '');
+}
+
+export function stripForDisplay(word: string): string {
+	return word.replace(/^[<>#*`~_\-=+|/\\[\]{}()"'“”‘’,?.!:;]+/, '').replace(/[<>#*`~_\-=+|/\\[\]{}()"'“”‘’,?.!:;]+$/, '');
 }
 
 /**

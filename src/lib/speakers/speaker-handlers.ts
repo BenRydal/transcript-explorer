@@ -24,12 +24,10 @@ export function handleSpeakerRename(oldName: string, nextLabel: string) {
 	const users = get(UserStore);
 	if (users.some((u) => u.name === newName)) return;
 
-	TranscriptStore.update((t) => {
-		t.wordArray.forEach((dp) => {
-			if (dp.speaker === oldName) dp.speaker = newName;
-		});
-		return t;
-	});
+	TranscriptStore.update((t) => ({
+		...t,
+		wordArray: t.wordArray.map((dp) => (dp.speaker === oldName ? dp.copyWith({ speaker: newName }) : dp))
+	}));
 
 	UserStore.update((us) => us.map((u) => (u.name === oldName ? { ...u, name: newName } : u)));
 

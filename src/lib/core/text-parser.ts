@@ -13,11 +13,16 @@
 
 import { toSeconds } from './time-utils';
 import { normalizeSpeakerName } from './string-utils';
+import type { SourceKind } from '../../models/transcript';
+import type { SpeakerRole } from '../../models/user';
 import type { TimingMode } from '../../models/transcript';
+import type { TimingProvenance } from '../../models/dataPoint';
 
 // ============ Types ============
 
 export interface ParsedTurn {
+	provenance?: TimingProvenance;
+	caller?: string;
 	speaker: string;
 	content: string;
 	startTime: number | null;
@@ -34,6 +39,8 @@ export interface ParseResult {
 	continuationLineCount: number;
 	totalLineCount: number;
 	detectedTimingMode?: TimingMode;
+	sourceKind?: SourceKind;
+	speakerRoles?: Map<string, SpeakerRole>;
 }
 
 // ============ Helpers ============

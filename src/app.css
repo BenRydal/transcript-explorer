@@ -10,6 +10,13 @@
  * Latin subset; weights 500 + 700 cover the wordmark.
  * ============================================================ */
 @font-face {
+	font-family: 'Plus Jakarta Sans';
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url('/fonts/PlusJakartaSans/VariableFont_wght.ttf') format('truetype-variations');
+}
+@font-face {
 	font-family: 'Space Grotesk';
 	font-style: normal;
 	font-weight: 500;

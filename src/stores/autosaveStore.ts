@@ -16,7 +16,7 @@ import { writable } from 'svelte/store';
  * `src/lib/core/persistence.ts` (saveState). Debounced / beforeunload
  * paths flow through the same function so a single hook covers them.
  */
-export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'tooLarge';
 
 const { subscribe, set } = writable<AutosaveStatus>('idle');
 
@@ -49,6 +49,10 @@ export const autosaveStatus = {
 	error(): void {
 		clearLinger();
 		set('error');
+	},
+	tooLarge(): void {
+		clearLinger();
+		set('tooLarge');
 	},
 	/** Explicitly reset to idle (used by consumers that manage their own lifecycle). */
 	reset(): void {

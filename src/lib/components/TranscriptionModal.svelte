@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { TranscriptionProgress, TranscriptionResult } from '$lib/core/transcription-service';
-	import { transcribeVideo } from '$lib/core/transcription-service';
 	import { trapFocus } from '$lib/a11y/focus-trap';
 
 	interface Props {
@@ -36,6 +35,7 @@
 		error = null;
 
 		try {
+			const { transcribeVideo } = await import('$lib/core/transcription-service');
 			const result = await transcribeVideo(videoFile, (p) => {
 				progress = p;
 			});

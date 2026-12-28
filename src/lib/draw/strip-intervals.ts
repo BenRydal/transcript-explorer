@@ -1,0 +1,60 @@
+export interface Span {
+	start: number;
+	end: number;
+}
+
+export interface ActorSpan extends Span {
+	speaker: string;
+}
+
+export function silentGaps(spans: readonly Span[], from: number, to: number, minDuration = 0): Span[] {
+	if (!(to > from)) return [];
+	const ordered = [...spans].sort((a, b) => a.start - b.start);
+	const gaps: Span[] = [];
+	let cursor = from;
+
+	for (const span of ordered) {
+		if (span.start > cursor) gaps.push({ start: cursor, end: Math.min(span.start, to) });
+		cursor = Math.max(cursor, span.end);
+		if (cursor >= to) break;
+	}
+	if (cursor < to) gaps.push({ start: cursor, end: to });
+
+	return gaps.filter((g) => g.end - g.start > minDuration && g.end > g.start);
+}
+
+export function concurrentSpans(spans: readonly ActorSpan[], minConcurrent = 2, minDuration = 0): (Span & { peak: number })[] {
+	const events: { at: number; delta: number; speaker: string }[] = [];
+	for (const span of spans) {
+		if (span.end <= span.start) continue;
+		events.push({ at: span.start, delta: 1, speaker: span.speaker });
+		events.push({ at: span.end, delta: -1, speaker: span.speaker });
+	}
+	events.sort((a, b) => a.at - b.at || a.delta - b.delta);
+
+	const active = new Map<string, number>();
+	const out: (Span & { peak: number })[] = [];
+	let open: (Span & { peak: number }) | null = null;
+
+	for (const event of events) {
+		const count = (active.get(event.speaker) ?? 0) + event.delta;
+		if (count <= 0) active.delete(event.speaker);
+		else active.set(event.speaker, count);
+
+		const distinct = active.size;
+		if (distinct >= minConcurrent) {
+			if (!open) open = { start: event.at, end: event.at, peak: distinct };
+			else open.peak = Math.max(open.peak, distinct);
+		} else if (open) {
+			open.end = event.at;
+			out.push(open);
+			open = null;
+		}
+	}
+	if (open && events.length > 0) {
+		open.end = events[events.length - 1].at;
+		out.push(open);
+	}
+
+	return out.filter((s) => s.end - s.start > minDuration && s.end > s.start);
+}

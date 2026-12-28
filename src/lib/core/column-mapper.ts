@@ -100,8 +100,12 @@ export function buildFinalMapping(matches: ColumnMatch[], overrides: Record<stri
 }
 
 export function remapData(data: Record<string, unknown>[], mapping: Record<string, string>): Record<string, unknown>[] {
+	const claimed = new Set(Object.values(mapping));
 	return data.map((row) => {
 		const newRow: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(row)) {
+			if (!claimed.has(key)) newRow[key] = value;
+		}
 		for (const [expected, original] of Object.entries(mapping)) {
 			newRow[expected] = row[original];
 		}

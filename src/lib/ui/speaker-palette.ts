@@ -48,7 +48,7 @@ export function activePaletteColors(): readonly string[] {
 export function applySpeakerPalette(choice: SpeakerPaletteChoice): void {
 	const colors = SPEAKER_PALETTES[choice].colors;
 
-	UserStore.update((users) => users.map((u, index) => ({ ...u, color: colors[index % colors.length] })));
+	UserStore.update((users) => (users.some((u) => u.role) ? users : users.map((u, index) => ({ ...u, color: colors[index % colors.length] }))));
 	CodeStore.update((codes) => codes.map((c, index) => ({ ...c, color: colors[index % colors.length] })));
 
 	get(P5Store)?.fillAllData?.();

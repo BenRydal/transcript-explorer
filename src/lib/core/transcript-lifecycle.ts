@@ -1,4 +1,5 @@
 import { get } from 'svelte/store';
+import { nextTimelineView } from '../timeline/timeline-view';
 import UserStore from '../../stores/userStore';
 import TranscriptStore from '../../stores/transcriptStore';
 import TimelineStore from '../../stores/timelineStore';
@@ -7,6 +8,9 @@ import P5Store from '../../stores/p5Store';
 import { clearState } from './persistence';
 import { getMaxTime, applyTimingModeToWordArray } from './timing-utils';
 import { resetVizCaches } from '../draw/viz-cache-registry';
+import ScaleLockStore from '../../stores/scaleLockStore';
+import { toast } from '../../stores/toastStore';
+import { lockFitWarning } from './scale-lock';
 import type { TranscriptCreationResult } from './transcript-factory';
 
 /**
@@ -25,12 +29,7 @@ export function triggerCanvasResize() {
 	}
 }
 
-/**
- * Apply a newly created transcript to all stores.
- * Handles timing mode application, timeline reset, and canvas refresh.
- * @param timelineEndOverride - Use when timeline should extend beyond transcript data (e.g., video duration)
- */
-export function applyTranscriptResult({ transcript, users }: TranscriptCreationResult, timelineEndOverride?: number) {
+export function applyTranscriptResult({ transcript, users }: TranscriptCreationResult, timelineEndOverride?: number, keepView = false) {
 	transcript.wordArray = applyTimingModeToWordArray(transcript.wordArray, transcript.timingMode);
 	const maxTime = getMaxTime(transcript.wordArray);
 	transcript.totalTimeInSeconds = maxTime;
@@ -42,15 +41,17 @@ export function applyTranscriptResult({ transcript, users }: TranscriptCreationR
 	UserStore.set(users);
 	TranscriptStore.set(transcript);
 
-	const timelineEnd = timelineEndOverride ?? maxTime;
+	// Locked scales keep the locked time axis, whatever this transcript's length.
+	const lock = get(ScaleLockStore);
+	const timelineEnd = lock?.timelineEnd ?? timelineEndOverride ?? maxTime;
+	const warning = lock && !keepView ? lockFitWarning(lock, transcript, maxTime) : null;
+	if (warning) toast.warning(warning);
 	TimelineStore.update((timeline) => ({
 		...timeline,
-		currTime: 0,
 		startTime: 0,
 		endTime: timelineEnd,
-		leftMarker: 0,
-		rightMarker: timelineEnd,
-		isAnimating: false
+		isAnimating: false,
+		...nextTimelineView(timeline, timelineEnd, keepView)
 	}));
 
 	requestAnimationFrame(() => {

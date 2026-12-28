@@ -11,6 +11,7 @@ import type { ParseResult } from './text-parser';
 import { getUserColors } from '../constants/ui';
 import { calculateTranscriptStats } from './transcript-stats';
 import { splitIntoWordTokens } from './string-utils';
+import { assignActorColors } from '../ui/actor-colors';
 
 export type { User };
 
@@ -125,7 +126,7 @@ export function createTranscriptFromParsedText(parseResult: ParseResult, timingM
 			const startTime = useTurnTime ? turn.startTime! : wordPosition;
 			// Use turn's endTime if available (CSV with end times), otherwise use startTime as placeholder
 			const endTime = useTurnTime ? (turn.endTime ?? turn.startTime!) : wordPosition + 1;
-			wordArray.push(new DataPoint(turn.speaker, actualTurnIndex, token, startTime, endTime));
+			wordArray.push(new DataPoint(turn.speaker, actualTurnIndex, token, startTime, endTime, turn.provenance));
 			wordPosition++;
 		});
 		actualTurnIndex++;
@@ -150,12 +151,16 @@ export function createTranscriptFromParsedText(parseResult: ParseResult, timingM
 	transcript.totalNumOfWords = wordArray.length;
 	transcript.totalConversationTurns = actualTurnIndex;
 	transcript.totalTimeInSeconds = maxTime;
+	transcript.sourceKind = parseResult.sourceKind ?? 'human';
 	Object.assign(transcript, stats);
 
 	const userColors = getUserColors();
+	const actorColors =
+		transcript.sourceKind === 'ai' && parseResult.speakerRoles ? assignActorColors(parseResult.speakers, parseResult.speakerRoles) : null;
 	const users: User[] = parseResult.speakers.map((speaker, index) => ({
 		name: speaker,
-		color: userColors[index % userColors.length],
+		color: actorColors?.get(speaker) ?? userColors[index % userColors.length],
+		role: parseResult.speakerRoles?.get(speaker),
 		enabled: true
 	}));
 

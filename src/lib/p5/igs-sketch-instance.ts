@@ -7,7 +7,6 @@ import type { ContextMenuPayload } from '../../stores/uiStateStore';
 export interface IgsSketch extends p5 {
 	dynamicData: DynamicData;
 	renderer: Draw;
-	font: p5.Font;
 	toolTipTextSize: number;
 	animationCounter: number;
 	__cleanupInstalled?: boolean;

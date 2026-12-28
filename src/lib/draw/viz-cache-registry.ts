@@ -38,3 +38,15 @@ export function resetVizCaches(): void {
 		}
 	}
 }
+
+const memos = new Map<string, { inputs: unknown[]; value: unknown }>();
+
+export function memo<T>(slot: string, inputs: unknown[], compute: () => T): T {
+	const saved = memos.get(slot);
+	if (saved && saved.inputs.length === inputs.length && saved.inputs.every((input, i) => input === inputs[i])) return saved.value as T;
+	const value = compute();
+	memos.set(slot, { inputs, value });
+	return value;
+}
+
+registerVizCacheReset(() => memos.clear());

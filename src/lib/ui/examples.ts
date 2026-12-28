@@ -1,4 +1,4 @@
-import { GraduationCap, Landmark, Mic } from '@lucide/svelte';
+import { GraduationCap, Landmark, Mic, MessageSquare, Wrench, Network } from '@lucide/svelte';
 import type { Component } from 'svelte';
 
 /**
@@ -16,14 +16,20 @@ export interface ExampleOption {
 	value: string;
 	label: string;
 	icon: Component;
+	kind: 'talk' | 'ai';
 }
 
 export const EXAMPLES: readonly ExampleOption[] = [
-	{ value: 'example-1', label: 'Kindergarten Activity', icon: GraduationCap },
-	{ value: 'example-3', label: '3rd Grade Discussion Odd/Even Numbers', icon: GraduationCap },
-	{ value: 'example-4', label: '8th Grade Science Lesson', icon: GraduationCap },
-	{ value: 'example-2', label: 'Family Gallery Visit', icon: Landmark },
-	{ value: 'example-5', label: 'Biden-Trump 2020 Debate', icon: Mic }
+	{ value: 'example-1', label: 'Kindergarten Activity', icon: GraduationCap, kind: 'talk' },
+	{ value: 'example-3', label: '3rd Grade Classroom Discussion', icon: GraduationCap, kind: 'talk' },
+	{ value: 'example-4', label: '8th Grade Science Lesson', icon: GraduationCap, kind: 'talk' },
+	{ value: 'example-2', label: 'Museum Gallery Visit', icon: Landmark, kind: 'talk' },
+	{ value: 'example-5', label: '2020 Presidential Debate', icon: Mic, kind: 'talk' },
+	{ value: 'example-6', label: 'LaMDA Interview', icon: MessageSquare, kind: 'ai' },
+	{ value: 'example-7', label: 'Bing Chat Conversation', icon: MessageSquare, kind: 'ai' },
+	{ value: 'web-design-chat', label: 'Website Design: Chat Only', icon: MessageSquare, kind: 'ai' },
+	{ value: 'web-design-tools', label: 'Website Design: With Tools', icon: Wrench, kind: 'ai' },
+	{ value: 'web-design-multi-agent', label: 'Website Design: Multiple Agents', icon: Network, kind: 'ai' }
 ] as const;
 
 /**

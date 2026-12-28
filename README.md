@@ -86,6 +86,28 @@ SPEAKER 1,Hello everyone,0:00:05,0:00:07
 SPEAKER 2,Hi there!,0:00:08,0:00:09
 ```
 
+### AI conversations
+
+The in-app guide at [`/guide`](https://www.transcriptexplorer.org/guide) has steps for each chat app and coding agent.
+
+**Any provider (ChatGPT, Claude, Gemini and others).** Open **Data → An AI conversation → Copy prompt**, and paste the prompt at the end of your conversation. A chat app replies with text: copy the whole reply with the copy button under it and use **Paste reply**. A coding agent saves `transcript.csv` in its folder: upload that file. The AI is copying its own conversation, so check the result against the original before relying on it.
+
+**Claude Code.** Drop a session's `.jsonl` file onto the upload window. Logs are in `~/.claude/projects`. If the session used sub-agents, drop the folder with the same name along with it. The log is converted in your browser and is not uploaded.
+
+Both produce the CSV columns above plus these, which you can also write yourself:
+
+| Column           | Description                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `te_source_kind` | `ai` turns on the AI views and controls                                                     |
+| `role`           | `user`, `assistant`, `tool`, `agent` or `system`                                            |
+| `event_type`     | `message`, `tool_call`, `tool_result`, `agent_spawn`, `agent_result`                        |
+| `tool_name`      | Tool used on a tool row                                                                     |
+| `tool_use_id`    | Pairs a tool call with its result                                                           |
+| `start_record`   | Start time for the **Record** timing view; `start_work` and `start_floor` set the other two |
+| `provenance`     | How the timing was obtained: `measured`, `estimated` or `marker`                            |
+
+Name tools `Tool:<name>` and sub-agents `Agent:<name>` in the `speaker` column so they are colored and grouped by kind.
+
 You can also load:
 
 - **Video** (MP4, YouTube URL) synced to timeline
@@ -150,6 +172,7 @@ expected (a `workspace:` protocol artifact in the preview tarballs) and is harml
 | `yarn preview` | Preview production build     |
 | `yarn check`   | Type-check with svelte-check |
 | `yarn lint`    | Run Prettier and ESLint      |
+| `yarn test`    | Run the tests                |
 | `yarn format`  | Auto-format with Prettier    |
 
 ---

@@ -3,25 +3,27 @@ import { formatTimeCompact } from '../core/time-utils';
 import type { DataPoint } from '../../models/dataPoint';
 import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
+import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
+import { fitLabel } from './lane-layout';
+import { memo } from './viz-cache-registry';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { registerVizCacheReset } from './viz-cache-registry';
+import { cellOpacity, EMPTY_CELL_OPACITY, isAutoBinCount } from './heatmap-scaling';
 
 const LEFT_MARGIN = 100;
 const BOTTOM_MARGIN = 30;
 const MAX_MARGIN_RATIO = 0.3;
 const CELL_PADDING = 1;
-const MIN_OPACITY = 10;
-const MAX_OPACITY = 230;
 const HOVER_OUTLINE_WEIGHT = 2;
 const TIME_LABEL_COUNT = 6;
 const TARGET_CELL_WIDTH = 15;
 
 // Module-level memo (a fresh SpeakerHeatmap is built every frame, so a class
-// field can't cache). Keyed on (wordArray ref, binCount, speakerSet); reset on
+// field can't cache). Keyed on (wordArray ref, binCount, range); reset on
 // transcript change.
-let fullTranscriptCellCountCache: { wordArray: unknown; binCount: number; speakerKey: string; result: number } | null = null;
+let fullTranscriptCellCountCache: { wordArray: unknown; binCount: number; range: number; result: number } | null = null;
 registerVizCacheReset(() => {
 	fullTranscriptCellCountCache = null;
 });
@@ -47,26 +49,33 @@ interface HoveredCell {
 export class SpeakerHeatmap {
 	private ctx: DrawContext;
 	private bounds: Bounds;
+	private useLogScaling: boolean;
 
 	constructor(ctx: DrawContext, bounds: Bounds) {
 		this.ctx = ctx;
 		this.bounds = bounds;
+		this.useLogScaling = this.ctx.transcript.sourceKind === 'ai';
 	}
 
 	draw(words: DataPoint[]): { hoveredCell: DataPoint | null; hoveredSpeaker: string | null } {
 		const speakers = this.ctx.users.filter((u) => u.enabled).map((u) => u.name);
 		const grid = this.getGridBounds();
-		const numBins = this.ctx.config.heatmapBinCount > 0 ? this.ctx.config.heatmapBinCount : Math.max(1, Math.floor(grid.width / TARGET_CELL_WIDTH));
+		const numBins = isAutoBinCount(this.ctx.config.heatmapBinCount)
+			? Math.max(1, Math.floor(grid.width / TARGET_CELL_WIDTH))
+			: Math.max(1, this.ctx.config.heatmapBinCount);
 
 		if (speakers.length === 0) return { hoveredCell: null, hoveredSpeaker: null };
 
 		const searchTerm = this.ctx.config.wordToSearch ? normalizeWord(this.ctx.config.wordToSearch) : '';
-		const binnedData = this.binWords(words, numBins, speakers);
+		const { leftMarker, rightMarker } = this.ctx.timeline;
+		const binned = memo('heatmap', [words, numBins, speakers.join('\0'), leftMarker, rightMarker], () => this.binWords(words, numBins, speakers));
+		const binnedData = { ...binned };
 
-		// scaling to full transcript uses the module-memoized global max
+		// scaling to full transcript uses the module-memoized global max;
+		// locked scales use the locked dataset's max as is
 		if (!this.ctx.config.scaleToVisibleData) {
-			const globalMax = this.getFullTranscriptMaxCellCount(numBins, speakers);
-			binnedData.maxCellCount = Math.max(binnedData.maxCellCount, globalMax);
+			const globalMax = this.getFullTranscriptMaxCellCount(numBins);
+			binnedData.maxCellCount = this.ctx.scaleLock ? globalMax : Math.max(binnedData.maxCellCount, globalMax);
 		}
 		const cellWidth = grid.width / numBins;
 		const cellHeight = grid.height / speakers.length;
@@ -106,13 +115,16 @@ export class SpeakerHeatmap {
 		// carry the speaker-identity channel.
 		this.ctx.sk.fill(this.ctx.theme.fg);
 		for (let row = 0; row < speakers.length; row++) {
-			const label = this.truncateLabel(speakers[row], labelWidth);
+			const label = fitLabel(this.ctx.sk, speakerLabel(this.ctx.users, speakers[row]).text, labelWidth);
 			this.ctx.sk.text(label, grid.x - 8, grid.y + row * cellHeight + cellHeight / 2);
 		}
 	}
 
 	private drawCells(binnedData: BinnedData, speakers: string[], grid: Bounds, cellWidth: number, cellHeight: number, searchTerm: string): void {
 		const crossHighlight = getCrossHighlight(this.ctx.sk, this.bounds, this.ctx.config.dashboardToggle, this.ctx.hover);
+
+		const emptyCellColor = this.ctx.sk.color(this.ctx.theme.borderMuted);
+		emptyCellColor.setAlpha(EMPTY_CELL_OPACITY);
 
 		this.ctx.sk.noStroke();
 		for (let col = 0; col < binnedData.bins.length; col++) {
@@ -138,7 +150,7 @@ export class SpeakerHeatmap {
 							this.ctx.codeColorMap,
 							this.ctx.config.codeColorMode
 						);
-						let alpha = this.ctx.sk.map(cellWords.length, 0, binnedData.maxCellCount, MIN_OPACITY, MAX_OPACITY);
+						let alpha = cellOpacity(cellWords.length, binnedData.maxCellCount, this.useLogScaling);
 						if (searchTerm && !this.cellMatchesSearch(cellWords, searchTerm)) {
 							alpha *= 0.2;
 						}
@@ -146,9 +158,7 @@ export class SpeakerHeatmap {
 						c.setAlpha(alpha);
 						this.ctx.sk.fill(c);
 					} else {
-						// Empty-cell "no data" tile  -  muted canvas tone, not
-						// white (white blows out on dark theme).
-						this.ctx.sk.fill(this.ctx.theme.borderMuted);
+						this.ctx.sk.fill(emptyCellColor);
 					}
 					this.ctx.sk.rect(x, y, cw, ch);
 				});
@@ -240,7 +250,7 @@ export class SpeakerHeatmap {
 		}));
 		const multiTurn = turns.length > 1;
 
-		const content = `<b>${hovered.speaker}</b> · ${turns.length} turn${multiTurn ? 's' : ''} · ${timeRange}\n${formatTurnPreviewLines(turns)}`;
+		const content = `${speakerHeading(this.ctx.users, hovered.speaker)} · ${turns.length} turn${multiTurn ? 's' : ''} · ${timeRange}\n${formatTurnPreviewLines(turns)}`;
 		const tooltipColor = getDominantCodeColor(
 			hovered.words,
 			user?.color || DEFAULT_SPEAKER_COLOR,
@@ -252,15 +262,6 @@ export class SpeakerHeatmap {
 
 	private cellMatchesSearch(words: DataPoint[], searchTerm: string): boolean {
 		return words.some((dp) => normalizeWord(dp.word).includes(searchTerm));
-	}
-
-	private truncateLabel(text: string, maxWidth: number): string {
-		if (this.ctx.sk.textWidth(text) <= maxWidth) return text;
-		let truncated = text;
-		while (truncated.length > 0 && this.ctx.sk.textWidth(truncated + '...') > maxWidth) {
-			truncated = truncated.slice(0, -1);
-		}
-		return truncated + '...';
 	}
 
 	private binWords(words: DataPoint[], numBins: number, speakers: string[]): BinnedData {
@@ -301,31 +302,30 @@ export class SpeakerHeatmap {
 	}
 
 	/**
-	 * Returns the global max cell count across the full transcript wordArray.
-	 * Memoized module-side on (wordArray ref, numBins, speaker set) because
+	 * Returns the global max cell count across the full transcript wordArray
+	 * (the locked one, over the locked time axis, when scales are locked).
+	 * Every speaker counts, so toggling speakers doesn't move the scale.
+	 * Memoized module-side on (wordArray ref, numBins, range) because
 	 * the class is recreated per-frame; an instance cache wouldn't survive
 	 * between draws. Cache is cleared on transcript load via the viz cache
 	 * registry.
 	 */
-	private getFullTranscriptMaxCellCount(numBins: number, speakers: string[]): number {
-		const wordArray = this.ctx.transcript.wordArray;
-		// Stable key for the speaker set  -  order doesn't matter for which
-		// cells exist, only which speakers participate. Sort once so toggle
-		// order doesn't defeat the cache.
-		const speakerKey = [...speakers].sort().join('\0');
+	private getFullTranscriptMaxCellCount(numBins: number): number {
+		const source = scaleSource(this.ctx);
+		const wordArray = source.wordArray;
+		const fullRange = this.ctx.scaleLock?.timelineEnd || source.totalTimeInSeconds || this.ctx.timeline.endTime;
 
 		if (
 			fullTranscriptCellCountCache &&
 			fullTranscriptCellCountCache.wordArray === wordArray &&
 			fullTranscriptCellCountCache.binCount === numBins &&
-			fullTranscriptCellCountCache.speakerKey === speakerKey
+			fullTranscriptCellCountCache.range === fullRange
 		) {
 			return fullTranscriptCellCountCache.result;
 		}
 
-		const fullRange = this.ctx.transcript.totalTimeInSeconds || this.ctx.timeline.endTime;
 		if (fullRange <= 0) {
-			fullTranscriptCellCountCache = { wordArray, binCount: numBins, speakerKey, result: 0 };
+			fullTranscriptCellCountCache = { wordArray, binCount: numBins, range: fullRange, result: 0 };
 			return 0;
 		}
 
@@ -343,7 +343,7 @@ export class SpeakerHeatmap {
 			if (count > maxCellCount) maxCellCount = count;
 		}
 
-		fullTranscriptCellCountCache = { wordArray, binCount: numBins, speakerKey, result: maxCellCount };
+		fullTranscriptCellCountCache = { wordArray, binCount: numBins, range: fullRange, result: maxCellCount };
 		return maxCellCount;
 	}
 }

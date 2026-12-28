@@ -136,6 +136,8 @@
 				return 'Saved';
 			case 'error':
 				return 'Autosave failed';
+			case 'tooLarge':
+				return 'Too large to autosave';
 			default:
 				return '';
 		}
