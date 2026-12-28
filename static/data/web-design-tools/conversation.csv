@@ -15,9 +15,9 @@ ai,Claude,"This is a great project. Before I design it, let me lock down a coupl
 ai,Tool:AskUserQuestion,"[AskUserQuestion] {""questions"": [{""question"": ""What visual style should the course website have?"", ""header"": ""Aesthetic"", ""multiSelect"": false, ""options"": [{""label"": ""Modern academic"", ""description"": ""Clean, trustworthy, university feel. Serif headings, generous whitespace, a calm accent color. Reads as credible and professional."", ""preview"": ""\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25",64.033,64.533,tool_call,tool,AskUserQuestion,,,claude-opus-4-8,,a17f230b-b448-4e17-91d7-4d367a4366b6,toolu_01Q1BYvS2JxhjbQjkv4ydNFw,cf1adf96-3361-44e8-aa32-5c139d29ae9c,text,64.433,64.033,53.653,marker,
 ai,Tool:AskUserQuestion,"Your questions have been answered: ""What visual style should the course website have?""=""Modern academic"" selected preview:
 ┌──────────────────────────────┐
-│ LT 2010                      │
-│ Computer Skills for the      │
-│ Information Age              │
+│ AA 0000                      │
+│ Computing AI and             │
+│ Society                      │
 │ ──────────────              │
 │ [Overview] [Schedule] [Work] │
 │                              │
@@ -29,7 +29,7 @@ ai,Tool:Skill,"[Skill] {""skill"": ""artifact-design""}",104.569,105.069,tool_ca
 ai,Tool:Skill,Launching skill: artifact-design,107.028,107.528,tool_result,tool,Skill,,,,,72acbe43-c5c7-455b-bc9c-675b6383c78d,toolu_01KNtwP6umTFAz42rxcZF4nT,a689257c-062b-41bd-a22e-0ff8f66138ff,text,107.428,107.028,105.069,marker,
 ai,Claude,"Here's my design plan before I build.
 
-**Subject** — LT 2010 sits at the intersection of the humanist side of college (learning, communication, ethics, identity) and the computational side (data, AI, code). I'll encode that duality in the type system itself: a classical **serif** for headings (the liberal-arts voice) against a **monospace** for eyebrows, metadata, and week markers (the machine voice). That's the distinctive idea, kept subtle.
+**Subject** — AA 0000 sits at the intersection of the humanist side of college (learning, communication, ethics, identity) and the computational side (data, AI, code). I'll encode that duality in the type system itself: a classical **serif** for headings (the liberal-arts voice) against a **monospace** for eyebrows, metadata, and week markers (the machine voice). That's the distinctive idea, kept subtle.
 
 **Color** (deep navy + warm accent, per your pick — avoiding the cream/terracotta cliché):
 - `--paper` cool near-white `#FAFBFC` / dark ink-navy ground `#0E1626`
@@ -44,7 +44,7 @@ ai,Claude,"Here's my design plan before I build.
 
 Let me build it.",128.029,191.696,message,assistant,,,,claude-opus-4-8,16119,cae7e686-bc04-4773-a179-b74f7b23cd21,,4084805d-3bb6-4f82-a77a-67d3d846b1cd,text,191.596,128.029,107.528,estimated,
 ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
-<title>LT 2010 · Computer Skills for the Information Age</title>
+<title>AA 0000 · Computing AI and Society</title>
 
 <style>
   :root {
@@ -318,8 +318,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 <header class=""nav"">
   <div class=""nav-inner"">
     <div class=""brand"">
-      <span class=""code"">LT&nbsp;2010</span>
-      <span class=""name"">Computer Skills for the Information Age</span>
+      <span class=""code"">AA&nbsp;0000</span>
+      <span class=""name"">Computing AI and Society</span>
     </div>
     <nav class=""nav-links"" aria-label=""Section navigation"">
       <a href=""#overview"">Overview</a>
@@ -335,8 +335,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
   <!-- HERO -->
   <div class=""hero"">
     <div class=""wrap"">
-      <p class=""eyebrow reveal"">LT 2010 · Spring Semester</p>
-      <h1 class=""reveal d1"">Computer Skills for the Information Age</h1>
+      <p class=""eyebrow reveal"">AA 0000 · Spring Semester</p>
+      <h1 class=""reveal d1"">Computing AI and Society</h1>
       <hr class=""accent-rule reveal d1"" />
       <p class=""lede reveal d2"">
         Computing, technology, and AI now shape how we learn, work, communicate, and decide.
@@ -542,7 +542,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
         <article class=""acard"">
           <span class=""n"">Assignment 2</span>
           <h3>Your professional presence</h3>
-          <p>Build and present a professional digital identity — the version of you the information age meets first.</p>
+          <p>Build and present a professional digital identity — the version of you AI and society meet first.</p>
           <div class=""foot""><span class=""lbl"">Due</span><span class=""val"">Mar 7</span></div>
         </article>
         <article class=""acard"">
@@ -580,7 +580,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
         <div class=""card"">
           <h3>Course details</h3>
           <dl class=""dl"">
-            <dt>Course</dt><dd>LT 2010 · Computer Skills for the Information Age</dd>
+            <dt>Course</dt><dd>AA 0000 · Computing AI and Society</dd>
             <dt>Term</dt><dd class=""ph"">Spring — add year</dd>
             <dt>Meets</dt><dd class=""ph"">Day &amp; time</dd>
             <dt>Location</dt><dd class=""ph"">Room or online</dd>
@@ -594,15 +594,15 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 
 <footer class=""site"">
   <div class=""wrap fi"">
-    <span class=""code"">LT 2010 — Computer Skills for the Information Age</span>
+    <span class=""code"">AA 0000 — Computing AI and Society</span>
     <span>Thoughtful · Capable · Ethical — in a digital &amp; AI age</span>
   </div>
 </footer>",293.342,293.842,tool_call,tool,Write,,,claude-opus-4-8,,09d955ce-369b-46ce-8e53-1f2551d907b0,toolu_01Uv4eUZUJYGTXSYQGHSVAzc,cae7e686-bc04-4773-a179-b74f7b23cd21,code,293.742,293.342,191.696,marker,
 ai,Tool:Write,File created successfully at: /Users/user/Desktop/site-tools/index.html (file state is current in your context — no need to Read it back),294.997,295.497,tool_result,tool,Write,,,,,9ea5fc25-6cc8-473c-b3ca-6657147bebc5,toolu_01Uv4eUZUJYGTXSYQGHSVAzc,09d955ce-369b-46ce-8e53-1f2551d907b0,text,295.397,294.997,293.842,marker,
 ai,Claude,Now let me publish it as a live artifact you can view.,295.497,297.853,message,assistant,,,,claude-opus-4-8,198,a7dbba3e-721a-4818-85ca-c67c0cedf69e,,9ea5fc25-6cc8-473c-b3ca-6657147bebc5,text,297.753,295.497,295.497,estimated,
-ai,Tool:Artifact,"[Artifact] {""file_path"": ""/Users/user/Desktop/site-tools/index.html"", ""favicon"": ""\ud83d\udcda"", ""description"": ""Course website for LT 2010, Computer Skills for the Information Age \u2014 overview, learning goals, weekly schedule, and assignments."", ""label"": ""initial-design""}",298.228,298.728,tool_call,tool,Artifact,,,claude-opus-4-8,,94d667c8-2bd3-4999-8e48-61e222422f6b,toolu_01MUwS14Gu4a6uWD6jtQC36t,a7dbba3e-721a-4818-85ca-c67c0cedf69e,text,298.628,298.228,297.853,marker,
-ai,Tool:Artifact,Published /Users/user/Desktop/site-tools/index.html at https://claude.ai/code/artifact/265992ca-5681-4a1d-a198-d039dd9849c3,301.06,301.56,tool_result,tool,Artifact,,,,,81feeb27-c27d-4526-94ec-c439b3096f39,toolu_01MUwS14Gu4a6uWD6jtQC36t,94d667c8-2bd3-4999-8e48-61e222422f6b,text,301.46,301.06,298.728,marker,
-ai,Claude,"Done — here's the live course website: **https://claude.ai/code/artifact/265992ca-5681-4a1d-a198-d039dd9849c3**
+ai,Tool:Artifact,"[Artifact] {""file_path"": ""/Users/user/Desktop/site-tools/index.html"", ""favicon"": ""\ud83d\udcda"", ""description"": ""Course website for AA 0000, Computing AI and Society \u2014 overview, learning goals, weekly schedule, and assignments."", ""label"": ""initial-design""}",298.228,298.728,tool_call,tool,Artifact,,,claude-opus-4-8,,94d667c8-2bd3-4999-8e48-61e222422f6b,toolu_01MUwS14Gu4a6uWD6jtQC36t,a7dbba3e-721a-4818-85ca-c67c0cedf69e,text,298.628,298.228,297.853,marker,
+ai,Tool:Artifact,Published /Users/user/Desktop/site-tools/index.html at https://claude.ai/code/artifact/00000000-0000-4000-8000-000000000002,301.06,301.56,tool_result,tool,Artifact,,,,,81feeb27-c27d-4526-94ec-c439b3096f39,toolu_01MUwS14Gu4a6uWD6jtQC36t,94d667c8-2bd3-4999-8e48-61e222422f6b,text,301.46,301.06,298.728,marker,
+ai,Claude,"Done — here's the live course website: **https://claude.ai/code/artifact/00000000-0000-4000-8000-000000000002**
 
 The file is also saved at `/Users/user/Desktop/site-tools/index.html`.
 
@@ -642,7 +642,7 @@ ai,Tool:AskUserQuestion,"[AskUserQuestion] {""questions"": [{""question"": ""Whi
 ai,Tool:AskUserQuestion,"Your questions have been answered: ""Which of these should I add? (Pick any — I recommend all four for the fullest student experience.)""=""Topic glyphs, Generative hero backdrop, Course-arc timeline, Student-voice content"", ""How present should the animated hero backdrop be?""=""Subtle & ambient"". You can now continue with these answers in mind.",417.919,418.419,tool_result,tool,AskUserQuestion,,,,,5e8c91ef-10fc-4fdb-a2e5-580148cea556,toolu_011YKaiaM4vnPk22AEEu2yux,3523ea27-9daa-4e81-bda6-54cce0c603ba,text,418.319,417.919,403.74,marker,
 ai,Claude,"Excellent — all four, with a subtle ambient backdrop. Since artifacts can't fetch external images, I'll generate everything in code: an inline SVG icon sprite, a Canvas node-network, and an SVG course arc. Let me rebuild the page.",617.061,629.728,message,assistant,,,,claude-opus-4-8,33583,0a313259-8cf7-4e6c-982f-38ad4a0da549,,23f5287f-0409-497a-ad29-39aaf12c6409,text,629.628,617.061,418.419,estimated,
 ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
-<title>LT 2010 · Computer Skills for the Information Age</title>
+<title>AA 0000 · Computing AI and Society</title>
 
 <style>
   :root {
@@ -928,8 +928,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 <header class=""nav"">
   <div class=""nav-inner"">
     <div class=""brand"">
-      <span class=""code"">LT&nbsp;2010</span>
-      <span class=""name"">Computer Skills for the Information Age</span>
+      <span class=""code"">AA&nbsp;0000</span>
+      <span class=""name"">Computing AI and Society</span>
     </div>
     <nav class=""nav-links"" aria-label=""Section navigation"">
       <a href=""#overview"">Overview</a>
@@ -946,8 +946,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
   <div class=""hero"">
     <canvas id=""net"" aria-hidden=""true""></canvas>
     <div class=""wrap"">
-      <p class=""eyebrow reveal"">LT 2010 · Spring Semester</p>
-      <h1 class=""reveal d1"">Computer Skills for the Information Age</h1>
+      <p class=""eyebrow reveal"">AA 0000 · Spring Semester</p>
+      <h1 class=""reveal d1"">Computing AI and Society</h1>
       <hr class=""accent-rule reveal d1"" />
       <p class=""lede reveal d2"">
         Computing, technology, and AI now shape how we learn, work, communicate, and decide.
@@ -1244,7 +1244,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
         <article class=""acard"">
           <span class=""n"">Assignment 2</span>
           <h3>Your professional presence</h3>
-          <p>Build and present a professional digital identity — the version of you the information age meets first.</p>
+          <p>Build and present a professional digital identity — the version of you AI and society meet first.</p>
           <div class=""foot""><span class=""lbl"">Due</span><span class=""val"">Mar 7</span></div>
         </article>
         <article class=""acard"">
@@ -1282,7 +1282,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
         <div class=""card"">
           <h3>Course details</h3>
           <dl class=""dl"">
-            <dt>Course</dt><dd>LT 2010 · Computer Skills for the Information Age</dd>
+            <dt>Course</dt><dd>AA 0000 · Computing AI and Society</dd>
             <dt>Term</dt><dd class=""ph"">Spring — add year</dd>
             <dt>Meets</dt><dd class=""ph"">Day &amp; time</dd>
             <dt>Location</dt><dd class=""ph"">Room or online</dd>
@@ -1296,7 +1296,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 
 <footer class=""site"">
   <div class=""wrap fi"">
-    <span class=""code"">LT 2010 — Computer Skills for the Information Age</span>
+    <span class=""code"">AA 0000 — Computing AI and Society</span>
     <span>Thoughtful · Capable · Ethical — in a digital &amp; AI age</span>
   </div>
 </footer>
@@ -1392,9 +1392,9 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 </script>",796.653,797.153,tool_call,tool,Write,,,claude-opus-4-8,,96764f64-ddd9-4671-8d60-e0cce0995b15,toolu_013RW4KzsHZXtetzJoj9peUi,0a313259-8cf7-4e6c-982f-38ad4a0da549,code,797.053,796.653,629.728,marker,
 ai,Tool:Write,The file /Users/user/Desktop/site-tools/index.html has been updated successfully. (file state is current in your context — no need to Read it back),796.695,797.195,tool_result,tool,Write,,,,,61577ba6-6dcd-49c6-9242-532cf905348a,toolu_013RW4KzsHZXtetzJoj9peUi,96764f64-ddd9-4671-8d60-e0cce0995b15,text,797.095,796.695,796.695,marker,
 ai,Claude,"Let me publish the updated version, then research approaches for you.",799.456,803.123,message,assistant,,,,claude-opus-4-8,474,6ae168d6-bb4f-4c42-9968-c1f408b50f38,,22ef9026-4888-4e93-ab36-1a932be25347,text,803.023,799.456,797.195,estimated,
-ai,Tool:Artifact,"[Artifact] {""file_path"": ""/Users/user/Desktop/site-tools/index.html"", ""favicon"": ""\ud83d\udcda"", ""description"": ""Course website for LT 2010, Computer Skills for the Information Age \u2014 now with topic icons, a generative hero backdrop, a course-arc timeline, and student-voice outcomes."", ""label"": ""imagery-added""}",805.409,805.909,tool_call,tool,Artifact,,,claude-opus-4-8,,e388888a-bb47-4f65-895f-38548d00176d,toolu_01QiR4FaM2TWf8Apz2xCZuz1,6ae168d6-bb4f-4c42-9968-c1f408b50f38,text,805.809,805.409,803.123,marker,
+ai,Tool:Artifact,"[Artifact] {""file_path"": ""/Users/user/Desktop/site-tools/index.html"", ""favicon"": ""\ud83d\udcda"", ""description"": ""Course website for AA 0000, Computing AI and Society \u2014 now with topic icons, a generative hero backdrop, a course-arc timeline, and student-voice outcomes."", ""label"": ""imagery-added""}",805.409,805.909,tool_call,tool,Artifact,,,claude-opus-4-8,,e388888a-bb47-4f65-895f-38548d00176d,toolu_01QiR4FaM2TWf8Apz2xCZuz1,6ae168d6-bb4f-4c42-9968-c1f408b50f38,text,805.809,805.409,803.123,marker,
 ai,Tool:ToolSearch,"[ToolSearch] {""query"": ""select:WebSearch,WebFetch"", ""max_results"": 5}",805.63,806.13,tool_call,tool,ToolSearch,,,claude-opus-4-8,,c1af7bb1-2fd0-4624-b30f-6914991c9a6a,toolu_013HCKa1VUj2cN4uA718SsYR,e388888a-bb47-4f65-895f-38548d00176d,text,806.03,805.63,805.63,marker,
-ai,Tool:Artifact,Published /Users/user/Desktop/site-tools/index.html at https://claude.ai/code/artifact/265992ca-5681-4a1d-a198-d039dd9849c3,806.651,807.151,tool_result,tool,Artifact,,,,,07bfa462-c621-43b7-a38e-a65fac512555,toolu_01QiR4FaM2TWf8Apz2xCZuz1,e388888a-bb47-4f65-895f-38548d00176d,text,807.051,806.651,806.13,marker,
+ai,Tool:Artifact,Published /Users/user/Desktop/site-tools/index.html at https://claude.ai/code/artifact/00000000-0000-4000-8000-000000000002,806.651,807.151,tool_result,tool,Artifact,,,,,07bfa462-c621-43b7-a38e-a65fac512555,toolu_01QiR4FaM2TWf8Apz2xCZuz1,e388888a-bb47-4f65-895f-38548d00176d,text,807.051,806.651,806.13,marker,
 ai,Claude,The updated version (with imagery) is live at the same URL. Now let me research approaches.,807.151,809.16,message,assistant,,,,claude-opus-4-8,153,e7350f97-7919-414d-94cc-7cdb08a54704,,4dc81128-4820-4efa-9657-968e33b39c94,text,809.06,807.151,807.151,estimated,
 ai,Tool:WebSearch,"[WebSearch] {""query"": ""best practices course website design 2025 higher education student engagement""}",809.991,810.491,tool_call,tool,WebSearch,,,claude-opus-4-8,,29db7ee6-3767-499d-b911-7c253279e821,toolu_01JSMtk9xd6EcjaQ78Rf6Nys,e7350f97-7919-414d-94cc-7cdb08a54704,text,810.391,809.991,809.16,marker,
 ai,Tool:WebSearch,"[WebSearch] {""query"": ""online course landing page vs learning management system design what students want""}",810.094,810.594,tool_call,tool,WebSearch,,,claude-opus-4-8,,0745bf5d-dcd0-4a39-8908-27e99e9643b4,toolu_01KVN1ddpew2v2y911RqDPry,29db7ee6-3767-499d-b911-7c253279e821,text,810.494,810.094,810.094,marker,
@@ -1519,7 +1519,7 @@ When students are asked what they want, the answer is boringly consistent: **sim
 ### 3. The Recruitment Landing Page — *attract and convert enrollments* ← *what we have now*
 A marketing page optimized to get students to **sign up**: strong hero, outcomes, a clear call-to-action, and social proof (testimonials, ""what past students made""). Distinct from an LMS, which is linear and instructional; a landing page's job is conversion.
 - **Build:** add a registration CTA, testimonials/student-work gallery, an ""Is this course for you?"" section, maybe seat/deadline urgency.
-- **Best when:** LT 2010 is an elective competing for enrollment and you want to sell it.
+- **Best when:** AA 0000 is an elective competing for enrollment and you want to sell it.
 
 ### 4. The Interactive Learning Journey — *show the subject by letting them do it*
 2025 higher-ed trends point to **interactive timelines, microinteractions, and scrollytelling** driving engagement. Here the page doesn't just *describe* the course — it lets you experience it: a ""spot the misinformation"" mini-quiz for the Information Literacy week, a tiny prompt sandbox for AI Literacy, an interactive data-viz for the Data unit.
@@ -1576,7 +1576,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
 <head>
 <meta charset=""utf-8"" />
 <meta name=""viewport"" content=""width=device-width, initial-scale=1"" />
-<title>LT 2010 · Computer Skills for the Information Age — Course Home</title>
+<title>AA 0000 · Computing AI and Society — Course Home</title>
 <style>
   :root {
     --paper:#FAFBFC; --surface:#FFFFFF; --surface-2:#F1F3F7;
@@ -1812,8 +1812,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
 <header class=""nav"">
   <div class=""nav-inner"">
     <div class=""brand"">
-      <span class=""code"">LT&nbsp;2010</span>
-      <span class=""name"">Computer Skills for the Information Age</span>
+      <span class=""code"">AA&nbsp;0000</span>
+      <span class=""name"">Computing AI and Society</span>
     </div>
     <nav class=""nav-links"" aria-label=""Section navigation"">
       <a href=""#start"">Start Here</a>
@@ -1834,7 +1834,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
       <p class=""hi reveal""><span class=""dot""></span>Welcome — we're glad you're here</p>
       <h1 class=""reveal d1"">This is your home base for the term.</h1>
       <p class=""lede reveal d2"">
-        Computing and AI now shape how we learn, work, and decide. In <strong>LT 2010</strong> we'll help you
+        Computing and AI now shape how we learn, work, and decide. In <strong>AA 0000</strong> we'll help you
         become a thoughtful, capable, and <strong>ethical</strong> participant in that world — starting from
         wherever you are. <strong>No prior experience is required, and everyone belongs here.</strong>
       </p>
@@ -1928,7 +1928,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
       <div class=""sec-head"">
         <p class=""eyebrow"">Transparency, not secrecy</p>
         <h2>Our AI Charter</h2>
-        <p class=""sub"">AI is part of the information age, so it's part of this course. Rather than a single yes-or-no rule, we're clear about when it helps, when to set it aside, and how we all stay honest about using it. <b style=""color:#C9D3E4"">You'll write the specifics — the panels below are scaffolding to fill in.</b></p>
+        <p class=""sub"">AI is part of society, so it's part of this course. Rather than a single yes-or-no rule, we're clear about when it helps, when to set it aside, and how we all stay honest about using it. <b style=""color:#C9D3E4"">You'll write the specifics — the panels below are scaffolding to fill in.</b></p>
       </div>
       <div class=""charter-grid"">
         <div class=""ch"">
@@ -2081,7 +2081,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
         <article class=""acard"">
           <span class=""n"">Assignment 2</span>
           <h3>Your professional presence</h3>
-          <p>Build and present a professional digital identity — the version of you the information age meets first.</p>
+          <p>Build and present a professional digital identity — the version of you AI and society meet first.</p>
           <div class=""foot""><span class=""lbl"">Due</span><span class=""val"">Mar 7</span></div>
         </article>
         <article class=""acard"">
@@ -2147,7 +2147,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
         <div class=""card"">
           <h3>Course details</h3>
           <dl class=""dl"">
-            <dt>Course</dt><dd>LT 2010 · Computer Skills for the Information Age</dd>
+            <dt>Course</dt><dd>AA 0000 · Computing AI and Society</dd>
             <dt>Term</dt><dd class=""ph"">Spring — add year</dd>
             <dt>Meets</dt><dd class=""ph"">Day &amp; time</dd>
             <dt>Location</dt><dd class=""ph"">Room or online</dd>
@@ -2161,7 +2161,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/ethics-version.html]
 
 <footer class=""site"">
   <div class=""wrap fi"">
-    <span class=""code"">LT 2010 — Computer Skills for the Information Age</span>
+    <span class=""code"">AA 0000 — Computing AI and Society</span>
     <span>Thoughtful · Capable · Ethical — in a digital &amp; AI age</span>
   </div>
 </footer>
@@ -2254,7 +2254,7 @@ ai,Tool:Bash,"FOUND: /Applications/Google Chrome.app/Contents/MacOS/Google Chrom
 done",1489.385,1489.885,tool_result,tool,Bash,,,,,ebce58c6-0a97-4236-b3f6-56c39e9f1219,toolu_01W6HvhRESgQkm62qAt6DpBJ,1cd12017-5e1b-4091-b546-1aab72a0c950,text,1489.785,1489.385,1487.453,marker,
 ai,Claude,"Chrome is available. Let me capture screenshots at desktop and mobile widths, in both light and dark themes.",1489.885,1493.027,message,assistant,,,,claude-opus-4-8,557,ffc84d88-a1e4-48d7-9b1b-a62fdaa97e2b,,ebce58c6-0a97-4236-b3f6-56c39e9f1219,text,1492.927,1489.885,1489.885,estimated,
 ai,Tool:Bash,"[Capture desktop and mobile screenshots]
-$ cd /private/tmp/claude-502/-Users-user-Desktop-site-tools/5c8fe6a5-be80-4ac8-9862-7d9296dab498/scratchpad
+$ cd /private/tmp/claude-0/-Users-user-Desktop-site-tools/00000000-0000-4000-8000-000000000004/scratchpad
 CHROME=""/Applications/Google Chrome.app/Contents/MacOS/Google Chrome""
 FILE=""file:///Users/user/Desktop/site-tools/index.html""
 # Desktop full page, light
@@ -2297,7 +2297,7 @@ It's **competent and clean, but safe**. It lands close to one of the exact defau
 
 The course's own subject is **information literacy** — finding, indexing, and judging information. So make the page's structural device a **catalog/index system** rather than generic eyebrows:
 
-- Sections carry **call-number-style indices** in mono — `LT·2010 / 01 — LEARNING GOALS`, `/ 02 — SCHEDULE` — encoding the course as a navigable index. That's structure that means something *for this subject*, not decoration.
+- Sections carry **call-number-style indices** in mono — `AA·0000 / 01 — LEARNING GOALS`, `/ 02 — SCHEDULE` — encoding the course as a navigable index. That's structure that means something *for this subject*, not decoration.
 - **Spend the amber boldly once** (the hero — e.g., a large call-number masthead or a single saturated moment) and **calm it everywhere else** to a restrained ink, so it reads as a chosen accent, not a wash.
 - **Differentiate the card families**: goals as an index list (not boxes), assignments as weightier ""filing cards,"" contact as plain definition lists. Vary radius — crisper corners on data/table elements, softer only where it earns it.
 - **Either commit the node-network or cut it.** My vote: cut it, and let the *type + call-number masthead* be the hero thesis. One memorable thing.
@@ -2317,7 +2317,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 <head>
 <meta charset=""utf-8"" />
 <meta name=""viewport"" content=""width=device-width, initial-scale=1"" />
-<title>LT 2010 · Computer Skills for the Information Age</title>
+<title>AA 0000 · Computing AI and Society</title>
 <style>
   :root {
     --paper:#FAF9F6; --surface:#FFFFFF; --surface-2:#F1F2F0;
@@ -2542,8 +2542,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 <header class=""nav"">
   <div class=""nav-inner"">
     <div class=""brand"">
-      <span class=""code"">LT&nbsp;2010</span>
-      <span class=""name"">Computer Skills for the Information Age</span>
+      <span class=""code"">AA&nbsp;0000</span>
+      <span class=""name"">Computing AI and Society</span>
     </div>
     <nav class=""nav-links"" aria-label=""Section index"">
       <a href=""#overview""><span class=""no"">00</span> Overview</a>
@@ -2560,8 +2560,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
   <div class=""hero"">
     <div class=""wrap"">
       <p class=""topmatter reveal"">Course guide · Spring term</p>
-      <span class=""spine reveal d1"">LT · 2010</span>
-      <h1 class=""reveal d1"">Computer Skills <em>for the</em> Information Age</h1>
+      <span class=""spine reveal d1"">AA · 0000</span>
+      <h1 class=""reveal d1"">Computing <em>AI and</em> Society</h1>
       <div class=""mast-rule reveal d2""></div>
       <p class=""lede reveal d2"">
         A field guide to learning, working, and creating well in a digital &amp; AI age —
@@ -2748,7 +2748,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
           </li>
           <li>
             <span class=""fidx"">02</span>
-            <div class=""fbody""><h3>Your professional presence</h3><p>Build and present a professional digital identity — the version of you the information age meets first.</p></div>
+            <div class=""fbody""><h3>Your professional presence</h3><p>Build and present a professional digital identity — the version of you AI and society meet first.</p></div>
             <span class=""fdue"">Due Mar 7</span>
           </li>
           <li class=""final"">
@@ -2780,8 +2780,8 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
           <div class=""cblock"">
             <h3>Course record</h3>
             <dl class=""dl"">
-              <dt>Code</dt><dd>LT 2010</dd>
-              <dt>Title</dt><dd>Computer Skills for the Information Age</dd>
+              <dt>Code</dt><dd>AA 0000</dd>
+              <dt>Title</dt><dd>Computing AI and Society</dd>
               <dt>Term</dt><dd class=""ph"">Spring — add year</dd>
               <dt>Meets</dt><dd class=""ph"">Day &amp; time · location</dd>
             </dl>
@@ -2795,7 +2795,7 @@ ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/index.html]
 
 <footer class=""site"">
   <div class=""wrap"">
-    <span>LT 2010 — Computer Skills for the Information Age</span>
+    <span>AA 0000 — Computing AI and Society</span>
     <span>Thoughtful · Capable · Ethical</span>
   </div>
 </footer>
@@ -2807,7 +2807,7 @@ ai,Claude,"Done. `index.html` is rebuilt around the catalog/index signature. Her
 
 **Signature — the course as a navigable index**
 - Every section now sits in a **two-column ledger grid**: a **sticky left gutter** holds a large amber call-number (`00`–`04`) and a stacked mono label, with a hairline margin rule down the content column. Scroll and the index number stays pinned like a catalog tab. The nav is now a mono **section index** (`00 Overview · 01 Goals …`). This ties the structure directly to the course's own subject — information/indexing.
-- The cover reads like a **title page**: top-matter rule, an amber ""LT · 2010"" spine tag, a big serif masthead with an italic *""for the""* for type personality, a bold amber rule-bar, and a **library-record metadata line** (`No prerequisites / Open to all backgrounds / Spring term …`) replacing the templated 4-cell stat strip.
+- The cover reads like a **title page**: top-matter rule, an amber ""AA · 0000"" spine tag, a big serif masthead with an italic *""for the""* for type personality, a bold amber rule-bar, and a **library-record metadata line** (`No prerequisites / Open to all backgrounds / Spring term …`) replacing the templated 4-cell stat strip.
 
 **Accent discipline**
 - Amber is now **spent on the signature** (call-numbers, spine tag, masthead rule) and functional marks only (assignment chips, arc milestones, the ""Final"" card). Section eyebrows and icons are now neutral ink — the gold no longer washes over everything.
@@ -2856,8 +2856,8 @@ String:   <!-- 04 CONTACT -->
           <div class=""cblock"">
             <h3>Course record</h3>
             <dl class=""dl"">
-              <dt>Code</dt><dd>LT 2010</dd>
-              <dt>Title</dt><dd>Computer Skills for the Information Age</dd>
+              <dt>Code</dt><dd>AA 0000</dd>
+              <dt>Title</dt><dd>Computing AI and Society</dd>
               <dt>Term</dt><dd class=""ph"">Spring — add year</dd>
               <dt>Meets</dt><dd class=""ph"">Day &amp; time · location</dd>
             </dl>
@@ -2934,7 +2934,7 @@ ai,Tool:Read,"430	      <div class=""gutter""><span class=""idx"">04</span><span
 439	          </li>
 440	          <li>
 441	            <span class=""fidx"">02</span>
-442	            <div class=""fbody""><h3>Your professional presence</h3><p>Build and present a professional digital identity — the version of you the information age meets first.</p></div>
+442	            <div class=""fbody""><h3>Your professional presence</h3><p>Build and present a professional digital identity — the version of you AI and society meet first.</p></div>
 443	            <span class=""fdue"">Due Mar 7</span>
 444	          </li>
 445	          <li class=""final"">
@@ -2966,8 +2966,8 @@ ai,Tool:Read,"430	      <div class=""gutter""><span class=""idx"">04</span><span
 471	          <div class=""cblock"">
 472	            <h3>Course record</h3>
 473	            <dl class=""dl"">
-474	              <dt>Code</dt><dd>LT 2010</dd>
-475	              <dt>Title</dt><dd>Computer Skills for the Information Age</dd>
+474	              <dt>Code</dt><dd>AA 0000</dd>
+475	              <dt>Title</dt><dd>Computing AI and Society</dd>
 476	              <dt>Term</dt><dd class=""ph"">Spring — add year</dd>
 477	              <dt>Meets</dt><dd class=""ph"">Day &amp; time · location</dd>
 478	            </dl>
@@ -2981,7 +2981,7 @@ ai,Tool:Read,"430	      <div class=""gutter""><span class=""idx"">04</span><span
 486	
 487	<footer class=""site"">
 488	  <div class=""wrap"">
-489	    <span>LT 2010 — Computer Skills for the Information Age</span>
+489	    <span>AA 0000 — Computing AI and Society</span>
 490	    <span>Thoughtful · Capable · Ethical</span>
 491	  </div>
 492	</footer>
@@ -3029,7 +3029,7 @@ Now, stepping back for an honest review of where the site stands.
 
 **Aesthetics / UX**
 - Reintroduce **one deliberate contrast moment** (a tinted schedule band, a colored footer, or a navy record strip) so the long page has rhythm again.
-- Give the **sticky gutter** something on short sections (a running `LT·2010` spine mark) so it doesn't read as empty.
+- Give the **sticky gutter** something on short sections (a running `AA·0000` spine mark) so it doesn't read as empty.
 - Add a **mobile section-index** (menu or a horizontal scroll strip), a **skip-link**, and a table `<caption>`.
 - Optional: a settable **""current week""** highlight for when the term is live.
 
@@ -3044,7 +3044,7 @@ ai,Tool:Read,"1	<!doctype html>
 3	<head>
 4	<meta charset=""utf-8"" />
 5	<meta name=""viewport"" content=""width=device-width, initial-scale=1"" />
-6	<title>LT 2010 · Computer Skills for the Information Age</title>
+6	<title>AA 0000 · Computing AI and Society</title>
 7	<style>
 8	  :root {
 9	    --paper:#FAF9F6; --surface:#FFFFFF; --surface-2:#F1F2F0;
@@ -3287,7 +3287,7 @@ Just so it's captured for later, the four no-risk cleanups still on the table:
 What would you like to tackle next?",2348.746,2454.362,message,assistant,,,,claude-opus-4-8,283,00597121-fe43-44d2-8854-dc92ceb5c75e,,c4fd52d6-1332-44be-9ac1-7e050259f2fe,text,2454.262,2348.746,2448.763,measured,
 ai,User,Write these things to a todo file in the repo,2462.766,2467.766,message,user,,,,,,eb307b86-e140-4013-b67a-e10aab7a5355,,c005be5d-42de-4ba5-8638-fee074861d79,text,2467.666,2462.766,2454.362,estimated,composed
 ai,Tool:Write,"[Write file: /Users/user/Desktop/site-tools/TODO.md]
-# TODO — LT 2010 course site
+# TODO — AA 0000 course site
 
 Tracking deferred work for `index.html`. Nothing here is urgent; the site is in good, working shape.
 
@@ -3315,7 +3315,7 @@ These are pure maintainability wins: same rendered output, fewer places to edit.
 ## Aesthetics / UX
 
 - [ ] Reintroduce one deliberate contrast moment (tinted schedule band, colored footer, or navy record strip) — the page runs uniform paper top-to-bottom since the outcomes band was removed.
-- [ ] Give the sticky gutter something on short sections (e.g. a running `LT·2010` spine mark) so it doesn't read as empty.
+- [ ] Give the sticky gutter something on short sections (e.g. a running `AA·0000` spine mark) so it doesn't read as empty.
 - [ ] Add a mobile section-index (menu or horizontal scroll strip) — nav currently disappears under 820px with no replacement.
 - [ ] Add a skip-link and a `<caption>` on the schedule table.
 - [ ] Optional: a settable ""current week"" highlight for in-term use.",2491.478,2491.978,tool_call,tool,Write,,,claude-opus-4-8,,d07754df-b30c-4b95-a1be-cd95a8a9d3e7,toolu_01SmvbkyU4h2t6t6HfwhKYHv,a3124b82-07c6-41cb-8aa7-0f5510353558,code,2491.878,2491.478,2467.766,marker,

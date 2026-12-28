@@ -3,7 +3,7 @@ ai,User,"do not use any tools, agents, sub-agents or anything in this chat. Only
 ai,Claude,"Understood. I won't use any tools, agents, or sub-agents in this chat. I'll work with you purely through conversation here.
 
 What would you like to talk through?",1.0,2.709,message,assistant,,,,claude-opus-4-8,85,1f752a9e-e54c-4e68-b043-553708d967bd,,cc2429b1-f107-4a04-9a9d-1ae07adf7555,text,2.609,1.0,1.0,measured,
-ai,User,"I'd like to design a nice website for a new course I am teaching. Here is some context: LT 2010 – Computer Skills for the Information Age
+ai,User,"I'd like to design a nice website for a new course I am teaching. Here is some context: AA 0000 – Computing AI and Society
  Overview & Learning Goals
 Computing, technology, and artificial intelligence (AI) now shape how we learn, work, communicate, and make decisions. This course helps you become a thoughtful, capable, and ethical participant in a digital and AI-saturated world. Specifically, this course will cover a variety of topics including how to use computing as a tool to work and create with data; learn effectively (with and without AI); find and judge digital information; reason about the ethics of technology; and create a professional digital presence for your careers. This course is designed for students with a variety of different backgrounds, no prerequisites are required.
 
@@ -35,7 +35,7 @@ ai,Claude,"Love this — a course on computing/AI literacy deserves a website th
 - Paste into your LMS (Canvas/Blackboard) — this constrains styling, so I'd give you a simpler version
 - Something else?
 
-**2. Branding.** What school is this for (you mentioned ""LT 2010"")? If you share the university/department and its colors — or a logo — I'll match them. Otherwise I'll design a clean, neutral palette with a subtle ""digital/AI"" accent.
+**2. Branding.** What school is this for (you mentioned ""AA 0000"")? If you share the university/department and its colors — or a logo — I'll match them. Otherwise I'll design a clean, neutral palette with a subtle ""digital/AI"" accent.
 
 **3. Aesthetic.** Which direction appeals to you?
 - **Warm academic** — serif headings, calm off-white, editorial feel
@@ -60,7 +60,7 @@ Copy this into a file named **`index.html`**, drop it in a repo, and enable Page
 <head>
 <meta charset=""UTF-8"">
 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-<title>LT 2010 — Computer Skills for the Information Age</title>
+<title>AA 0000 — Computing AI and Society</title>
 <style>
   :root {
     --blue: #1d4ed8;
@@ -208,7 +208,7 @@ Copy this into a file named **`index.html`**, drop it in a repo, and enable Page
 
 <nav>
   <div class=""nav-inner"">
-    <div class=""brand""><span class=""code"">LT 2010</span> · Computer Skills for the Information Age</div>
+    <div class=""brand""><span class=""code"">AA 0000</span> · Computing AI and Society</div>
     <div class=""nav-links"">
       <a href=""#overview"">Overview</a>
       <a href=""#goals"">Goals</a>
@@ -222,7 +222,7 @@ Copy this into a file named **`index.html`**, drop it in a repo, and enable Page
 <header class=""hero"">
   <section style=""padding-top:0;padding-bottom:0;border:none;"">
     <span class=""eyebrow"">Department of Learning Sciences <!-- EDIT: dept/university --></span>
-    <h1>Computer Skills for the Information Age</h1>
+    <h1>Computing AI and Society</h1>
     <p class=""lede"">Becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
     <div class=""accent-bar""></div>
   </section>
@@ -369,7 +369,7 @@ Copy this into a file named **`index.html`**, drop it in a repo, and enable Page
 </section>
 
 <footer>
-  LT 2010 · Computer Skills for the Information Age — Department of Learning Sciences <!-- EDIT -->.
+  AA 0000 · Computing AI and Society — Department of Learning Sciences <!-- EDIT -->.
   Spring 2026. Schedule subject to change.
 </footer>
 
@@ -385,9 +385,9 @@ Copy this into a file named **`index.html`**, drop it in a repo, and enable Page
 - Sticky blurred nav for quick jumps.
 
 **To publish on GitHub Pages**
-1. Create a repo (e.g. `lt2010`), add this file as `index.html`.
+1. Create a repo (e.g. `aa0000`), add this file as `index.html`.
 2. Repo **Settings → Pages → Source: Deploy from a branch → `main` / `root`**.
-3. Your site goes live at `https://<username>.github.io/lt2010/` in ~1 minute.
+3. Your site goes live at `https://<username>.github.io/aa0000/` in ~1 minute.
 
 Want me to adjust anything — fill in real assignment descriptions, add a grading breakdown or readings column, tweak the palette to your exact university hex codes, or add a dark mode?",93.059,162.761,message,assistant,,,,claude-opus-4-8,6708,bbe091ed-8b03-4a80-8fb9-7289a66b84b5,,5b94f4a8-8630-45a7-af9b-eb83082f7641,text,162.661,93.059,93.059,measured,
 ai,User,"lets make the headers larger, add imagery in key places",284.137,289.137,message,user,,,,,,9384caf7-8bbb-4463-8bb0-0ef61afaa509,,fe439d86-70c0-4915-92af-9c7bac74caf8,text,289.037,284.137,162.761,estimated,composed
@@ -401,7 +401,7 @@ Here's the updated `index.html`:
 <head>
 <meta charset=""UTF-8"">
 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-<title>LT 2010 — Computer Skills for the Information Age</title>
+<title>AA 0000 — Computing AI and Society</title>
 <style>
   :root {
     --blue: #1d4ed8;
@@ -573,7 +573,7 @@ Here's the updated `index.html`:
 
 <nav>
   <div class=""nav-inner"">
-    <div class=""brand""><span class=""code"">LT 2010</span> · Computer Skills for the Information Age</div>
+    <div class=""brand""><span class=""code"">AA 0000</span> · Computing AI and Society</div>
     <div class=""nav-links"">
       <a href=""#overview"">Overview</a>
       <a href=""#goals"">Goals</a>
@@ -614,7 +614,7 @@ Here's the updated `index.html`:
   </div>
   <header class=""hero"">
     <span class=""eyebrow"">Department of Learning Sciences <!-- EDIT: dept/university --></span>
-    <h1>Computer Skills for the Information Age</h1>
+    <h1>Computing AI and Society</h1>
     <p class=""lede"">Becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
     <div class=""accent-bar""></div>
   </header>
@@ -776,7 +776,7 @@ Here's the updated `index.html`:
 </section>
 
 <footer>
-  LT 2010 · Computer Skills for the Information Age — Department of Learning Sciences <!-- EDIT -->.
+  AA 0000 · Computing AI and Society — Department of Learning Sciences <!-- EDIT -->.
   Spring 2026. Schedule subject to change.
 </footer>
 
@@ -842,7 +842,7 @@ ai,Claude,"Locked in: single left spine, date-aware ""You are here,"" short intr
 <head>
 <meta charset=""UTF-8"">
 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-<title>LT 2010 — Computer Skills for the Information Age</title>
+<title>AA 0000 — Computing AI and Society</title>
 <style>
   :root {
     --blue: #1d4ed8;
@@ -1020,7 +1020,7 @@ ai,Claude,"Locked in: single left spine, date-aware ""You are here,"" short intr
 
 <nav>
   <div class=""nav-inner"">
-    <div class=""brand""><span class=""code"">LT 2010</span> · Computer Skills for the Information Age</div>
+    <div class=""brand""><span class=""code"">AA 0000</span> · Computing AI and Society</div>
     <div class=""nav-links"">
       <a href=""#overview"">Overview</a>
       <a href=""#goals"">Goals</a>
@@ -1051,7 +1051,7 @@ ai,Claude,"Locked in: single left spine, date-aware ""You are here,"" short intr
   </div>
   <header class=""hero"">
     <span class=""eyebrow"">Department of Learning Sciences <!-- EDIT: dept/university --></span>
-    <h1>Computer Skills for the Information Age</h1>
+    <h1>Computing AI and Society</h1>
     <p class=""lede"">A semester-long journey to becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
     <div class=""accent-bar""></div>
   </header>
@@ -1248,7 +1248,7 @@ ai,Claude,"Locked in: single left spine, date-aware ""You are here,"" short intr
 </section>
 
 <footer>
-  LT 2010 · Computer Skills for the Information Age — Department of Learning Sciences <!-- EDIT -->.
+  AA 0000 · Computing AI and Society — Department of Learning Sciences <!-- EDIT -->.
   Spring 2026. Schedule subject to change.
 </footer>
 
@@ -1357,7 +1357,7 @@ ai,User,"That test.html code you gave me works fine on it's own. I see the line 
 <head>
 <meta charset=""UTF-8"">
 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-<title>LT 2010 — Computer Skills for the Information Age</title>
+<title>AA 0000 — Computing AI and Society</title>
 <style>
   :root {
     --blue: #1d4ed8;
@@ -1535,7 +1535,7 @@ ai,User,"That test.html code you gave me works fine on it's own. I see the line 
 
 <nav>
   <div class=""nav-inner"">
-    <div class=""brand""><span class=""code"">LT 2010</span> · Computer Skills for the Information Age</div>
+    <div class=""brand""><span class=""code"">AA 0000</span> · Computing AI and Society</div>
     <div class=""nav-links"">
       <a href=""#overview"">Overview</a>
       <a href=""#goals"">Goals</a>
@@ -1566,7 +1566,7 @@ ai,User,"That test.html code you gave me works fine on it's own. I see the line 
   </div>
   <header class=""hero"">
     <span class=""eyebrow"">Department of Learning Sciences <!-- EDIT: dept/university --></span>
-    <h1>Computer Skills for the Information Age</h1>
+    <h1>Computing AI and Society</h1>
     <p class=""lede"">A semester-long journey to becoming a thoughtful, capable, and ethical participant in a digital and AI-saturated world.</p>
     <div class=""accent-bar""></div>
   </header>
@@ -1765,7 +1765,7 @@ r=""1""/></svg></span>
 </section>
 
 <footer>
-  LT 2010 · Computer Skills for the Information Age — Department of Learning Sciences <!-- EDIT -->.
+  AA 0000 · Computing AI and Society — Department of Learning Sciences <!-- EDIT -->.
   Spring 2026. Schedule subject to change.
 </footer>
 
@@ -1825,7 +1825,7 @@ ai,Claude,"Here's the whole file reformatted to be **copy-safe**: one CSS proper
 <head>
 <meta charset=""UTF-8"">
 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-<title>LT 2010 — Computer Skills for the Information Age</title>
+<title>AA 0000 — Computing AI and Society</title>
 <style>
   :root {
     --blue: #1d4ed8;
@@ -2330,8 +2330,8 @@ ai,Claude,"Here's the whole file reformatted to be **copy-safe**: one CSS proper
 <nav>
   <div class=""nav-inner"">
     <div class=""brand"">
-      <span class=""code"">LT 2010</span>
-      · Computer Skills for the Information Age
+      <span class=""code"">AA 0000</span>
+      · Computing AI and Society
     </div>
     <div class=""nav-links"">
       <a href=""#overview"">Overview</a>
@@ -2375,7 +2375,7 @@ ai,Claude,"Here's the whole file reformatted to be **copy-safe**: one CSS proper
     <span class=""eyebrow"">
       Department of Learning Sciences <!-- EDIT -->
     </span>
-    <h1>Computer Skills for the Information Age</h1>
+    <h1>Computing AI and Society</h1>
     <p class=""lede"">
       A semester-long journey to becoming a thoughtful,
       capable, and ethical participant in a digital and
@@ -2729,7 +2729,7 @@ ai,Claude,"Here's the whole file reformatted to be **copy-safe**: one CSS proper
 </section>
 
 <footer>
-  LT 2010 · Computer Skills for the Information Age —
+  AA 0000 · Computing AI and Society —
   Department of Learning Sciences. Spring 2026.
   Schedule subject to change.
 </footer>
@@ -2851,7 +2851,7 @@ ai,Claude,"Building it now — pixel icons, per-chapter emblems, square nodes on
 <head>
 <meta charset=""UTF-8"">
 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-<title>LT 2010 — Computer Skills for the Information Age</title>
+<title>AA 0000 — Computing AI and Society</title>
 <style>
   :root {
     --blue: #1d4ed8;
@@ -3491,8 +3491,8 @@ ai,Claude,"Building it now — pixel icons, per-chapter emblems, square nodes on
 <nav>
   <div class=""nav-inner"">
     <div class=""brand"">
-      <span class=""code"">LT 2010</span>
-      · Computer Skills for the Information Age
+      <span class=""code"">AA 0000</span>
+      · Computing AI and Society
     </div>
     <div class=""nav-links"">
       <a href=""#overview"">Overview</a>
@@ -3546,7 +3546,7 @@ ai,Claude,"Building it now — pixel icons, per-chapter emblems, square nodes on
     <span class=""eyebrow"">
       Department of Learning Sciences <!-- EDIT -->
     </span>
-    <h1>Computer Skills for the Information Age</h1>
+    <h1>Computing AI and Society</h1>
     <p class=""lede"">
       A semester-long journey to becoming a thoughtful,
       capable, and ethical participant in a digital and
@@ -4100,7 +4100,7 @@ ai,Claude,"Building it now — pixel icons, per-chapter emblems, square nodes on
 </section>
 
 <footer>
-  LT 2010 · Computer Skills for the Information Age —
+  AA 0000 · Computing AI and Society —
   Department of Learning Sciences. Spring 2026.
   Schedule subject to change.
 </footer>
