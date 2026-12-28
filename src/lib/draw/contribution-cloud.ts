@@ -22,7 +22,7 @@ import { AI_MIN_SCALE, calculateScaling, getWordWidth, type Scaling } from './co
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { disposeGraphics, getWordColor, textHeights } from './draw-utils';
 import { speakerHeading } from '../speakers/speaker-labels';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { CANVAS_FONT_FAMILY } from '../constants/ui';
 import { registerVizCacheReset } from './viz-cache-registry';
 
@@ -79,7 +79,7 @@ export class ContributionCloud {
 	constructor(ctx: DrawContext, bounds: Bounds) {
 		this.ctx = ctx;
 		this.bounds = bounds;
-		this.fullTranscriptMaxCount = this.ctx.transcript.maxCountOfMostRepeatedWord;
+		this.fullTranscriptMaxCount = scaleSource(this.ctx).maxCountOfMostRepeatedWord;
 	}
 
 	draw(words: DataPoint[]): { hoveredWord: DataPoint | null; hasOverflow: boolean; hoveredSpeaker: string | null } {
@@ -127,6 +127,7 @@ export class ContributionCloud {
 			// Changes the maxCount baseline baked into every word's text size;
 			// without it the buffer stays stale after toggling the setting.
 			this.ctx.config.scaleToVisibleData,
+			this.ctx.scaleLock?.id,
 			userStates,
 			codeStates,
 			this.ctx.timeline.leftMarker,
@@ -187,7 +188,7 @@ export class ContributionCloud {
 		let overflow = false;
 
 		for (const word of words) {
-			const t = Math.log(word.count) / Math.log(scaling.maxCount);
+			const t = Math.min(1, Math.log(word.count) / Math.log(scaling.maxCount));
 			const textSize = scaling.minTextSize + t * (scaling.maxTextSize - scaling.minTextSize);
 			const stripped = stripPunctuation(word.word);
 			const width = getWordWidth(this.ctx.sk, stripped, textSize);

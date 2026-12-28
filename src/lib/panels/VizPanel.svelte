@@ -7,6 +7,7 @@
 	import { isAutoBinCount, BIN_COUNT_MIN, BIN_COUNT_AUTO } from '../draw/heatmap-scaling';
 	import { canRenderDashboard, dashboardUnavailableReason } from '../draw/dashboard-capacity';
 	import VizStore, { type VizStoreType, type SpeakerSortOrder } from '../../stores/vizStore';
+	import ScaleLockStore from '../../stores/scaleLockStore';
 
 	let { canRetime }: { canRetime: boolean } = $props();
 
@@ -243,6 +244,12 @@
 		VizStore.update((store) => ({ ...store, speakerSortOrder: order }));
 	}
 
+	// A scale lock keeps the bin counts it was made with.
+	const LOCKED_SLIDER_KEYS = new Set<keyof VizStoreType>(['heatmapBinCount', 'turnLengthBinCount']);
+	function isSliderLocked(key: keyof VizStoreType): boolean {
+		return !!$ScaleLockStore && LOCKED_SLIDER_KEYS.has(key);
+	}
+
 	function updateSlider(key: keyof VizStoreType, event: Event) {
 		if (!(event.target instanceof HTMLInputElement)) return;
 		const value = parseFloat(event.target.value);
@@ -350,8 +357,12 @@
 								value={$VizStore[option.key]}
 								class="viz-panel__slider"
 								aria-label={option.label}
+								disabled={isSliderLocked(option.key)}
 								oninput={(e) => updateSlider(option.key, e)}
 							/>
+							{#if isSliderLocked(option.key)}
+								<span class="viz-panel__locked-hint">Locked with the scales in Settings.</span>
+							{/if}
 						</label>
 					{:else if option.type === 'speakerSort'}
 						<p id="viz-sort-label" class="viz-panel__sort-label">Sort By</p>
@@ -535,6 +546,12 @@
 		padding: var(--te-sp-1) 2px;
 		color: var(--te-fg-muted);
 		font-size: var(--te-font-small);
+	}
+
+	.viz-panel__locked-hint {
+		display: block;
+		font-size: var(--te-font-small);
+		color: var(--te-fg-muted);
 	}
 
 	.viz-panel__slider {

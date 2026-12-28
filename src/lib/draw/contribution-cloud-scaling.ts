@@ -183,7 +183,7 @@ function measureHeight(sk: p5, words: DataPoint[], scaleFactor: number, availabl
 	let prevSpeaker: string | null = null;
 
 	for (const word of words) {
-		const t = Math.log(word.count) / Math.log(maxCount);
+		const t = Math.min(1, Math.log(word.count) / Math.log(maxCount));
 		const textSize = minSize + t * (maxSize - minSize);
 		const stripped = stripPunctuation(word.word);
 		const wordWidth = getWordWidth(sk, stripped, textSize);

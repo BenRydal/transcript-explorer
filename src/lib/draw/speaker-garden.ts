@@ -17,9 +17,9 @@ import { normalizeWord } from '../core/string-utils';
 import { withDimming, disposeGraphics, getCrossHighlight, getDominantCodeColor, type CrossHighlight } from './draw-utils';
 import { memo, registerVizCacheReset } from './viz-cache-registry';
 import { CANVAS_FONT_FAMILY, CANVAS_SPACING } from '../constants/ui';
-import { drawFlower } from './flower-drawing';
-import { DrawContext } from './draw-context';
-import { flowerRadius, stemFraction, MIN_FLOWER_RADIUS } from './garden-scaling';
+import { drawFlower, BLOOM_REACH_PER_SIZE } from './flower-drawing';
+import { DrawContext, scaleSource } from './draw-context';
+import { flowerSize, stemFraction } from './garden-scaling';
 import { speakerHeading, speakerLabel } from '../speakers/speaker-labels';
 import { fitLabel } from './lane-layout';
 
@@ -27,17 +27,21 @@ const LABEL_STRIP_HEIGHT = 58;
 const LABEL_STRIP_MAX_SHARE = 0.18;
 const MIN_LABEL_STRIP = 24;
 const LABEL_GAP = 6;
+/** Share of the panel height kept above the turns axis for the tallest bloom. */
+const HEADROOM_SHARE = 0.15;
+/** Smallest headroom in pixels, for short panels. */
+const MIN_HEADROOM = 25;
 
 interface SpeakerMetrics {
 	numOfTurns: number;
 	numOfWords: number;
-	scaledWordArea: number;
+	bloomSize: number;
 }
 
 interface FlowerSpot {
 	x: number;
 	y: number;
-	area: number;
+	size: number;
 	speaker: string;
 	metrics: SpeakerMetrics;
 	words: DataPoint[];
@@ -67,12 +71,14 @@ export class SpeakerGarden {
 	largestNumOfTurnsByASpeaker: number;
 	localArrayOfFirstWords: DataPoint[];
 	bounds: Bounds;
-	maxCircleRadius: number;
-	maxCircleArea: number;
-	xPosCurCircle: number;
+	slotSpacing: number;
+	/** The largest flower size; every flower is scaled up to it. */
+	maxBloomSize: number;
+	xPosCurFlower: number;
 	yPosTop: number;
 	yPosBottom: number;
-	maxFlowerRadius: number;
+	/** Space kept above the turns axis for the tallest flower's bloom. */
+	headroom: number;
 	hoveredSpeaker: string | null;
 	private isAi: boolean;
 	private showLabels: boolean;
@@ -91,17 +97,24 @@ export class SpeakerGarden {
 			this.largestNumOfWordsByASpeaker = 0;
 			this.largestNumOfTurnsByASpeaker = 0;
 		} else {
-			this.largestNumOfWordsByASpeaker = this.ctx.transcript.largestNumOfWordsByASpeaker;
-			this.largestNumOfTurnsByASpeaker = this.ctx.transcript.largestNumOfTurnsByASpeaker;
+			const source = scaleSource(this.ctx);
+			this.largestNumOfWordsByASpeaker = source.largestNumOfWordsByASpeaker;
+			this.largestNumOfTurnsByASpeaker = source.largestNumOfTurnsByASpeaker;
 		}
 		this.localArrayOfFirstWords = [];
 		this.bounds = pos;
-		this.maxCircleRadius = this.getMaxCircleRadius(pos.width);
-		this.maxCircleArea = Math.PI * this.maxCircleRadius * this.maxCircleRadius;
-		this.xPosCurCircle = pos.x + this.maxCircleRadius;
+		this.slotSpacing = this.getSlotSpacing(pos.width);
+		// A fixed share of the panel, so the axis keeps one height whatever the
+		// speaker count or scale lock.
+		this.headroom = Math.max(pos.height * HEADROOM_SHARE, MIN_HEADROOM);
+		// Flower size tops out at the smaller of the slot (for whichever has more
+		// speakers, the lock or the loaded transcript, so locked sizes match in
+		// pixels) and what fits the headroom, so the top bloom stays on the panel.
+		const sizingSpeakers = Math.max(this.ctx.users.length, this.ctx.scaleLock?.speakerCount ?? 0);
+		this.maxBloomSize = Math.min(pos.width / (sizingSpeakers + 1), this.headroom / BLOOM_REACH_PER_SIZE);
+		this.xPosCurFlower = pos.x + this.slotSpacing;
 		this.yPosTop = pos.y;
 		this.yPosBottom = pos.y + pos.height - this.labelStrip;
-		this.maxFlowerRadius = this.calculateMaxFlowerRadius();
 		this.hoveredSpeaker = null;
 	}
 
@@ -126,6 +139,7 @@ export class SpeakerGarden {
 			searchTerm,
 			...Object.values(this.bounds),
 			scaleToVisibleData,
+			this.ctx.scaleLock?.id,
 			speakerGardenLabels,
 			codeColorMode && [...this.ctx.codeColorMap].join(),
 			this.ctx.theme.fg,
@@ -139,8 +153,9 @@ export class SpeakerGarden {
 		});
 
 		sk.image(layer, 0, 0);
-		for (const spot of spots) {
-			if (!sk.overCircle(spot.x, spot.y, spot.area)) continue;
+		// Neighboring blooms can overlap: the one drawn last sits on top and wins.
+		const spot = spots.findLast((s) => sk.overCircle(s.x, s.y, 2 * s.size * BLOOM_REACH_PER_SIZE));
+		if (spot) {
 			this.hoveredSpeaker = spot.speaker;
 			this.drawSpeakerTooltip(spot.speaker, spot.metrics.numOfTurns, spot.metrics.numOfWords, spot.words, spot.color);
 		}
@@ -177,7 +192,7 @@ export class SpeakerGarden {
 					}
 				}
 			}
-			this.xPosCurCircle += this.maxCircleRadius;
+			this.xPosCurFlower += this.slotSpacing;
 		}
 		return spots;
 	}
@@ -196,28 +211,28 @@ export class SpeakerGarden {
 		return {
 			numOfTurns,
 			numOfWords,
-			scaledWordArea: this.getScaledArea(numOfWords)
+			bloomSize: this.getBloomSize(numOfWords)
 		};
 	}
 
 	drawFlowerVisualization(paper: p5.Graphics, color: p5.Color, metrics: SpeakerMetrics, tempTurnArray: DataPoint[]): FlowerSpot {
-		const { scaledWordArea, numOfTurns } = metrics;
+		const { bloomSize, numOfTurns } = metrics;
 		const speaker = tempTurnArray[0]?.speaker || '';
-		const top = this.yPosTop + this.maxFlowerRadius;
+		const top = this.yPosTop + this.headroom;
 		const fraction = stemFraction(numOfTurns, this.largestNumOfTurnsByASpeaker, this.isAi);
 		const yPos = this.yPosBottom - fraction * (this.yPosBottom - top);
 
 		drawFlower(paper, {
-			xPos: this.xPosCurCircle,
+			xPos: this.xPosCurFlower,
 			yPos,
 			bottomY: this.yPosBottom,
-			scaledWordArea,
+			bloomSize,
 			color
 		});
 
 		if (this.showLabels) this.drawSpeakerLabel(paper, speaker);
 
-		return { x: this.xPosCurCircle, y: yPos, area: scaledWordArea, speaker, metrics, words: tempTurnArray, color };
+		return { x: this.xPosCurFlower, y: yPos, size: bloomSize, speaker, metrics, words: tempTurnArray, color };
 	}
 
 	drawSpeakerLabel(sk: p5.Graphics, speaker: string): void {
@@ -228,13 +243,13 @@ export class SpeakerGarden {
 		sk.fill(this.ctx.theme.fg);
 		sk.textSize(this.labelSize);
 		sk.textAlign(sk.CENTER, sk.TOP);
-		const budget = this.maxCircleRadius * 1.6;
-		sk.text(fitLabel(sk, speakerLabel(this.ctx.users, speaker).text, budget), this.xPosCurCircle, y);
+		const budget = this.slotSpacing * 1.6;
+		sk.text(fitLabel(sk, speakerLabel(this.ctx.users, speaker).text, budget), this.xPosCurFlower, y);
 		sk.pop();
 	}
 
 	drawFlowerGuideLines(paper: p5.Graphics): void {
-		const top = this.yPosTop + this.maxFlowerRadius;
+		const top = this.yPosTop + this.headroom;
 		const halfSpacing = CANVAS_SPACING / 2;
 		const theme = this.ctx.theme;
 
@@ -289,19 +304,12 @@ export class SpeakerGarden {
 		showTooltip(this.ctx.sk.mouseX, this.ctx.sk.mouseY, tooltipContent, speakerColor.toString(), this.bounds.y + this.bounds.height);
 	}
 
-	getMaxCircleRadius(pixelWidth: number): number {
+	getSlotSpacing(pixelWidth: number): number {
 		return pixelWidth / (this.ctx.users.length + 1);
 	}
 
-	getScaledArea(value: number): number {
-		const radiusFromWidth = Math.sqrt(this.maxCircleArea / Math.PI);
-		return flowerRadius(value, this.largestNumOfWordsByASpeaker, radiusFromWidth, this.isAi);
-	}
-
-	calculateMaxFlowerRadius(): number {
-		const radiusFromWidth = Math.sqrt(this.maxCircleArea / Math.PI);
-		const maxHeightForFlower = this.bounds.height * 0.25;
-		return Math.max(Math.min(radiusFromWidth, maxHeightForFlower), MIN_FLOWER_RADIUS);
+	getBloomSize(words: number): number {
+		return flowerSize(words, this.largestNumOfWordsByASpeaker, this.maxBloomSize, this.isAi);
 	}
 
 	/**

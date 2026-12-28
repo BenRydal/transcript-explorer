@@ -16,7 +16,7 @@ import type { Bounds } from './types/bounds';
 import { DEFAULT_SPEAKER_COLOR } from '../constants/ui';
 import { withDimming, formatTurnPreviewLines, TOOLTIP_MAX_TURNS, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { speakerHeading, speakerLabel, speakerLabels } from '../speakers/speaker-labels';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { pickTextColor } from './draw-theme';
 import { fitLabel } from './lane-layout';
 
@@ -165,7 +165,7 @@ export class TurnNetwork {
 		this.minDim = Math.min(bounds.width, bounds.height);
 		this.selfLoopRadius = Math.max(15, this.minDim * SELF_LOOP_RADIUS_RATIO);
 		// For full transcript scaling, use the pre-computed largest word count by speaker
-		this.fullTranscriptMaxWordCount = this.ctx.transcript.largestNumOfWordsByASpeaker;
+		this.fullTranscriptMaxWordCount = scaleSource(this.ctx).largestNumOfWordsByASpeaker;
 	}
 
 	draw(data: NetworkData): { snippetPoints: DataPoint[]; hoveredSpeaker: string | null; edgeTurns: number[] | null } {

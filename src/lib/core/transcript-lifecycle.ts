@@ -8,6 +8,9 @@ import P5Store from '../../stores/p5Store';
 import { clearState } from './persistence';
 import { getMaxTime, applyTimingModeToWordArray } from './timing-utils';
 import { resetVizCaches } from '../draw/viz-cache-registry';
+import ScaleLockStore from '../../stores/scaleLockStore';
+import { toast } from '../../stores/toastStore';
+import { lockFitWarning } from './scale-lock';
 import type { TranscriptCreationResult } from './transcript-factory';
 
 /**
@@ -38,7 +41,11 @@ export function applyTranscriptResult({ transcript, users }: TranscriptCreationR
 	UserStore.set(users);
 	TranscriptStore.set(transcript);
 
-	const timelineEnd = timelineEndOverride ?? maxTime;
+	// Locked scales keep the locked time axis, whatever this transcript's length.
+	const lock = get(ScaleLockStore);
+	const timelineEnd = lock?.timelineEnd ?? timelineEndOverride ?? maxTime;
+	const warning = lock && !keepView ? lockFitWarning(lock, transcript, maxTime) : null;
+	if (warning) toast.warning(warning);
 	TimelineStore.update((timeline) => ({
 		...timeline,
 		startTime: 0,

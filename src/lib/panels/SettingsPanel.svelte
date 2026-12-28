@@ -1,21 +1,31 @@
 <script lang="ts">
 	import { get } from 'svelte/store';
-	import VizStore, { type VizStoreType } from '../../stores/vizStore';
+	import VizStore from '../../stores/vizStore';
 	import AppSettingsStore, { type AppSettingsStoreType } from '../../stores/appSettingsStore';
 	import TimelineStore from '../../stores/timelineStore';
 	import TranscriptStore from '../../stores/transcriptStore';
 	import { applyTimingModeToWordArray, updateTimelineFromData } from '$lib/core/timing-utils';
 	import { toSeconds, formatTimeAuto } from '$lib/core/time-utils';
 	import P5Store from '../../stores/p5Store';
+	import ScaleLockStore from '../../stores/scaleLockStore';
+	import { lockScales, scaleModeOf, setScaleMode, type ScaleMode } from '$lib/core/scale-lock';
 	import { themeChoice, selectTheme, type ThemeChoice } from '$lib/ui/theme';
 	import { SPEAKER_PALETTES, type SpeakerPaletteChoice } from '$lib/ui/palette';
 	import { speakerPalette, selectSpeakerPalette } from '$lib/ui/speaker-palette';
 
 	const SPEAKER_PALETTE_ENTRIES = Object.entries(SPEAKER_PALETTES) as [SpeakerPaletteChoice, (typeof SPEAKER_PALETTES)[SpeakerPaletteChoice]][];
 
-	function setVizField<K extends keyof VizStoreType>(key: K, value: VizStoreType[K]) {
-		VizStore.update((store) => ({ ...store, [key]: value }));
-	}
+	const scaleMode = $derived(scaleModeOf($VizStore.scaleToVisibleData, $ScaleLockStore));
+	const canLock = $derived($TranscriptStore.wordArray.length > 0);
+	const SCALE_MODES: { value: ScaleMode; label: string; hint: string }[] = [
+		{ value: 'visible', label: 'Visible selection', hint: 'Scale to the current time range and speakers.' },
+		{ value: 'full', label: 'Full transcript', hint: 'Scale to the whole loaded transcript.' },
+		{
+			value: 'locked',
+			label: 'Locked',
+			hint: 'Freeze the current scales, time axis and bin counts so other datasets you load are drawn on the same axes.'
+		}
+	];
 
 	function setAppSettingsField<K extends keyof AppSettingsStoreType>(key: K, value: AppSettingsStoreType[K]) {
 		AppSettingsStore.update((store) => ({ ...store, [key]: value }));
@@ -88,17 +98,31 @@
 		<!-- Display & playback  -  merged: viz scaling + video snippet preview. -->
 		<section class="settings-panel__section">
 			<p class="settings-panel__section-label">Display &amp; playback</p>
-			<label class="settings-panel__check-row">
-				<input
-					type="checkbox"
-					role="switch"
-					aria-checked={$VizStore.scaleToVisibleData}
-					checked={$VizStore.scaleToVisibleData}
-					onchange={() => setVizField('scaleToVisibleData', !$VizStore.scaleToVisibleData)}
-				/>
-				<span>Scale to visible data</span>
-			</label>
-			<p class="settings-panel__hint">When enabled, visualizations scale to the current selection instead of the full transcript.</p>
+			<p class="settings-panel__sub-label" id="scale-mode-label">Scale visualizations to</p>
+			<div class="settings-panel__radio-group" role="radiogroup" aria-labelledby="scale-mode-label">
+				{#each SCALE_MODES as mode (mode.value)}
+					<label class="settings-panel__radio-row" title={mode.hint}>
+						<input
+							type="radio"
+							name="scaleMode"
+							checked={scaleMode === mode.value}
+							disabled={mode.value === 'locked' && !canLock && scaleMode !== 'locked'}
+							onchange={() => setScaleMode(mode.value)}
+						/>
+						<span>
+							{#if mode.value === 'locked' && $ScaleLockStore}
+								Locked to <strong>{$ScaleLockStore.label}</strong>
+							{:else}
+								{mode.label}
+							{/if}
+						</span>
+					</label>
+				{/each}
+			</div>
+			<p class="settings-panel__hint">{SCALE_MODES.find((mode) => mode.value === scaleMode)?.hint}</p>
+			{#if $ScaleLockStore && $ScaleLockStore.transcript.wordArray !== $TranscriptStore.wordArray && canLock}
+				<button type="button" class="te-btn te-btn--sm settings-panel__relock" onclick={lockScales}>Lock to this transcript instead</button>
+			{/if}
 
 			<label class="settings-panel__slider-label">
 				<span>Turn preview: {$AppSettingsStore.snippetDurationSeconds}s</span>
@@ -128,12 +152,16 @@
 			<p class="settings-panel__section-label">
 				{$TranscriptStore.timingMode === 'untimed' ? 'Total Words' : 'Timeline Duration'}
 			</p>
+			{#if $ScaleLockStore}
+				<p class="settings-panel__hint">Set by the scale lock. Switch scaling to another option to change it.</p>
+			{/if}
 			{#if $TranscriptStore.timingMode === 'untimed'}
 				<p class="settings-panel__hint">Total word count for the timeline range</p>
 				<input
 					type="text"
 					class="settings-panel__input"
 					value={Math.round($TimelineStore.endTime)}
+					disabled={!!$ScaleLockStore}
 					placeholder="e.g. 500"
 					onchange={(e) => {
 						const input = e.target as HTMLInputElement;
@@ -148,6 +176,7 @@
 					type="text"
 					class="settings-panel__input"
 					value={formatTimeAuto($TimelineStore.endTime)}
+					disabled={!!$ScaleLockStore}
 					placeholder="e.g. 90, 1:30, or 0:01:30"
 					onchange={(e) => {
 						const input = e.target as HTMLInputElement;
@@ -308,7 +337,16 @@
 		border-color: var(--te-accent);
 	}
 
-	.settings-panel__check-row,
+	.settings-panel__relock {
+		align-self: flex-start;
+	}
+
+	/* Stacks the scale-mode radios like the section's other radio rows. */
+	.settings-panel__radio-group {
+		display: flex;
+		flex-direction: column;
+	}
+
 	.settings-panel__radio-row {
 		display: inline-flex;
 		align-items: center;
@@ -317,7 +355,6 @@
 		padding: 3px 2px;
 	}
 
-	.settings-panel__check-row input,
 	.settings-panel__radio-row input {
 		width: 15px;
 		height: 15px;

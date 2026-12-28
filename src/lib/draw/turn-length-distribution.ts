@@ -4,7 +4,7 @@ import type { Bounds } from './types/bounds';
 import { withDimming, formatTurnPreviewLines, getCrossHighlight, getDominantCodeColor } from './draw-utils';
 import { normalizeWord } from '../core/string-utils';
 import { speakerHeading } from '../speakers/speaker-labels';
-import { DrawContext } from './draw-context';
+import { DrawContext, scaleSource } from './draw-context';
 import { isAutoBinCount } from './heatmap-scaling';
 import { registerVizCacheReset } from './viz-cache-registry';
 
@@ -19,10 +19,29 @@ const Y_TICKS = 5;
 // Module-level memo (a fresh TurnLengthDistribution is built every frame and
 // each scans the full wordArray). Keyed on (wordArray ref, binCount); reset on
 // transcript change.
-let fullTranscriptBinCountCache: { wordArray: unknown; binCount: number; result: number } | null = null;
+let fullTranscriptBinningCache: { wordArray: unknown; binCount: number; result: Binning } | null = null;
 registerVizCacheReset(() => {
-	fullTranscriptBinCountCache = null;
+	fullTranscriptBinningCache = null;
 });
+
+/** Bin layout over turn lengths, and the tallest bar it gives. */
+interface Binning {
+	minWordCount: number;
+	binSize: number;
+	numBins: number;
+	maxBinCount: number;
+}
+
+function binLayout(minWordCount: number, maxWordCount: number, targetBins: number): Pick<Binning, 'minWordCount' | 'binSize' | 'numBins'> {
+	const range = maxWordCount - minWordCount;
+	if (range === 0) return { minWordCount, binSize: 1, numBins: 1 };
+	const binSize = Math.max(1, Math.ceil(range / targetBins));
+	return { minWordCount, binSize, numBins: Math.ceil(range / binSize) + 1 };
+}
+
+function binIndexOf(wordCount: number, layout: Pick<Binning, 'minWordCount' | 'binSize' | 'numBins'>): number {
+	return Math.max(0, Math.min(layout.numBins - 1, Math.floor((wordCount - layout.minWordCount) / layout.binSize)));
+}
 
 interface TurnSummary {
 	speaker: string;
@@ -55,7 +74,7 @@ export class TurnLengthDistribution {
 	private ctx: DrawContext;
 	private bounds: Bounds;
 	private speakers: string[];
-	private fullTranscriptMaxBinCount: number;
+	private fullTranscriptBinning: Binning | null;
 	// Absolute grid coordinates (bounds.xy + grid offsets)
 	private gx: number;
 	private gy: number;
@@ -72,8 +91,8 @@ export class TurnLengthDistribution {
 		this.gy = bounds.y + 10;
 		this.gw = bounds.width - leftMargin - 10;
 		this.gh = bounds.height - bottomMargin - 10;
-		// Pre-compute max bin count from full transcript for stable scaling
-		this.fullTranscriptMaxBinCount = this.computeFullTranscriptMaxBinCount();
+		// Pre-compute binning from full transcript for stable scaling
+		this.fullTranscriptBinning = this.computeFullTranscriptBinning();
 	}
 
 	draw(turns: TurnSummary[]): { snippetPoints: DataPoint[]; hoveredSpeaker: string | null } {
@@ -85,11 +104,11 @@ export class TurnLengthDistribution {
 		const visibleMaxCount = Math.max(...bins.map((b) => b.totalCount));
 		if (visibleMaxCount === 0) return { snippetPoints: [], hoveredSpeaker: null };
 
-		// Use full transcript max when scaling to full transcript
+		// Use full transcript max when scaling to full transcript; locked
+		// scales use the locked dataset's max as is
+		const fullMax = this.fullTranscriptBinning?.maxBinCount ?? 0;
 		const maxCount =
-			!this.ctx.config.scaleToVisibleData && this.fullTranscriptMaxBinCount > 0
-				? Math.max(visibleMaxCount, this.fullTranscriptMaxBinCount)
-				: visibleMaxCount;
+			!this.ctx.config.scaleToVisibleData && fullMax > 0 ? (this.ctx.scaleLock ? fullMax : Math.max(visibleMaxCount, fullMax)) : visibleMaxCount;
 
 		// Filter bin contents by search term while keeping axes stable
 		if (this.ctx.config.wordToSearch) {
@@ -168,7 +187,9 @@ export class TurnLengthDistribution {
 				const turns = bin.speakers.get(speaker);
 				if (!turns || turns.length === 0) continue;
 
-				const h = (turns.length / maxCount) * this.gh;
+				// Capped so a bar past a locked max stops at the top of the chart
+				const h = Math.min((turns.length / maxCount) * this.gh, this.gh - yOffset);
+				if (h <= 0) continue;
 				const y = this.gy + this.gh - yOffset - h;
 
 				const shouldDim =
@@ -258,23 +279,18 @@ export class TurnLengthDistribution {
 		showTooltip(this.ctx.sk.mouseX, this.ctx.sk.mouseY, content, tooltipColor, this.bounds.y + this.bounds.height);
 	}
 
+	private targetBins(): number {
+		return isAutoBinCount(this.ctx.config.turnLengthBinCount) ? TARGET_BIN_COUNT : Math.max(1, this.ctx.config.turnLengthBinCount);
+	}
+
 	private binTurns(turns: TurnSummary[]): Bin[] {
-		const maxWordCount = Math.max(...turns.map((t) => t.wordCount));
-		const minWordCount = Math.min(...turns.map((t) => t.wordCount));
-		const range = maxWordCount - minWordCount;
-
-		let binSize: number;
-		let numBins: number;
-
-		const targetBins = isAutoBinCount(this.ctx.config.turnLengthBinCount) ? TARGET_BIN_COUNT : Math.max(1, this.ctx.config.turnLengthBinCount);
-
-		if (range === 0) {
-			binSize = 1;
-			numBins = 1;
-		} else {
-			binSize = Math.max(1, Math.ceil(range / targetBins));
-			numBins = Math.ceil(range / binSize) + 1;
-		}
+		// Locked scales keep the locked dataset's bins, so the x-axis lines up
+		// across datasets; turns outside its range land in the end bins.
+		const layout =
+			this.ctx.scaleLock && this.fullTranscriptBinning
+				? this.fullTranscriptBinning
+				: binLayout(Math.min(...turns.map((t) => t.wordCount)), Math.max(...turns.map((t) => t.wordCount)), this.targetBins());
+		const { minWordCount, binSize, numBins } = layout;
 
 		const bins: Bin[] = [];
 		for (let i = 0; i < numBins; i++) {
@@ -287,8 +303,7 @@ export class TurnLengthDistribution {
 		}
 
 		for (const turn of turns) {
-			const binIndex = Math.min(numBins - 1, Math.floor((turn.wordCount - minWordCount) / binSize));
-			const bin = bins[binIndex];
+			const bin = bins[binIndexOf(turn.wordCount, layout)];
 			const binTurn: BinTurn = { dataPoint: turn.firstDataPoint, content: turn.content, wordCount: turn.wordCount };
 			const existing = bin.speakers.get(turn.speaker);
 			if (existing) {
@@ -303,27 +318,24 @@ export class TurnLengthDistribution {
 	}
 
 	/**
-	 * Computes the max bin count from the full transcript for stable scaling.
-	 * Memoized on (wordArray ref, binCount) to avoid a full-transcript scan
-	 * every frame. Invalidated by the transcript-lifecycle cache reset.
+	 * Computes the bin layout and max bin count from the full transcript (the
+	 * locked one when scales are locked) for stable scaling. Memoized on
+	 * (wordArray ref, binCount) to avoid a full-transcript scan every frame.
+	 * Invalidated by the transcript-lifecycle cache reset.
 	 */
-	private computeFullTranscriptMaxBinCount(): number {
-		const wordArray = this.ctx.transcript.wordArray;
-		if (wordArray.length === 0) return 0;
-		const targetBins = isAutoBinCount(this.ctx.config.turnLengthBinCount) ? TARGET_BIN_COUNT : Math.max(1, this.ctx.config.turnLengthBinCount);
+	private computeFullTranscriptBinning(): Binning | null {
+		const wordArray = scaleSource(this.ctx).wordArray;
+		if (wordArray.length === 0) return null;
+		const targetBins = this.targetBins();
 
-		if (fullTranscriptBinCountCache && fullTranscriptBinCountCache.wordArray === wordArray && fullTranscriptBinCountCache.binCount === targetBins) {
-			return fullTranscriptBinCountCache.result;
+		if (fullTranscriptBinningCache && fullTranscriptBinningCache.wordArray === wordArray && fullTranscriptBinningCache.binCount === targetBins) {
+			return fullTranscriptBinningCache.result;
 		}
 
-		// Build turn summaries from full transcript
+		// Build turn word counts from full transcript
 		const turnMap = new Map<number, number>();
 		for (const word of wordArray) {
 			turnMap.set(word.turnNumber, (turnMap.get(word.turnNumber) ?? 0) + 1);
-		}
-		if (turnMap.size === 0) {
-			fullTranscriptBinCountCache = { wordArray, binCount: targetBins, result: 0 };
-			return 0;
 		}
 
 		let maxWordCount = -Infinity;
@@ -332,21 +344,13 @@ export class TurnLengthDistribution {
 			if (c > maxWordCount) maxWordCount = c;
 			if (c < minWordCount) minWordCount = c;
 		}
-		const range = maxWordCount - minWordCount;
+		const layout = binLayout(minWordCount, maxWordCount, targetBins);
 
-		const binSize = range === 0 ? 1 : Math.max(1, Math.ceil(range / targetBins));
-		const numBins = range === 0 ? 1 : Math.ceil(range / binSize) + 1;
+		const binCounts = new Array(layout.numBins).fill(0);
+		for (const c of turnMap.values()) binCounts[binIndexOf(c, layout)]++;
 
-		const binCounts = new Array(numBins).fill(0);
-		for (const c of turnMap.values()) {
-			const binIndex = Math.min(numBins - 1, Math.floor((c - minWordCount) / binSize));
-			binCounts[binIndex]++;
-		}
-
-		let result = 0;
-		for (const bc of binCounts) if (bc > result) result = bc;
-
-		fullTranscriptBinCountCache = { wordArray, binCount: targetBins, result };
+		const result: Binning = { ...layout, maxBinCount: Math.max(...binCounts) };
+		fullTranscriptBinningCache = { wordArray, binCount: targetBins, result };
 		return result;
 	}
 }
