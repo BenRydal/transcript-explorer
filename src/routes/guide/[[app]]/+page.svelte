@@ -2,9 +2,9 @@
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { Check, Copy, SquareTerminal } from '@lucide/svelte';
-	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
-	import { GUIDE_APPS } from '$lib/ui/export-guide';
-	import { initThemeSystem } from '$lib/ui/theme';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import { GUIDE_APPS } from '#lib/ui/export-guide';
+	import { initThemeSystem } from '#lib/ui/theme';
 
 	let { data } = $props();
 	const { app } = $derived(data);

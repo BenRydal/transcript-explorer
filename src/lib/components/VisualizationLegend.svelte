@@ -26,7 +26,7 @@
 	import UIStateStore from '../../stores/uiStateStore';
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
-	import { ACTOR_GROUPS, actorGroupOf, groupSizes } from '$lib/draw/actor-groups';
+	import { ACTOR_GROUPS, actorGroupOf, groupSizes } from '#lib/draw/actor-groups';
 
 	type LegendItem = { label: string } & ({ icon: Component; iconColor?: string } | { speakerColors: true });
 

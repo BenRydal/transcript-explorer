@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Bot, Users, Paperclip, ChevronRight } from '@lucide/svelte';
-	import type { ImportKind } from '$lib/ui/import-kind';
+	import type { ImportKind } from '#lib/ui/import-kind';
 
 	let { onchoose }: { onchoose: (kind: ImportKind) => void } = $props();
 

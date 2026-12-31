@@ -6,8 +6,8 @@
 	import P5Store from '../../stores/p5Store';
 	import HistoryStore from '../../stores/historyStore';
 	import ConfirmModal from './ConfirmModal.svelte';
-	import { exportTranscriptToCSV } from '$lib/core/export-utils';
-	import { applyTimingModeToWordArray, updateTimelineFromData } from '$lib/core/timing-utils';
+	import { exportTranscriptToCSV } from '#lib/core/export-utils';
+	import { applyTimingModeToWordArray, updateTimelineFromData } from '#lib/core/timing-utils';
 	import type { TimingMode } from '../../models/transcript';
 
 	interface Props {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { detectSourceKind } from '$lib/core/source-kind';
-	import type { ImportKind } from '$lib/ui/import-kind';
+	import { detectSourceKind } from '#lib/core/source-kind';
+	import type { ImportKind } from '#lib/ui/import-kind';
 
 	let { rows, chosen }: { rows: Record<string, unknown>[]; chosen: ImportKind | null } = $props();
 	const isAi = $derived(detectSourceKind(rows) === 'ai');

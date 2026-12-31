@@ -4,14 +4,14 @@
 	import AppSettingsStore, { type AppSettingsStoreType } from '../../stores/appSettingsStore';
 	import TimelineStore from '../../stores/timelineStore';
 	import TranscriptStore from '../../stores/transcriptStore';
-	import { applyTimingModeToWordArray, updateTimelineFromData } from '$lib/core/timing-utils';
-	import { toSeconds, formatTimeAuto } from '$lib/core/time-utils';
+	import { applyTimingModeToWordArray, updateTimelineFromData } from '#lib/core/timing-utils';
+	import { toSeconds, formatTimeAuto } from '#lib/core/time-utils';
 	import P5Store from '../../stores/p5Store';
 	import ScaleLockStore from '../../stores/scaleLockStore';
-	import { lockScales, scaleModeOf, setScaleMode, type ScaleMode } from '$lib/core/scale-lock';
-	import { themeChoice, selectTheme, type ThemeChoice } from '$lib/ui/theme';
-	import { SPEAKER_PALETTES, type SpeakerPaletteChoice } from '$lib/ui/palette';
-	import { speakerPalette, selectSpeakerPalette } from '$lib/ui/speaker-palette';
+	import { lockScales, scaleModeOf, setScaleMode, type ScaleMode } from '#lib/core/scale-lock';
+	import { themeChoice, selectTheme, type ThemeChoice } from '#lib/ui/theme';
+	import { SPEAKER_PALETTES, type SpeakerPaletteChoice } from '#lib/ui/palette';
+	import { speakerPalette, selectSpeakerPalette } from '#lib/ui/speaker-palette';
 
 	const SPEAKER_PALETTE_ENTRIES = Object.entries(SPEAKER_PALETTES) as [SpeakerPaletteChoice, (typeof SPEAKER_PALETTES)[SpeakerPaletteChoice]][];
 

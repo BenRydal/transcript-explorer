@@ -7,9 +7,9 @@
 	import CodeStore from '../../stores/codeStore';
 	import TranscriptStore from '../../stores/transcriptStore';
 	import P5Store from '../../stores/p5Store';
-	import { clearAllCodes } from '$lib/core/code-utils';
-	import { speakerLabel } from '$lib/speakers/speaker-labels';
-	import { handleSpeakerToggle, handleSpeakerColorChange, handleSpeakerRename } from '$lib/speakers/speaker-handlers';
+	import { clearAllCodes } from '#lib/core/code-utils';
+	import { speakerLabel } from '#lib/speakers/speaker-labels';
+	import { handleSpeakerToggle, handleSpeakerColorChange, handleSpeakerRename } from '#lib/speakers/speaker-handlers';
 
 	let speakerEntities: Entity[] = $derived(
 		$UserStore.map((u) => ({

@@ -1,3 +1,5 @@
+import daisyui from 'daisyui';
+
 /** @type {import('tailwindcss').Config} */
 export default {
 	content: ['./src/**/*.{html,js,svelte,ts}'],
@@ -39,5 +41,5 @@ export default {
 		darkTheme: 'dark',
 		logs: false
 	},
-	plugins: [require('daisyui')]
+	plugins: [daisyui]
 };

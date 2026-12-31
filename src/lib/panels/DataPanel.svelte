@@ -1,11 +1,11 @@
 <script lang="ts">
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
-	import { toTitleCase } from '$lib/core/string-utils';
+	import { toTitleCase } from '#lib/core/string-utils';
 	import { FilePlus, ChevronRight, Upload } from '@lucide/svelte';
-	import type { ImportKind } from '$lib/ui/import-kind';
-	import { speakerLabel } from '$lib/speakers/speaker-labels';
-	import { EXAMPLES } from '$lib/ui/examples';
+	import type { ImportKind } from '#lib/ui/import-kind';
+	import { speakerLabel } from '#lib/speakers/speaker-labels';
+	import { EXAMPLES } from '#lib/ui/examples';
 
 	interface Props {
 		onImport?: (kind: ImportKind | null) => void;

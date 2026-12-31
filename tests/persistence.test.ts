@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
 import { getPersistedTimestamp, restoreState, saveState } from '../src/lib/core/persistence';
 import { parseCSVRows } from '../src/lib/core/csv-txt-parser';

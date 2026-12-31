@@ -2,14 +2,14 @@
 	import { Menu, X, Video, VideoOff, Upload, FileText, CircleCheck, Loader2, TriangleAlert } from '@lucide/svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 	import type { Workspace } from '../../stores/uiStateStore';
-	import { WORKSPACE_LABELS, WORKSPACE_ORDER } from '$lib/ui/workspaces';
-	import { EXAMPLES, EXAMPLE_LABELS } from '$lib/ui/examples';
+	import { WORKSPACE_LABELS, WORKSPACE_ORDER } from '#lib/ui/workspaces';
+	import { EXAMPLES, EXAMPLE_LABELS } from '#lib/ui/examples';
 	import VideoStore, { showVideo, hideVideo } from '../../stores/videoStore';
 	import TranscriptStore from '../../stores/transcriptStore';
 	import UserStore from '../../stores/userStore';
 	import { autosaveStatus, type AutosaveStatus } from '../../stores/autosaveStore';
 	import { recents } from '../../stores/recentsStore';
-	import { saveStateImmediate } from '$lib/core/persistence';
+	import { saveStateImmediate } from '#lib/core/persistence';
 
 	interface Props {
 		isVideoLoaded?: boolean;

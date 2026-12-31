@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { trapFocus } from '$lib/a11y/focus-trap';
-	import type { ImportKind } from '$lib/ui/import-kind';
+	import { trapFocus } from '#lib/a11y/focus-trap';
+	import type { ImportKind } from '#lib/ui/import-kind';
 	import { ShieldCheck, Lightbulb, CirclePlay, MessageSquare, Github, Wrench, Network, Upload } from '@lucide/svelte';
 
 	interface Props {
@@ -559,7 +559,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tile) 32%, transparent), transparent 70%),
+		background:
+			radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tile) 32%, transparent), transparent 70%),
 			linear-gradient(135deg, color-mix(in srgb, var(--tile) 22%, transparent), color-mix(in srgb, var(--tile) 6%, transparent));
 		border-right: 1px solid color-mix(in srgb, var(--tile) 25%, transparent);
 	}

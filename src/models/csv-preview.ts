@@ -1,6 +1,6 @@
 import type { ParseResult as PapaParseResult } from 'papaparse';
-import type { ColumnMatch } from '$lib/core/column-mapper';
-import type { ParseResult } from '$lib/core/text-parser';
+import type { ColumnMatch } from '#lib/core/column-mapper';
+import type { ParseResult } from '#lib/core/text-parser';
 import type { TimingMode } from './transcript';
 
 export interface CodePreview {

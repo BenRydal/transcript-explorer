@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Turn, TurnEdit } from '$lib/core/turn-utils';
-	import { getTurnContent } from '$lib/core/turn-utils';
-	import { toSeconds, formatTimeAuto } from '$lib/core/time-utils';
-	import { toTitleCase, normalizeSpeakerName } from '$lib/core/string-utils';
+	import type { Turn, TurnEdit } from '#lib/core/turn-utils';
+	import { getTurnContent } from '#lib/core/turn-utils';
+	import { toSeconds, formatTimeAuto } from '#lib/core/time-utils';
+	import { toTitleCase, normalizeSpeakerName } from '#lib/core/string-utils';
 	import VideoStore from '../../stores/videoStore';
 	import type { TimingMode } from '../../models/transcript';
 	import { toast } from '../../stores/toastStore';
-	import { DEFAULT_SPEAKER_COLOR } from '$lib/constants/ui';
+	import { DEFAULT_SPEAKER_COLOR } from '#lib/constants/ui';
 
 	let rowElement: HTMLElement;
 

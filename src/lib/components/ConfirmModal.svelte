@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { trapFocus } from '$lib/a11y/focus-trap';
+	import { trapFocus } from '#lib/a11y/focus-trap';
 
 	interface Props {
 		isOpen?: boolean;

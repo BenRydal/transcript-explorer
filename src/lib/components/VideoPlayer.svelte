@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { derived } from 'svelte/store';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import VideoStore, { setLoaded, setAspectRatio, type VideoSource } from '../../stores/videoStore';
 	import { createYouTubePlayer, type VideoPlayer, destroyPlayer } from '../video/video-service';
 

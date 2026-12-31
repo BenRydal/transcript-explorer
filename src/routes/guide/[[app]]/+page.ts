@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { GUIDE_APPS } from '$lib/ui/export-guide';
+import { GUIDE_APPS } from '#lib/ui/export-guide';
 import type { EntryGenerator, PageLoad } from './$types';
 
 export const prerender = true;
