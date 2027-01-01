@@ -16,16 +16,16 @@
 		Mic
 	} from '@lucide/svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { extractYouTubeVideoId } from '$lib/core/url-utils';
-	import { isRequired, allRequiredMapped, type ColumnMatch } from '$lib/core/column-mapper';
+	import { extractYouTubeVideoId } from '#lib/core/url-utils';
+	import { isRequired, allRequiredMapped, type ColumnMatch } from '#lib/core/column-mapper';
 	import type { CSVPreview, CodePreview } from '../../models/csv-preview';
 	import type { TimingMode } from '../../models/transcript';
-	import { trapFocus } from '$lib/a11y/focus-trap';
+	import { trapFocus } from '#lib/a11y/focus-trap';
 	import ImportChoice from './ImportChoice.svelte';
 	import ImportKindFlag from './ImportKindFlag.svelte';
-	import type { ImportKind } from '$lib/ui/import-kind';
-	import { AI_TRANSCRIPT_PROMPT } from '$lib/core/ai-prompt';
-	import { TALK_FILE_FORMATS, TIMING_LABELS, CODE_FILE_FORMATS } from '$lib/ui/import-formats';
+	import type { ImportKind } from '#lib/ui/import-kind';
+	import { AI_TRANSCRIPT_PROMPT } from '#lib/core/ai-prompt';
+	import { TALK_FILE_FORMATS, TIMING_LABELS, CODE_FILE_FORMATS } from '#lib/ui/import-formats';
 	import TranscriptStore from '../../stores/transcriptStore';
 
 	interface Props {

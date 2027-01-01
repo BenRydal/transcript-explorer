@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { get } from 'svelte/store';
 import { DataPoint, type TimingProvenance } from '../../models/dataPoint';
 import { Transcript, type TimingMode, type SourceKind } from '../../models/transcript';

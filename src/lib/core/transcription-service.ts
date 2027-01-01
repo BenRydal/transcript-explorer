@@ -5,7 +5,7 @@
  * It uses OpenAI's Whisper model compiled to run via WebAssembly/WebGPU.
  */
 
-import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@xenova/transformers';
+import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 
 export interface TranscriptionSegment {
 	text: string;

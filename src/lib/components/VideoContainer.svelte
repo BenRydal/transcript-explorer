@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import VideoStore, { updatePosition, updateSize, setDragging, setResizing, clearSeekRequest } from '../../stores/videoStore';
 	import EditorStore from '../../stores/editorStore';
 	import { playVideo, pauseVideo, seekTo, muteVideo, unmuteVideo, type VideoPlayer } from '../video/video-service';

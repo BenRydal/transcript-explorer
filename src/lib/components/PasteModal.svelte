@@ -7,14 +7,14 @@
 		SELECTABLE_FORMATS,
 		type ParseResult,
 		type DetectedFormat
-	} from '$lib/core/text-parser';
-	import { parsePastedCsv } from '$lib/core/ai-prompt';
-	import { parseCSVRows } from '$lib/core/csv-txt-parser';
+	} from '#lib/core/text-parser';
+	import { parsePastedCsv } from '#lib/core/ai-prompt';
+	import { parseCSVRows } from '#lib/core/csv-txt-parser';
 	import AppSettingsStore from '../../stores/appSettingsStore';
-	import { toTitleCase } from '$lib/core/string-utils';
-	import { formatTimeAuto } from '$lib/core/time-utils';
-	import { trapFocus } from '$lib/a11y/focus-trap';
-	import type { ImportKind } from '$lib/ui/import-kind';
+	import { toTitleCase } from '#lib/core/string-utils';
+	import { formatTimeAuto } from '#lib/core/time-utils';
+	import { trapFocus } from '#lib/a11y/focus-trap';
+	import type { ImportKind } from '#lib/ui/import-kind';
 	import ImportKindFlag from './ImportKindFlag.svelte';
 
 	interface Props {
@@ -227,8 +227,8 @@ With timestamps:
 			{#if parseResult && parseResult.continuationLineCount > 0}
 				<div class="mt-3 px-3 py-2 bg-warning/10 border border-warning/30 rounded-lg flex-shrink-0">
 					<p class="text-sm text-warning-content">
-						{parseResult.continuationLineCount} of {parseResult.totalLineCount} lines couldn't be parsed as dialogue and were appended to the previous
-						speaker's turn.
+						{parseResult.continuationLineCount} of {parseResult.totalLineCount} lines couldn't be parsed as dialogue and were appended to the previous speaker's
+						turn.
 						{#if selectedFormat === 'auto'}
 							Try selecting a specific format above.
 						{/if}

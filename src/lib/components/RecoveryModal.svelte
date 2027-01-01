@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { DateTime } from 'luxon';
-	import { trapFocus } from '$lib/a11y/focus-trap';
+	import { trapFocus } from '#lib/a11y/focus-trap';
 
 	interface Props {
 		isOpen?: boolean;

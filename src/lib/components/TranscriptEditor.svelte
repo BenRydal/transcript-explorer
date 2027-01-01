@@ -9,12 +9,12 @@
 	import P5Store from '../../stores/p5Store';
 	import HistoryStore from '../../stores/historyStore';
 	import TranscribeModeStore from '../../stores/transcribeModeStore';
-	import { getTurnsFromWordArray, getTurnContent } from '$lib/core/turn-utils';
-	import { applyTimingModeToWordArray, updateTimelineFromData, getMaxTime } from '$lib/core/timing-utils';
-	import type { Turn, TurnEdit } from '$lib/core/turn-utils';
+	import { getTurnsFromWordArray, getTurnContent } from '#lib/core/turn-utils';
+	import { applyTimingModeToWordArray, updateTimelineFromData, getMaxTime } from '#lib/core/timing-utils';
+	import type { Turn, TurnEdit } from '#lib/core/turn-utils';
 	import { DataPoint } from '../../models/dataPoint';
-	import { normalizeWord, splitIntoWordTokens } from '$lib/core/string-utils';
-	import { getUserColors, DEFAULT_SPEAKER_COLOR } from '$lib/constants/ui';
+	import { normalizeWord, splitIntoWordTokens } from '#lib/core/string-utils';
+	import { getUserColors, DEFAULT_SPEAKER_COLOR } from '#lib/constants/ui';
 	import EditorToolbar from './EditorToolbar.svelte';
 	import TranscriptEditorRow from './TranscriptEditorRow.svelte';
 	import ConfirmModal from './ConfirmModal.svelte';

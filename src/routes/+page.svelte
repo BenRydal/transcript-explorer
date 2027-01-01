@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { User } from '../models/user';
 	import type p5 from 'p5';
-	import type { IgsSketch } from '$lib/p5/igs-sketch-instance';
+	import type { IgsSketch } from '#lib/p5/igs-sketch-instance';
 	import type { SketchFn } from 'svelte-p5';
 	import { ActivityBar, CanvasFrame, ContextMenu, Sketch, SidePanel, SplitPane, TimelineScrubber, type ContextMenuItem } from 'svelte-p5-components';
 	import { LayoutDashboard, Filter, Upload, Settings as SettingsIcon, CircleHelp } from '@lucide/svelte';
-	import { formatTimeAuto } from '$lib/core/time-utils';
-	import { browser } from '$app/environment';
+	import { formatTimeAuto } from '#lib/core/time-utils';
+	import { browser } from '$app/env';
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
 
@@ -20,34 +20,34 @@
 	import ScaleLockStore from '../stores/scaleLockStore';
 	import AppSettingsStore from '../stores/appSettingsStore';
 	import UIStateStore, { type SidebarTab, type ContextMenuPayload, type Workspace } from '../stores/uiStateStore';
-	import { applyWorkspace, WORKSPACE_ORDER } from '$lib/ui/workspaces';
-	import { initThemeSystem } from '$lib/ui/theme';
+	import { applyWorkspace, WORKSPACE_ORDER } from '#lib/ui/workspaces';
+	import { initThemeSystem } from '#lib/ui/theme';
 	import FiltersStore from '../stores/filtersStore';
-	import { filterToSpeaker } from '$lib/speakers/speaker-handlers';
+	import { filterToSpeaker } from '#lib/speakers/speaker-handlers';
 	import { DataPoint } from '../models/dataPoint';
 	import HoverStore from '../stores/hoverStore';
 	import TranscriptStore from '../stores/transcriptStore';
 	import TranscribeModeStore from '../stores/transcribeModeStore';
 	import { recents } from '../stores/recentsStore';
 	import { toast } from '../stores/toastStore';
-	import { EXAMPLE_LABELS } from '$lib/ui/examples';
+	import { EXAMPLE_LABELS } from '#lib/ui/examples';
 	import { fade } from 'svelte/transition';
 
 	// Core utilities
-	import { Core } from '$lib/core/core';
-	import { igsSketch } from '$lib/p5/igsSketch';
-	import { USER_COLORS } from '$lib/constants/ui';
+	import { Core } from '#lib/core/core';
+	import { igsSketch } from '#lib/p5/igsSketch';
+	import { USER_COLORS } from '#lib/constants/ui';
 	import {
 		createEmptyTranscript,
 		createTranscriptFromWhisper,
 		createTranscriptFromParsedText,
 		type TranscriptCreationResult,
 		createTranscriptFromSubtitle
-	} from '$lib/core/transcript-factory';
-	import type { ParseResult } from '$lib/core/text-parser';
-	import { parseSubtitleText } from '$lib/core/subtitle-parser';
-	import { parseCSVRows, parseTXTLines } from '$lib/core/csv-txt-parser';
-	import { testTranscript } from '$lib/core/core-utils';
+	} from '#lib/core/transcript-factory';
+	import type { ParseResult } from '#lib/core/text-parser';
+	import { parseSubtitleText } from '#lib/core/subtitle-parser';
+	import { parseCSVRows, parseTXTLines } from '#lib/core/csv-txt-parser';
+	import { testTranscript } from '#lib/core/core-utils';
 	import {
 		testCodeFile,
 		parseCodeFile,
@@ -56,52 +56,52 @@
 		updateCodeStoreWithNewCodes,
 		getCodeFormatLabel,
 		extractCodeNames
-	} from '$lib/core/code-utils';
+	} from '#lib/core/code-utils';
 	import CodeStore from '../stores/codeStore';
-	import { mapColumns, allRequiredMapped, buildFinalMapping, remapData } from '$lib/core/column-mapper';
+	import { mapColumns, allRequiredMapped, buildFinalMapping, remapData } from '#lib/core/column-mapper';
 	import type { CSVPreview, CodePreview } from '../models/csv-preview';
-	import { collectDroppedFiles, createUploadEntries, filterValidFiles, isSessionFile, sessionPath, type UploadedFile } from '$lib/core/file-upload';
-	import { convertClaudeCodeSession } from '$lib/core/ai-session';
-	import { speakerLabel } from '$lib/speakers/speaker-labels';
-	import type { ImportKind } from '$lib/ui/import-kind';
+	import { collectDroppedFiles, createUploadEntries, filterValidFiles, isSessionFile, sessionPath, type UploadedFile } from '#lib/core/file-upload';
+	import { convertClaudeCodeSession } from '#lib/core/ai-session';
+	import { speakerLabel } from '#lib/speakers/speaker-labels';
+	import type { ImportKind } from '#lib/ui/import-kind';
 	import TranscriptTitleStore from '../stores/transcriptTitleStore';
-	import { getPersistedTimestamp, restoreState, clearState, saveStateDebounced, saveStateImmediate } from '$lib/core/persistence';
-	import { getMaxTime } from '$lib/core/timing-utils';
-	import { applyTranscriptResult, triggerCanvasResize, openEditor, handleDiscard } from '$lib/core/transcript-lifecycle';
+	import { getPersistedTimestamp, restoreState, clearState, saveStateDebounced, saveStateImmediate } from '#lib/core/persistence';
+	import { getMaxTime } from '#lib/core/timing-utils';
+	import { applyTranscriptResult, triggerCanvasResize, openEditor, handleDiscard } from '#lib/core/transcript-lifecycle';
 	import {
 		handleScrubberSeek,
 		handleScrubberPlayToggle,
 		handleScrubberSpeedChange,
 		handleSelectionChange,
 		handleSelectionCommit
-	} from '$lib/timeline/scrubber-bridge';
+	} from '#lib/timeline/scrubber-bridge';
 	import Papa from 'papaparse';
 
 	// Components
-	import AppNavbar from '$lib/components/AppNavbar.svelte';
-	import TranscriptEditor from '$lib/components/TranscriptEditor.svelte';
-	import CanvasTooltip from '$lib/components/CanvasTooltip.svelte';
-	import VideoContainer from '$lib/components/VideoContainer.svelte';
-	import TranscriptionModal from '$lib/components/TranscriptionModal.svelte';
-	import UploadModal from '$lib/components/UploadModal.svelte';
-	import PasteModal from '$lib/components/PasteModal.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import TourOverlay from '$lib/components/TourOverlay.svelte';
-	import TranscribeModeLayout from '$lib/components/TranscribeModeLayout.svelte';
-	import RecoveryModal from '$lib/components/RecoveryModal.svelte';
-	import DashboardOverlay from '$lib/components/DashboardOverlay.svelte';
-	import VisualizationLegend from '$lib/components/VisualizationLegend.svelte';
-	import WelcomeScreen from '$lib/components/WelcomeScreen.svelte';
-	import Toast from '$lib/components/Toast.svelte';
+	import AppNavbar from '#lib/components/AppNavbar.svelte';
+	import TranscriptEditor from '#lib/components/TranscriptEditor.svelte';
+	import CanvasTooltip from '#lib/components/CanvasTooltip.svelte';
+	import VideoContainer from '#lib/components/VideoContainer.svelte';
+	import TranscriptionModal from '#lib/components/TranscriptionModal.svelte';
+	import UploadModal from '#lib/components/UploadModal.svelte';
+	import PasteModal from '#lib/components/PasteModal.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import TourOverlay from '#lib/components/TourOverlay.svelte';
+	import TranscribeModeLayout from '#lib/components/TranscribeModeLayout.svelte';
+	import RecoveryModal from '#lib/components/RecoveryModal.svelte';
+	import DashboardOverlay from '#lib/components/DashboardOverlay.svelte';
+	import VisualizationLegend from '#lib/components/VisualizationLegend.svelte';
+	import WelcomeScreen from '#lib/components/WelcomeScreen.svelte';
+	import Toast from '#lib/components/Toast.svelte';
 
 	// Sidebar panels
-	import VizPanel from '$lib/panels/VizPanel.svelte';
-	import FiltersPanel from '$lib/panels/FiltersPanel.svelte';
-	import DataPanel from '$lib/panels/DataPanel.svelte';
-	import SettingsPanel from '$lib/panels/SettingsPanel.svelte';
+	import VizPanel from '#lib/panels/VizPanel.svelte';
+	import FiltersPanel from '#lib/panels/FiltersPanel.svelte';
+	import DataPanel from '#lib/panels/DataPanel.svelte';
+	import SettingsPanel from '#lib/panels/SettingsPanel.svelte';
 
-	import type { TranscriptionResult } from '$lib/core/transcription-service';
-	import { splitIntoWords } from '$lib/core/string-utils';
+	import type { TranscriptionResult } from '#lib/core/transcription-service';
+	import { splitIntoWords } from '#lib/core/string-utils';
 
 	let csvPreview = $state<CSVPreview | null>(null);
 	let codePreview = $state<CodePreview | null>(null);
@@ -577,9 +577,9 @@
 	let isRestoringState = $state(false);
 	$effect(() => {
 		// track all three stores
-		$TranscriptStore;
-		$UserStore;
-		$CodeStore;
+		void $TranscriptStore;
+		void $UserStore;
+		void $CodeStore;
 		if (!isRestoringState) saveStateDebounced();
 	});
 
@@ -660,7 +660,7 @@
 
 	// Refresh data when filter toggles change
 	$effect(() => {
-		$filterToggleKey;
+		void $filterToggleKey;
 		if (browser) p5Instance?.fillSelectedData();
 	});
 
@@ -682,7 +682,7 @@
 
 	// Resize canvas when editor layout changes
 	$effect(() => {
-		$editorLayoutKey;
+		void $editorLayoutKey;
 		if (browser) requestAnimationFrame(() => triggerCanvasResize());
 	});
 

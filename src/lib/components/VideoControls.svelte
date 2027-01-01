@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import VideoStore, { togglePlayPause, toggleMute, setCurrentTime } from '../../stores/videoStore';
 	import { getCurrentTime, seekTo, setPlaybackRate, type VideoPlayer } from '../video/video-service';
 	import { formatTimeCompact } from '../core/time-utils';

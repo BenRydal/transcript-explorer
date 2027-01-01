@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { DEFAULT_SPEAKER_COLOR } from '$lib/constants/ui';
+import { DEFAULT_SPEAKER_COLOR } from '#lib/constants/ui';
 
 export interface TooltipData {
 	visible: boolean;

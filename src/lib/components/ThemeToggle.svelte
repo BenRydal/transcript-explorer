@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Sun, Moon, Monitor } from '@lucide/svelte';
-	import { themeChoice, selectTheme, resolveSystemTheme } from '$lib/ui/theme';
+	import { themeChoice, selectTheme, resolveSystemTheme } from '#lib/ui/theme';
 
 	interface Props {
 		/**
